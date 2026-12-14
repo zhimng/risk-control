@@ -28,6 +28,7 @@ struct NodeFocusOverlayView: View {
     @State private var expandedLedgerId: String? = nil
     @State private var expandedPersistenceId: String? = nil
     @State private var isSignatureGuideExpanded: Bool = false
+    @State private var isGatewayGuideExpanded: Bool = false
     @State private var isSBPLViewerExpanded: Bool = true
     @State private var copiedSBPL: Bool = false
     @State private var entryFilter: EntryTrustFilter = .all
@@ -903,13 +904,18 @@ struct NodeFocusOverlayView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    // MARK: - Node 02: AI Install Gateway
+    // MARK: - Node 02: AI Install Guard
 
     @ViewBuilder
     private var gatewayContent: some View {
         switch viewModel.gatewayTab {
         case .gateway:
             VStack(spacing: 0) {
+                gatewayGuideBanner
+                    .padding(.horizontal, 24)
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
+                hairline
                 gatewayControlStrip
                 hairline
                 ledgerPreviewList(events: Array(filteredLedgerEvents.prefix(20)), allowExpand: true)
@@ -923,14 +929,102 @@ struct NodeFocusOverlayView: View {
         }
     }
 
+    private var gatewayGuideBanner: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "shield.lefthalf.filled")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(RCColor.accent)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.t(.focusGatewayGuideTitle))
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+
+                    if !isGatewayGuideExpanded {
+                        Text(viewModel.t(.focusGatewayGuideSummary))
+                            .font(RCTypography.caption)
+                            .foregroundStyle(RCColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        isGatewayGuideExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(isGatewayGuideExpanded ? viewModel.t(.focusEntrySigGuideCollapse) : viewModel.t(.focusEntrySigGuideExpand))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                        Image(systemName: isGatewayGuideExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                }
+                .buttonStyle(.warmPlain)
+            }
+
+            if isGatewayGuideExpanded {
+                Rectangle()
+                    .fill(RCColor.accent.opacity(0.14))
+                    .frame(height: 0.75)
+                    .padding(.vertical, 10)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusGatewayGuideHowTitle),
+                            body: viewModel.t(.focusGatewayGuideHowBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusGatewayGuideRisksTitle),
+                            body: viewModel.t(.focusGatewayGuideRisksBody)
+                        )
+                    }
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusGatewayGuideModesTitle),
+                            body: viewModel.t(.focusGatewayGuideModesBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusGatewayGuideSimTitle),
+                            body: viewModel.t(.focusGatewayGuideSimBody)
+                        )
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.accentSurface.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.accent.opacity(0.18), lineWidth: 0.85)
+        )
+    }
+
     private var gatewayControlStrip: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Master Shim Guard Row + Mode A/B + Tool Pills
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
+            // Row 1: Master Switch + Mode A/B Selector
+            HStack(spacing: 10) {
                 HStack(spacing: 8) {
                     Text(viewModel.t(.shimCardTitle))
                         .font(.system(size: 12.5, weight: .semibold, design: .rounded))
                         .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+                        .fixedSize()
 
                     Toggle("", isOn: Binding(
                         get: { viewModel.shimIsEnabled },
@@ -942,13 +1036,24 @@ struct NodeFocusOverlayView: View {
                     .labelsHidden()
                     .disabled(viewModel.isTogglingShim)
                     .pointerOnHover(enabled: !viewModel.isTogglingShim)
-
-                    modeSegmentedSelector
                 }
 
-                Spacer(minLength: 6)
+                Spacer(minLength: 12)
 
-                toolManagerPills
+                modeSegmentedSelector
+            }
+
+            // Row 2: Protected Commands Strip
+            HStack(spacing: 10) {
+                Text(viewModel.t(.focusGatewayProtectedToolsLabel))
+                    .font(RCTypography.caption)
+                    .foregroundStyle(RCColor.textTertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    toolManagerPills
+                }
             }
 
             // Full-width Inline Policy Simulator Bar
@@ -1032,6 +1137,7 @@ struct NodeFocusOverlayView: View {
         .padding(3)
         .background(Capsule(style: .continuous).fill(RCColor.surfaceSecondary))
         .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func modeChip(mode: String, label: String, selected: Bool) -> some View {
@@ -1045,6 +1151,7 @@ struct NodeFocusOverlayView: View {
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(selected ? .white : RCColor.textSecondary)
                 .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4.5)
                 .background(Capsule(style: .continuous).fill(selected ? RCColor.accent : Color.clear))
@@ -1059,12 +1166,14 @@ struct NodeFocusOverlayView: View {
             : (viewModel.shimStatus?.managedTools ?? [])
         let active = Set((viewModel.shimStatus?.activeTools ?? []).map { $0.lowercased() })
 
-        return HStack(spacing: 5) {
+        return HStack(spacing: 6) {
             ForEach(managed, id: \.self) { tool in
                 let isActive = viewModel.shimIsEnabled && active.contains(tool.lowercased())
                 Text(tool)
                     .font(RCTypography.monoSmall)
                     .foregroundStyle(isActive ? RCColor.accent : RCColor.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                     .padding(.horizontal, 9)
                     .padding(.vertical, 4)
                     .background(
