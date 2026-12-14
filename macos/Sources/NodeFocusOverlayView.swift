@@ -9,6 +9,7 @@ struct NodeFocusOverlayView: View {
     @State private var selectedAssetId: String? = nil
     @State private var expandedLedgerId: String? = nil
     @State private var expandedPersistenceId: String? = nil
+    @State private var isSignatureGuideExpanded: Bool = false
     @State private var isSBPLViewerExpanded: Bool = true
     @State private var copiedSBPL: Bool = false
 
@@ -614,6 +615,11 @@ struct NodeFocusOverlayView: View {
 
     private var entryContent: some View {
         VStack(spacing: 0) {
+            signatureGuideBanner
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
             if networkItems.isEmpty {
                 EmptyStateView(
                     icon: "network",
@@ -631,6 +637,108 @@ struct NodeFocusOverlayView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var signatureGuideBanner: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "checkmark.seal")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(RCColor.accent)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.t(.focusEntrySigGuideTitle))
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+
+                    if !isSignatureGuideExpanded {
+                        Text(viewModel.t(.focusEntrySigGuideSummary))
+                            .font(RCTypography.caption)
+                            .foregroundStyle(RCColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        isSignatureGuideExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(isSignatureGuideExpanded ? viewModel.t(.focusEntrySigGuideCollapse) : viewModel.t(.focusEntrySigGuideExpand))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                        Image(systemName: isSignatureGuideExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                }
+                .buttonStyle(.warmPlain)
+            }
+
+            if isSignatureGuideExpanded {
+                Rectangle()
+                    .fill(RCColor.accent.opacity(0.14))
+                    .frame(height: 0.75)
+                    .padding(.vertical, 10)
+
+                LazyVGrid(
+                    columns: [
+                        GridItem(.flexible(minimum: 220), spacing: 18, alignment: .top),
+                        GridItem(.flexible(minimum: 220), spacing: 18, alignment: .top)
+                    ],
+                    alignment: .leading,
+                    spacing: 10
+                ) {
+                    signatureGuideCell(
+                        title: viewModel.t(.focusEntrySigWhatTitle),
+                        body: viewModel.t(.focusEntrySigWhatBody)
+                    )
+                    signatureGuideCell(
+                        title: viewModel.t(.focusEntrySigWhyTitle),
+                        body: viewModel.t(.focusEntrySigWhyBody)
+                    )
+                    signatureGuideCell(
+                        title: viewModel.t(.focusEntrySigWorryTitle),
+                        body: viewModel.t(.focusEntrySigWorryBody)
+                    )
+                    signatureGuideCell(
+                        title: viewModel.t(.focusEntrySigActionTitle),
+                        body: viewModel.t(.focusEntrySigActionBody)
+                    )
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.accentSurface.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.accent.opacity(0.18), lineWidth: 0.85)
+        )
+    }
+
+    private func signatureGuideCell(title: String, body: String) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundStyle(RCColor.accent)
+            Text(body)
+                .font(.system(size: 11.5, weight: .regular))
+                .foregroundStyle(RCColor.textSecondary)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

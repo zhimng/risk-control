@@ -535,6 +535,18 @@ enum L10nKey: String, CaseIterable {
     case focusEntryTitle
     case focusEntrySearchPlaceholder
     case focusEntryFooterNote
+    case focusEntrySigGuideTitle
+    case focusEntrySigGuideSummary
+    case focusEntrySigGuideExpand
+    case focusEntrySigGuideCollapse
+    case focusEntrySigWhatTitle
+    case focusEntrySigWhatBody
+    case focusEntrySigWhyTitle
+    case focusEntrySigWhyBody
+    case focusEntrySigWorryTitle
+    case focusEntrySigWorryBody
+    case focusEntrySigActionTitle
+    case focusEntrySigActionBody
     case focusGatewayTitle
     case focusGatewayTabGateway
     case focusGatewayTabLedger
@@ -1275,6 +1287,18 @@ enum L10n {
         .focusEntryTitle: "节点 01 · AI 与终端入口",
         .focusEntrySearchPlaceholder: "搜索进程名、端口或路径…",
         .focusEntryFooterNote: "实时汇总本机已安装的 AI 客户端与活跃网络监听端口",
+        .focusEntrySigGuideTitle: "为什么部分程序（如 Homebrew 工具）会显示未签名？",
+        .focusEntrySigGuideSummary: "签名是 macOS 验证程序来源的数字身份证；Homebrew 等开源命令行工具常为本地临时签名，来源可信即可放心。",
+        .focusEntrySigGuideExpand: "展开说明",
+        .focusEntrySigGuideCollapse: "收起说明",
+        .focusEntrySigWhatTitle: "什么是签名",
+        .focusEntrySigWhatBody: "macOS 验证程序发布者身份与文件未被篡改的数字身份证。",
+        .focusEntrySigWhyTitle: "为何部分无签名",
+        .focusEntrySigWhyBody: "Homebrew 等开源命令行工具（如 cloudflared）常为本地临时签名，不含 Apple 开发者证书。",
+        .focusEntrySigWorryTitle: "需不需要担心",
+        .focusEntrySigWorryBody: "位于 /opt/homebrew 且主动安装的知名工具通常安全；陌生路径或 0.0.0.0 监听需警惕。",
+        .focusEntrySigActionTitle: "建议如何处理",
+        .focusEntrySigActionBody: "点右侧文件夹图标核对路径；确认无需使用时及时停用卸载，并拍下安全快照。",
         .focusGatewayTitle: "节点 02 · AI 安装拦截闸口",
         .focusGatewayTabGateway: "拦截网关与演练",
         .focusGatewayTabLedger: "AI 安装溯源台账",
@@ -1842,6 +1866,18 @@ enum L10n {
         .focusEntryTitle: "Node 01 · AI & Terminal Entry",
         .focusEntrySearchPlaceholder: "Search process, port, or path…",
         .focusEntryFooterNote: "Live view of detected AI clients and active local listening ports",
+        .focusEntrySigGuideTitle: "Why do some tools like Homebrew binaries show as unsigned?",
+        .focusEntrySigGuideSummary: "Code signatures verify a binary's publisher on macOS; open-source CLI tools from Homebrew often use local ad-hoc signatures.",
+        .focusEntrySigGuideExpand: "Show Guide",
+        .focusEntrySigGuideCollapse: "Hide Guide",
+        .focusEntrySigWhatTitle: "What is a Signature",
+        .focusEntrySigWhatBody: "A cryptographic seal macOS uses to verify who published a binary and that it has not been tampered with.",
+        .focusEntrySigWhyTitle: "Why Some Lack One",
+        .focusEntrySigWhyBody: "Open-source CLIs installed via Homebrew such as cloudflared use local ad-hoc signing without an Apple Developer certificate.",
+        .focusEntrySigWorryTitle: "Should You Worry",
+        .focusEntrySigWorryBody: "Known tools in /opt/homebrew that you installed yourself are typically safe; investigate unknown paths or 0.0.0.0 listeners.",
+        .focusEntrySigActionTitle: "Recommended Action",
+        .focusEntrySigActionBody: "Click the folder icon to verify the binary path; stop or uninstall anything unrecognized, then take a security snapshot.",
         .focusGatewayTitle: "Node 02 · AI Install Gateway",
         .focusGatewayTabGateway: "Gateway & Simulator",
         .focusGatewayTabLedger: "Install Audit Ledger",
