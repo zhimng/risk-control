@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — 暖陶晨曦 (Auxiliary Floating Surfaces)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C85A32",
+            "background-light": "#f8f6f6",
+            "background-dark": "#1f1613",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: "Public Sans", "PingFang SC", "SF Pro Rounded", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF7F2;
+      color: #2B211A;
+      background-image: radial-gradient(rgba(130, 100, 70, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      letter-spacing: 0.015em;
+      line-height: 1.55;
+    }
+    .font-mono-soft {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .font-serif-num {
+      font-family: "Newsreader", Georgia, serif;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      user-select: none;
+    }
+    .surface-card {
+      background-color: #FFFDF9;
+      border: 1px solid rgba(120, 90, 60, 0.11);
+      box-shadow: 0 12px 36px -8px rgba(95, 65, 35, 0.08), 0 2px 8px -2px rgba(95, 65, 35, 0.04);
+    }
+    .glass-bar {
+      background-color: rgba(255, 252, 246, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(120, 90, 60, 0.09);
+    }
+    .hairline-b {
+      border-bottom: 1px solid rgba(120, 90, 60, 0.10);
+    }
+    .hairline-t {
+      border-top: 1px solid rgba(120, 90, 60, 0.10);
+    }
+    .hairline-all {
+      border: 1px solid rgba(120, 90, 60, 0.12);
+    }
+    .toggle-track {
+      transition: background-color 0.2s ease;
+    }
+    .toggle-thumb {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-primary/15 selection:text-primary">
+<!-- Subtle Top Minimalist macOS Menu Bar -->
+<header class="glass-bar sticky top-0 z-40 px-5 h-9 flex items-center justify-between text-xs text-[#6E5A4B]">
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-1.5 font-semibold text-[#2B211A]">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">shield</span>
+<span>RiskControl</span>
+</div>
+<span class="hidden sm:inline text-[#A38E7D]">文件</span>
+<span class="hidden sm:inline text-[#A38E7D]">扫描流</span>
+<span class="hidden sm:inline text-[#A38E7D]">沙箱与基线</span>
+<span class="hidden sm:inline text-[#A38E7D]">窗口</span>
+</div>
+<div class="flex items-center gap-3.5 font-medium">
+<div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary">
+<span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
+<span>安全指数 88</span>
+</div>
+<span class="material-symbols-outlined text-[15px] text-[#6E5A4B]">wifi</span>
+<span class="material-symbols-outlined text-[15px] text-[#6E5A4B]">search</span>
+<span class="text-[#2B211A]">周三 09:41</span>
+</div>
+</header>
+<!-- Main 2x2 Showcase Canvas -->
+<main class="flex-1 max-w-[1340px] w-full mx-auto px-6 py-8 lg:py-10 flex items-center">
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 w-full items-start">
+<!-- 1. Top-Left Surface: 系统偏好设置浮层 (Preferences Modal) -->
+<section class="surface-card rounded-[24px] p-6 sm:p-7 flex flex-col gap-5">
+<!-- Header -->
+<div class="flex items-center justify-between pb-3 hairline-b">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">tune</span>
+</div>
+<h2 class="text-base font-semibold text-[#2B211A] tracking-tight">系统偏好设置</h2>
+</div>
+<button class="px-3 py-1 rounded-full text-xs font-medium text-[#6E5A4B] bg-[#FAF7F2] hairline-all hover:bg-primary/10 hover:text-primary transition-colors" type="button">
+            Esc 关闭
+          </button>
+</div>
+<!-- Appearance & Language Row -->
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+<!-- Appearance 3-way -->
+<div class="flex flex-col gap-2">
+<span class="text-xs font-medium text-[#6E5A4B]">外观主题</span>
+<div class="p-1 rounded-full bg-[#FAF7F2] hairline-all flex items-center text-xs font-medium" data-segmented="appearance">
+<button class="seg-btn flex-1 py-1.5 px-2 rounded-full text-[#6E5A4B] hover:text-[#2B211A] transition-all" type="button">跟随系统</button>
+<button class="seg-btn flex-1 py-1.5 px-2 rounded-full bg-[#FFFDF9] text-primary shadow-sm hairline-all transition-all" type="button">日间模式</button>
+<button class="seg-btn flex-1 py-1.5 px-2 rounded-full text-[#6E5A4B] hover:text-[#2B211A] transition-all" type="button">夜间模式</button>
+</div>
+</div>
+<!-- Language 2-way -->
+<div class="flex flex-col gap-2">
+<span class="text-xs font-medium text-[#6E5A4B]">界面语言</span>
+<div class="p-1 rounded-full bg-[#FAF7F2] hairline-all flex items-center text-xs font-medium" data-segmented="language">
+<button class="seg-btn flex-1 py-1.5 px-3 rounded-full bg-[#FFFDF9] text-primary shadow-sm hairline-all transition-all" type="button">简体中文</button>
+<button class="seg-btn flex-1 py-1.5 px-3 rounded-full text-[#6E5A4B] hover:text-[#2B211A] transition-all" type="button">English</button>
+</div>
+</div>
+</div>
+<!-- AI Interception Mode -->
+<div class="flex flex-col gap-2">
+<span class="text-xs font-medium text-[#6E5A4B]">AI 安装与命令拦截模式</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3" data-mode-group="">
+<button class="mode-card text-left p-3.5 rounded-[16px] bg-primary/10 border border-primary/40 transition-all" type="button">
+<div class="flex items-center justify-between mb-1">
+<span class="text-xs font-semibold text-primary">模式 A · 自动记录并拦截高危</span>
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<p class="text-[11px] text-[#6E5A4B] leading-relaxed">低风险静默放行并留痕，高危行为即时阻断。</p>
+</button>
+<button class="mode-card text-left p-3.5 rounded-[16px] bg-[#FAF7F2] hairline-all hover:border-primary/30 transition-all" type="button">
+<div class="flex items-center justify-between mb-1">
+<span class="text-xs font-semibold text-[#2B211A]">模式 B · 所有 AI 安装均弹窗审批</span>
+<span class="material-symbols-outlined text-[16px] text-[#A38E7D]">radio_button_unchecked</span>
+</div>
+<p class="text-[11px] text-[#6E5A4B] leading-relaxed">每次 npx / pip / mcp 安装均需手动确认。</p>
+</button>
+</div>
+</div>
+<!-- 常驻与程序坞设置 -->
+<div class="flex flex-col gap-2.5 pt-2 hairline-t">
+<span class="text-xs font-medium text-[#6E5A4B]">常驻与程序坞设置</span>
+<div class="flex items-center justify-between py-1.5">
+<span class="text-sm text-[#2B211A]">保留顶部菜单栏图标</span>
+<button aria-checked="true" class="toggle-btn w-10 h-6 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors" role="switch" type="button">
+<span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm"></span>
+</button>
+</div>
+<div class="flex items-center justify-between py-1.5">
+<span class="text-sm text-[#2B211A]">隐藏 Dock 图标（仅菜单栏轻量常驻）</span>
+<button aria-checked="false" class="toggle-btn w-10 h-6 rounded-full bg-[#E5DDD5] p-0.5 flex items-center justify-start transition-colors" role="switch" type="button">
+<span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- 2. Top-Right Surface: 顶部菜单栏下拉浮层 (macOS Menu Bar Popover) -->
+<section class="flex flex-col items-center lg:items-end justify-start">
+<div class="w-full max-w-[380px] flex flex-col items-end gap-2.5">
+<!-- Anchored macOS Menu Bar Strip Pill -->
+<div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] hairline-all shadow-sm text-xs font-medium text-[#2B211A]">
+<span class="material-symbols-outlined text-[16px] text-primary" style="font-variation-settings: 'FILL' 1;">shield</span>
+<span>RiskControl</span>
+<span class="text-[#A38E7D]">|</span>
+<span class="text-[#2F7D57] font-mono-soft">88</span>
+</div>
+<!-- Compact Vertical Rounded Popover -->
+<div class="surface-card w-full rounded-[24px] p-5 flex flex-col gap-4">
+<!-- Top Status Header -->
+<div class="flex items-center justify-between pb-3 hairline-b">
+<div class="flex items-center gap-2.5">
+<div class="w-9 h-9 rounded-full bg-[#ECF7F0] text-[#2F7D57] flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">verified_user</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="text-sm font-semibold text-[#2B211A]">安全指数 88 · 守护中</span>
+<span class="w-2 h-2 rounded-full bg-[#2F7D57] animate-pulse"></span>
+</div>
+<p class="text-[11px] text-[#6E5A4B]">全链路实时基线正常 · 无未决高危</p>
+</div>
+</div>
+</div>
+<!-- Quick Capsule Toggle Rows -->
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between p-3 rounded-[16px] bg-[#FAF7F2] hairline-all">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#2B211A]">AI 安装拦截闸口</span>
+<span class="text-[11px] text-primary font-medium">ON · 模式 A</span>
+</div>
+<button aria-checked="true" class="toggle-btn w-10 h-6 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors" role="switch" type="button">
+<span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm"></span>
+</button>
+</div>
+<div class="flex items-center justify-between p-3 rounded-[16px] bg-[#FAF7F2] hairline-all">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-[#2B211A]">后台实时哨兵 &amp; 蜜罐</span>
+<span class="text-[11px] text-[#2F7D57] font-medium">ON · 低功耗运行</span>
+</div>
+<button aria-checked="true" class="toggle-btn w-10 h-6 rounded-full bg-primary p-0.5 flex items-center justify-end transition-colors" role="switch" type="button">
+<span class="toggle-thumb w-5 h-5 rounded-full bg-white shadow-sm"></span>
+</button>
+</div>
+</div>
+<!-- Clean Action Menu Rows -->
+<div class="flex flex-col gap-1 pt-1">
+<button class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#2B211A] hover:bg-primary/10 hover:text-primary transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px]">dashboard</span>
+<span>打开主画布 (⌘O)</span>
+</span>
+<span class="material-symbols-outlined text-[15px] text-[#A38E7D]">chevron_right</span>
+</button>
+<button class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#2B211A] hover:bg-primary/10 hover:text-primary transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px]">radar</span>
+<span>立即全链路体检</span>
+</span>
+<span class="material-symbols-outlined text-[15px] text-[#A38E7D]">chevron_right</span>
+</button>
+<button class="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-[#2B211A] hover:bg-primary/10 hover:text-primary transition-colors" type="button">
+<span class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[17px]">dock_to_bottom</span>
+<span>隐藏 / 显示 Dock 图标</span>
+</span>
+<span class="material-symbols-outlined text-[15px] text-[#A38E7D]">chevron_right</span>
+</button>
+</div>
+<!-- Subtle Bottom Divider Action -->
+<div class="pt-2 hairline-t">
+<button class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium text-[#C53030] hover:bg-[#FDF0EE] transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">power_settings_new</span>
+<span>彻底退出 RiskControl</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Bottom-Left Surface: 安全清理预览 & 隔离备份箱浮层 (Safe Cleanup Dry-Run & Quarantine Vault) -->
+<section class="surface-card rounded-[24px] p-6 sm:p-7 flex flex-col gap-5">
+<!-- Header -->
+<div class="flex flex-wrap items-center justify-between gap-3 pb-3 hairline-b">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-[#FFF3E8] text-[#D96B27] flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">inventory_2</span>
+</div>
+<h2 class="text-base font-semibold text-[#2B211A] tracking-tight">安全清理预览 &amp; 隔离备份箱</h2>
+</div>
+<div class="flex items-center gap-2">
+<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FEF7E4] text-[#B7791F]">待清理 3 项</span>
+<span class="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#ECF7F0] text-[#2F7D57] font-mono-soft">预计释放 2.48 GB</span>
+</div>
+</div>
+<!-- Reassuring Notice Banner -->
+<div class="flex items-center gap-2.5 px-4 py-3 rounded-[14px] bg-[#FAF7F2] hairline-all text-xs text-[#6E5A4B]">
+<span class="material-symbols-outlined text-[18px] text-[#2F7D57]">verified</span>
+<span>所有清理操作均自动存入隔离备份箱，支持随时原样还原</span>
+</div>
+<!-- Primary Action -->
+<div>
+<button class="w-full sm:w-auto px-6 py-2.5 rounded-full bg-primary hover:bg-[#AD4722] text-white text-xs font-medium shadow-sm transition-all active:scale-95 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-[17px]">cleaning_services</span>
+<span>备份并执行清理</span>
+</button>
+</div>
+<!-- Quarantined Backups List -->
+<div class="flex flex-col gap-2.5 pt-2 hairline-t">
+<span class="text-xs font-medium text-[#6E5A4B]">已隔离备份记录</span>
+<div class="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#FAF7F2] hairline-all">
+<div class="min-w-0">
+<p class="text-xs font-semibold text-[#2B211A] truncate">npx 影子缓存</p>
+<p class="text-[11px] text-[#6E5A4B] font-mono-soft truncate">~/.npm/_npx · 2.4 GB</p>
+</div>
+<button class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium text-primary bg-[#FFFDF9] hairline-all hover:bg-primary hover:text-white transition-colors" type="button">
+              一键原样恢复
+            </button>
+</div>
+<div class="flex items-center justify-between gap-3 p-3 rounded-[16px] bg-[#FAF7F2] hairline-all">
+<div class="min-w-0">
+<p class="text-xs font-semibold text-[#2B211A] truncate">失效启动项</p>
+<p class="text-[11px] text-[#6E5A4B] font-mono-soft truncate">com.old.helper.plist</p>
+</div>
+<button class="shrink-0 px-3 py-1.5 rounded-full text-[11px] font-medium text-primary bg-[#FFFDF9] hairline-all hover:bg-primary hover:text-white transition-colors" type="button">
+              一键原样恢复
+            </button>
+</div>
+</div>
+</section>
+<!-- 4. Bottom-Right Surface: ⌘K 全局快速搜索浮层 (Spotlight Quick Search Overlay) -->
+<section class="surface-card rounded-[24px] overflow-hidden flex flex-col">
+<!-- Spotlight Search Input Bar -->
+<div class="flex items-center gap-3 px-5 py-4 hairline-b bg-[#FFFDF9]">
+<span class="material-symbols-outlined text-[20px] text-primary">search</span>
+<input aria-label="全局快速搜索" class="flex-1 bg-transparent border-none p-0 text-sm font-medium text-[#2B211A] focus:ring-0 placeholder:text-[#A38E7D]" type="text" value="mcp 密钥"/>
+<div class="flex items-center gap-1.5">
+<kbd class="px-2 py-0.5 rounded-md text-[11px] font-mono-soft bg-[#FAF7F2] text-[#6E5A4B] hairline-all">⌘K</kbd>
+<kbd class="px-2 py-0.5 rounded-md text-[11px] font-mono-soft bg-[#FAF7F2] text-[#6E5A4B] hairline-all">Esc</kbd>
+</div>
+</div>
+<!-- Instant Categorized Match List -->
+<div class="p-4 flex flex-col gap-3 bg-[#FFFDF9]">
+<!-- Match 1 -->
+<div class="flex flex-col gap-1">
+<span class="px-2 text-[11px] font-medium text-[#A38E7D]">MCP 服务与沙箱</span>
+<button class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] bg-primary/10 text-left transition-colors" type="button">
+<span class="text-xs font-medium text-[#2B211A] truncate font-mono-soft">filesystem-mcp · Cursor (~/.cursor/mcp.json)</span>
+<span class="shrink-0 text-[11px] font-semibold text-primary">跳转节点 03</span>
+</button>
+</div>
+<!-- Match 2 -->
+<div class="flex flex-col gap-1">
+<span class="px-2 text-[11px] font-medium text-[#A38E7D]">核心凭据金库体检</span>
+<button class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#FAF7F2] text-left transition-colors" type="button">
+<span class="text-xs font-medium text-[#2B211A] truncate">MCP 配置文件脱敏密钥检测 <span class="font-mono-soft text-[#6E5A4B]">(sk-***8f2a)</span></span>
+<span class="shrink-0 text-[11px] font-medium text-[#6E5A4B]">跳转节点 04</span>
+</button>
+</div>
+<!-- Match 3 -->
+<div class="flex flex-col gap-1">
+<span class="px-2 text-[11px] font-medium text-[#A38E7D]">AI 安装溯源台账</span>
+<button class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#FAF7F2] text-left transition-colors" type="button">
+<span class="text-xs font-medium text-[#2B211A] truncate font-mono-soft">npm install -g mcp-shell-exec <span class="text-[#C53030] font-sans">(已拦截高危)</span></span>
+<span class="shrink-0 text-[11px] font-medium text-[#6E5A4B]">跳转节点 02</span>
+</button>
+</div>
+<!-- Match 4 -->
+<div class="flex flex-col gap-1">
+<span class="px-2 text-[11px] font-medium text-[#A38E7D]">潜伏启动项与基线</span>
+<button class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-[14px] hover:bg-[#FAF7F2] text-left transition-colors" type="button">
+<span class="text-xs font-medium text-[#2B211A] truncate font-mono-soft">~/Library/LaunchAgents/com.unknown.updater.plist <span class="text-[#D96B27]">(+新增)</span></span>
+<span class="shrink-0 text-[11px] font-medium text-[#6E5A4B]">查看基线对比</span>
+</button>
+</div>
+</div>
+</section>
+</div>
+</main>
+<script>
+    // Interactive Toggle Switches
+    document.querySelectorAll('.toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isChecked = btn.getAttribute('aria-checked') === 'true';
+        btn.setAttribute('aria-checked', String(!isChecked));
+        if (!isChecked) {
+          btn.classList.remove('bg-[#E5DDD5]', 'justify-start');
+          btn.classList.add('bg-primary', 'justify-end');
+        } else {
+          btn.classList.remove('bg-primary', 'justify-end');
+          btn.classList.add('bg-[#E5DDD5]', 'justify-start');
+        }
+      });
+    });
+
+    // Interactive Segmented Capsules
+    document.querySelectorAll('[data-segmented]').forEach(group => {
+      const buttons = group.querySelectorAll('.seg-btn');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => {
+            b.classList.remove('bg-[#FFFDF9]', 'text-primary', 'shadow-sm', 'hairline-all');
+            b.classList.add('text-[#6E5A4B]');
+          });
+          btn.classList.remove('text-[#6E5A4B]');
+          btn.classList.add('bg-[#FFFDF9]', 'text-primary', 'shadow-sm', 'hairline-all');
+        });
+      });
+    });
+
+    // Interactive Mode Cards
+    document.querySelectorAll('[data-mode-group]').forEach(group => {
+      const cards = group.querySelectorAll('.mode-card');
+      cards.forEach(card => {
+        card.addEventListener('click', () => {
+          cards.forEach(c => {
+            c.classList.remove('bg-primary/10', 'border', 'border-primary/40');
+            c.classList.add('bg-[#FAF7F2]', 'hairline-all');
+            const icon = c.querySelector('.material-symbols-outlined');
+            if (icon) {
+              icon.textContent = 'radio_button_unchecked';
+              icon.classList.remove('text-primary');
+              icon.classList.add('text-[#A38E7D]');
+              icon.style.fontVariationSettings = "'FILL' 0";
+            }
+          });
+          card.classList.remove('bg-[#FAF7F2]', 'hairline-all');
+          card.classList.add('bg-primary/10', 'border', 'border-primary/40');
+          const activeIcon = card.querySelector('.material-symbols-outlined');
+          if (activeIcon) {
+            activeIcon.textContent = 'check_circle';
+            activeIcon.classList.remove('text-[#A38E7D]');
+            activeIcon.classList.add('text-primary');
+            activeIcon.style.fontVariationSettings = "'FILL' 1";
+          }
+        });
+      });
+    });
+  </script>
+</body></html>

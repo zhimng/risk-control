@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — 节点 04 · 1Password 与核心凭据金库</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C85A32",
+            "background-light": "#f8f6f6",
+            "background-dark": "#1f1613",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --rc-canvas: #FAF7F2;
+      --rc-surface: #FFFDF9;
+      --rc-glass: rgba(255, 252, 246, 0.82);
+      --rc-text-primary: #2B211A;
+      --rc-text-secondary: #6E5A4B;
+      --rc-text-muted: #A38E7D;
+      --rc-hairline: rgba(120, 90, 60, 0.11);
+      --rc-shadow: 0 24px 60px -12px rgba(95, 65, 35, 0.14), 0 4px 16px -4px rgba(95, 65, 35, 0.06);
+      --rc-healthy-bg: #ECF7F0;
+      --rc-healthy-text: #2F7D57;
+      --rc-critical-bg: #FDF0EE;
+      --rc-critical-text: #C53030;
+    }
+
+    body {
+      background-color: var(--rc-canvas);
+      color: var(--rc-text-primary);
+      font-family: "Public Sans", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .dot-matrix-bg {
+      background-image: radial-gradient(rgba(130, 100, 70, 0.16) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+    }
+
+    .font-mono-code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .glass-shell {
+      background-color: var(--rc-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .overlay-card {
+      background-color: var(--rc-surface);
+      border: 1px solid var(--rc-hairline);
+      box-shadow: var(--rc-shadow);
+    }
+
+    .row-divider {
+      border-bottom: 1px solid var(--rc-hairline);
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full overflow-hidden relative dot-matrix-bg select-none">
+<!-- TopNavBar (Blurred Background Shell) -->
+<header class="fixed top-4 left-6 right-6 rounded-full z-30 glass-shell shadow-sm flex items-center justify-between px-5 py-2.5 w-auto mx-auto opacity-75 blur-[1.5px] pointer-events-none">
+<div class="flex items-center gap-4">
+<!-- macOS Traffic Lights -->
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-red-400/90 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-amber-400/90 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-emerald-500/90 inline-block"></span>
+</div>
+<div class="h-4 w-px bg-stone-300/60"></div>
+<span class="text-lg font-display font-bold tracking-tight" style="color: var(--rc-text-primary);">RiskControl</span>
+</div>
+<!-- Center-Right Security Score Pill -->
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium" style="background-color: var(--rc-healthy-bg); color: var(--rc-healthy-text);">
+<span class="w-2 h-2 rounded-full" style="background-color: var(--rc-healthy-text);"></span>
+<span>安全指数 88 · 守护中</span>
+</div>
+<div class="flex items-center gap-1.5 pl-2">
+<button class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-medium" style="color: var(--rc-text-secondary);">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span class="font-mono-code text-[11px] opacity-80">⌘K</span>
+</button>
+<button class="p-1.5 rounded-full" style="color: var(--rc-text-secondary);">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+<button class="p-1.5 rounded-full" style="color: var(--rc-text-secondary);">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Softly Blurred Spatial Flow Canvas Behind Overlay -->
+<main class="fixed inset-0 z-10 flex items-center justify-center pointer-events-none blur-[4px] opacity-60 scale-[0.99]">
+<div class="relative w-full max-w-6xl h-[540px] flex items-center justify-between px-12">
+<!-- Subtle Bézier Flow Lines -->
+<svg class="absolute inset-0 w-full h-full" fill="none" viewbox="0 0 1100 540">
+<path d="M 190 220 C 270 220, 290 220, 360 220" stroke="#D98A2B" stroke-opacity="0.45" stroke-width="1.5"></path>
+<path d="M 520 220 C 600 220, 620 220, 690 220" stroke="#D98A2B" stroke-opacity="0.45" stroke-width="1.5"></path>
+<path d="M 850 220 C 910 220, 930 220, 980 220" stroke="#C85A32" stroke-opacity="0.55" stroke-width="1.5"></path>
+<path d="M 440 280 C 440 360, 520 380, 600 380" stroke="#D98A2B" stroke-dasharray="4 4" stroke-opacity="0.4" stroke-width="1.5"></path>
+</svg>
+<!-- Background Flow Nodes -->
+<div class="w-48 p-4 rounded-[20px] overlay-card">
+<div class="text-xs font-medium mb-1" style="color: var(--rc-text-muted);">节点 01</div>
+<div class="text-sm font-semibold" style="color: var(--rc-text-primary);">AI Agent 入口网关</div>
+</div>
+<div class="w-48 p-4 rounded-[20px] overlay-card">
+<div class="text-xs font-medium mb-1" style="color: var(--rc-text-muted);">节点 02</div>
+<div class="text-sm font-semibold" style="color: var(--rc-text-primary);">Seatbelt 沙箱边界</div>
+</div>
+<div class="w-48 p-4 rounded-[20px] overlay-card">
+<div class="text-xs font-medium mb-1" style="color: var(--rc-text-muted);">节点 03</div>
+<div class="text-sm font-semibold" style="color: var(--rc-text-primary);">MCP 工具调用审计</div>
+</div>
+<div class="w-48 p-4 rounded-[20px] overlay-card border-primary/50">
+<div class="text-xs font-medium text-primary mb-1">节点 04</div>
+<div class="text-sm font-semibold" style="color: var(--rc-text-primary);">1Password 凭据金库</div>
+</div>
+</div>
+</main>
+<!-- Softly Blurred BottomNavBar -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full z-30 glass-shell shadow-md flex items-center gap-2 p-1.5 opacity-75 blur-[1.5px] pointer-events-none">
+<button class="flex items-center gap-2 bg-primary text-white rounded-full px-5 py-2.5 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">radar</span>
+<span>Scan Flow</span>
+</button>
+<button class="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium" style="color: var(--rc-text-secondary);">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Simulate</span>
+</button>
+<button class="flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium" style="color: var(--rc-text-secondary);">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>Audit Log</span>
+</button>
+</nav>
+<!-- Centered Floating Focused Node Overlay -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-6 bg-stone-900/10 backdrop-blur-[2px]">
+<section class="w-full max-w-[920px] rounded-xl overlay-card overflow-hidden flex flex-col">
+<!-- 2. Focused Node Overlay Header -->
+<div class="px-7 pt-6 pb-5 flex items-start justify-between gap-4 row-divider">
+<div class="flex items-center gap-3.5 flex-wrap">
+<div class="w-10 h-10 rounded-full flex items-center justify-center bg-primary/10 text-primary shrink-0">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">shield</span>
+</div>
+<div class="flex items-center gap-3 flex-wrap">
+<h1 class="text-lg font-bold tracking-tight" style="color: var(--rc-text-primary);">
+              节点 04 · 1Password 与核心凭据金库
+            </h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium" style="background-color: var(--rc-healthy-bg); color: var(--rc-healthy-text);">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--rc-healthy-text);"></span>
+              1Password · 钥匙串 · SSH 已隔离保护
+            </span>
+</div>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors hover:bg-stone-200/60 active:scale-95" style="background-color: rgba(120, 90, 60, 0.07); color: var(--rc-text-secondary);" type="button">
+<span>Esc 关闭</span>
+</button>
+</div>
+<!-- 3. Segmented Capsule Tabs & Filter -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 flex-wrap row-divider" style="background-color: rgba(250, 247, 242, 0.55);">
+<div class="flex items-center gap-2 flex-wrap" role="tablist">
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all bg-primary text-white shadow-sm" data-tab="tab-1" type="button">
+            1Password 与密钥体检
+          </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all hover:bg-primary/10 hover:text-primary" data-tab="tab-2" style="color: var(--rc-text-secondary);" type="button">
+            受保护金库禁区
+          </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all hover:bg-primary/10 hover:text-primary" data-tab="tab-3" style="color: var(--rc-text-secondary);" type="button">
+            SSH 私钥卫生
+          </button>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors hover:bg-primary/10 hover:text-primary active:scale-95" id="reverify-btn" style="border-color: var(--rc-hairline); color: var(--rc-text-primary); background-color: var(--rc-surface);" type="button">
+<span class="material-symbols-outlined text-[15px]" id="reverify-icon">refresh</span>
+<span>重新核验凭据</span>
+</button>
+</div>
+<!-- 4. Credential & Vault Check List -->
+<div class="divide-y divide-[rgba(120,90,60,0.10)]">
+<!-- Row 1 -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors">
+<div class="flex items-start gap-3.5 min-w-0 flex-1">
+<span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: var(--rc-healthy-text);"></span>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="text-sm font-semibold" style="color: var(--rc-text-primary);">1Password Touch ID 与 CLI 授权姿态</span>
+<span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-lg truncate max-w-full" style="background-color: rgba(120, 90, 60, 0.07); color: var(--rc-text-secondary);">
+                  ~/Library/Group Containers/2BUA8C4S2C.com.1password
+                </span>
+</div>
+<p class="text-xs mt-1 leading-relaxed" style="color: var(--rc-text-secondary);">
+                独立生物识别授权已开启，AI 进程物理禁入
+              </p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-3 py-1 rounded-full text-xs font-medium" style="background-color: var(--rc-healthy-bg); color: var(--rc-healthy-text);">
+              已隔离保护
+            </span>
+<button class="text-xs font-medium px-2.5 py-1 rounded-full hover:bg-primary/10 hover:text-primary transition-colors" style="color: var(--rc-text-secondary);" type="button">
+              查看禁区
+            </button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors">
+<div class="flex items-start gap-3.5 min-w-0 flex-1">
+<span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0 bg-primary"></span>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="text-sm font-semibold" style="color: var(--rc-text-primary);">MCP 配置文件脱敏密钥检测</span>
+<span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-lg truncate max-w-full" style="background-color: var(--rc-critical-bg); color: var(--rc-critical-text);">
+                  sk-***8f2a · ~/.cursor/mcp.json
+                </span>
+</div>
+<p class="text-xs mt-1 leading-relaxed" style="color: var(--rc-text-secondary);">
+                检测到环境变量含疑似明文 API Key，建议迁移至 1Password op:// 引用
+              </p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-3 py-1 rounded-full text-xs font-medium" style="background-color: var(--rc-critical-bg); color: var(--rc-critical-text);">
+              发现明文风险
+            </span>
+<button class="text-xs font-medium px-2.5 py-1 rounded-full text-primary hover:bg-primary/10 transition-colors" type="button">
+              查看脱敏定位
+            </button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors">
+<div class="flex items-start gap-3.5 min-w-0 flex-1">
+<span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: var(--rc-healthy-text);"></span>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="text-sm font-semibold" style="color: var(--rc-text-primary);">SSH 私钥 0600 权限与口令加密校验</span>
+<span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-lg truncate max-w-full" style="background-color: rgba(120, 90, 60, 0.07); color: var(--rc-text-secondary);">
+                  ~/.ssh/id_ed25519 · 0600 · Encrypted
+                </span>
+</div>
+<p class="text-xs mt-1 leading-relaxed" style="color: var(--rc-text-secondary);">
+                文件权限严格受限且已启用私钥口令保护
+              </p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-3 py-1 rounded-full text-xs font-medium" style="background-color: var(--rc-healthy-bg); color: var(--rc-healthy-text);">
+              已隔离保护
+            </span>
+<span class="text-xs font-medium px-2.5 py-1" style="color: var(--rc-text-muted);">
+              正常
+            </span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 hover:bg-stone-50/70 transition-colors">
+<div class="flex items-start gap-3.5 min-w-0 flex-1">
+<span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: var(--rc-healthy-text);"></span>
+<div class="min-w-0 flex-1">
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="text-sm font-semibold" style="color: var(--rc-text-primary);">浏览器凭据库与系统钥匙串隔离</span>
+<span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-lg truncate max-w-full" style="background-color: rgba(120, 90, 60, 0.07); color: var(--rc-text-secondary);">
+                  ~/Library/Keychains/login.keychain-db
+                </span>
+</div>
+<p class="text-xs mt-1 leading-relaxed" style="color: var(--rc-text-secondary);">
+                Seatbelt 沙箱已阻断未授权 MCP 插件读取 Cookie 与钥匙串
+              </p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="px-3 py-1 rounded-full text-xs font-medium" style="background-color: var(--rc-healthy-bg); color: var(--rc-healthy-text);">
+              已隔离保护
+            </span>
+<span class="text-xs font-medium px-2.5 py-1" style="color: var(--rc-text-muted);">
+              已守护
+            </span>
+</div>
+</div>
+</div>
+<!-- 5. Overlay Footer -->
+<div class="px-7 py-4 flex items-center justify-between gap-4 flex-wrap border-t" style="border-color: var(--rc-hairline); background-color: rgba(250, 247, 242, 0.7);">
+<p class="text-xs leading-relaxed" style="color: var(--rc-text-muted);">
+          RiskControl 仅校验文件权限与配置结构，绝不读取或上传任何真实密码与私钥内容
+        </p>
+<div class="flex items-center gap-2.5 shrink-0">
+<button class="px-4 py-2 rounded-full text-xs font-medium border transition-colors hover:bg-stone-100 active:scale-95" style="border-color: var(--rc-hairline); color: var(--rc-text-primary); background-color: var(--rc-surface);" type="button">
+            管理金库保护路径
+          </button>
+<button class="px-4 py-2 rounded-full text-xs font-medium bg-primary text-white shadow-sm transition-opacity hover:opacity-90 active:scale-95" type="button">
+            授权完全磁盘访问
+          </button>
+</div>
+</div>
+</section>
+</div>
+<script>
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => {
+          b.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+          b.style.color = 'var(--rc-text-secondary)';
+        });
+        btn.classList.add('bg-primary', 'text-white', 'shadow-sm');
+        btn.style.color = '';
+      });
+    });
+
+    const reverifyBtn = document.getElementById('reverify-btn');
+    const reverifyIcon = document.getElementById('reverify-icon');
+    reverifyBtn.addEventListener('click', () => {
+      reverifyIcon.classList.add('animate-spin');
+      setTimeout(() => {
+        reverifyIcon.classList.remove('animate-spin');
+      }, 700);
+    });
+  </script>
+</body></html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+
+<html class="light" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — 暖陶晨曦 · 空间安全流</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;family=Noto+Sans+SC:wght@400;500;600&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C85A32",
+            "background-light": "#f8f6f6",
+            "background-dark": "#1f1613",
+          },
+          fontFamily: {
+            "display": ["Public Sans", "Noto Sans SC", "sans-serif"],
+            "serif": ["Newsreader", "serif"],
+            "mono": ["JetBrains Mono", "monospace"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      font-family: "Public Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FAF7F2;
+      color: #2B211A;
+      overflow-x: hidden;
+    }
+
+    .dot-matrix-canvas {
+      background-color: #FAF7F2;
+      background-image: radial-gradient(rgba(130, 100, 70, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .warm-glass {
+      background: rgba(255, 252, 246, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+
+    .ivory-card {
+      background-color: #FFFDF9;
+      box-shadow: 0 10px 30px -8px rgba(95, 65, 35, 0.06), 0 0 0 1px rgba(120, 90, 60, 0.11);
+    }
+
+    .ivory-card-active {
+      background-color: #FFFDF9;
+      box-shadow: 0 14px 36px -8px rgba(200, 90, 50, 0.14), 0 0 0 1.5px rgba(200, 90, 50, 0.45);
+    }
+
+    .ivory-card-sage {
+      background-color: #FFFDF9;
+      box-shadow: 0 10px 30px -8px rgba(47, 125, 87, 0.08), 0 0 0 1px rgba(47, 125, 87, 0.25);
+    }
+
+    @keyframes breathe {
+      0%, 100% { opacity: 0.45; transform: scale(0.95); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .animate-breathe {
+      animation: breathe 2.8s ease-in-out infinite;
+    }
+
+    @keyframes flowDash {
+      to {
+        stroke-dashoffset: -48;
+      }
+    }
+
+    .flow-particle-line {
+      stroke-dasharray: 4 12;
+      animation: flowDash 2.2s linear infinite;
+    }
+
+    .flow-particle-line-slow {
+      stroke-dasharray: 3 15;
+      animation: flowDash 3.2s linear infinite;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen dot-matrix-canvas flex flex-col justify-between antialiased selection:bg-primary/15 selection:text-primary">
+<!-- Minimal Floating Top Bar -->
+<header class="fixed top-4 left-6 right-6 rounded-full z-50 warm-glass shadow-sm flex items-center justify-between px-5 py-2.5">
+<!-- Left: macOS Window Controls + Brand + Status Pill -->
+<div class="flex items-center gap-4">
+<div class="flex items-center gap-2 pr-1">
+<span class="w-3 h-3 rounded-full bg-[#E56B55] inline-block shadow-inner"></span>
+<span class="w-3 h-3 rounded-full bg-[#E8B24A] inline-block shadow-inner"></span>
+<span class="w-3 h-3 rounded-full bg-[#5DAE6B] inline-block shadow-inner"></span>
+</div>
+<span class="text-lg font-display font-bold tracking-tight text-[#2B211A]">RiskControl</span>
+<div class="hidden sm:flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ECF7F0] text-[#2F7D57] text-xs font-medium">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57] animate-breathe"></span>
+<span>安全指数 <span class="font-serif text-sm font-semibold mx-0.5">88</span> · 守护中</span>
+</div>
+</div>
+<!-- Right: Strictly Three Lightweight Rounded Icon Buttons -->
+<div class="flex items-center gap-1.5">
+<button class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[#6E5A4B] hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95" title="全局搜索 (⌘K)">
+<span class="material-symbols-outlined text-[19px]" data-icon="search">search</span>
+<span class="text-[11px] font-mono text-[#A38E7D] hidden md:inline">⌘K</span>
+</button>
+<button class="p-2 rounded-full text-[#6E5A4B] hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95" title="切换夜间模式">
+<span class="material-symbols-outlined text-[19px]" data-icon="dark_mode">dark_mode</span>
+</button>
+<button class="p-2 rounded-full text-[#6E5A4B] hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95" title="系统设置">
+<span class="material-symbols-outlined text-[19px]" data-icon="settings">settings</span>
+</button>
+</div>
+</header>
+<!-- Center Spatial Interactive Security Flow Canvas -->
+<main class="relative flex-1 flex items-center justify-center w-full max-w-[1280px] mx-auto px-6 pt-24 pb-28">
+<div class="relative w-full max-w-[1160px]">
+<!-- SVG Bézier Flow Connectors Layer (Desktop) -->
+<svg class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-0" fill="none" preserveaspectratio="none" viewbox="0 0 1160 440">
+<!-- Primary Horizontal Flow Curves (1 -> 2 -> 3 -> 4) -->
+<!-- 1 to 2 -->
+<path d="M 262 128 C 282 128, 286 128, 304 128" stroke="rgba(200, 90, 50, 0.28)" stroke-width="1.5"></path>
+<path class="flow-particle-line" d="M 262 128 C 282 128, 286 128, 304 128" stroke="#D98A2B" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="262" cy="128" fill="#C85A32" r="3"></circle>
+<circle cx="304" cy="128" fill="#C85A32" r="3"></circle>
+<!-- 2 to 3 -->
+<path d="M 564 128 C 584 128, 588 128, 606 128" stroke="rgba(200, 90, 50, 0.28)" stroke-width="1.5"></path>
+<path class="flow-particle-line" d="M 564 128 C 584 128, 588 128, 606 128" stroke="#D98A2B" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="564" cy="128" fill="#C85A32" r="3"></circle>
+<circle cx="606" cy="128" fill="#C85A32" r="3"></circle>
+<!-- 3 to 4 -->
+<path d="M 866 128 C 886 128, 890 128, 908 128" stroke="rgba(47, 125, 87, 0.28)" stroke-width="1.5"></path>
+<path class="flow-particle-line" d="M 866 128 C 886 128, 890 128, 908 128" stroke="#2F7D57" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="866" cy="128" fill="#2F7D57" r="3"></circle>
+<circle cx="908" cy="128" fill="#2F7D57" r="3"></circle>
+<!-- Lower Left Bypass Loop (Snapshot -> Node 2) -->
+<path d="M 380 280 C 380 232, 434 232, 434 196" stroke="rgba(163, 142, 125, 0.35)" stroke-width="1.5"></path>
+<path class="flow-particle-line-slow" d="M 380 280 C 380 232, 434 232, 434 196" stroke="#D98A2B" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="380" cy="280" fill="#D98A2B" r="3"></circle>
+<circle cx="434" cy="196" fill="#C85A32" r="3"></circle>
+<!-- Lower Right Bypass Loop (Sentry -> Node 3) -->
+<path d="M 780 280 C 780 232, 736 232, 736 196" stroke="rgba(47, 125, 87, 0.32)" stroke-width="1.5"></path>
+<path class="flow-particle-line-slow" d="M 780 280 C 780 232, 736 232, 736 196" stroke="#2F7D57" stroke-linecap="round" stroke-width="1.5"></path>
+<circle cx="780" cy="280" fill="#2F7D57" r="3"></circle>
+<circle cx="736" cy="196" fill="#2F7D57" r="3"></circle>
+</svg>
+<!-- Primary 4-Node Horizontal Chain -->
+<div class="relative z-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-10 items-stretch">
+<!-- Node 1: AI 与终端入口 -->
+<div class="ivory-card rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+<div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#D98A2B] animate-breathe"></span>
+<span class="text-[11px] font-medium text-[#A38E7D] tracking-wide">01 · 入口感知</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#A38E7D]" data-icon="terminal">terminal</span>
+</div>
+<h3 class="text-[16px] font-semibold text-[#2B211A] tracking-tight mb-3">AI 与终端入口</h3>
+<div class="flex flex-wrap gap-1.5 mb-4">
+<span class="px-2.5 py-0.5 rounded-[8px] bg-[#FAF7F2] text-[#6E5A4B] text-xs font-medium border border-[#785A3C]/10">Claude</span>
+<span class="px-2.5 py-0.5 rounded-[8px] bg-[#FAF7F2] text-[#6E5A4B] text-xs font-medium border border-[#785A3C]/10">Cursor</span>
+<span class="px-2.5 py-0.5 rounded-[8px] bg-[#FAF7F2] text-[#6E5A4B] text-xs font-medium border border-[#785A3C]/10">终端</span>
+</div>
+</div>
+<div class="pt-3 border-t border-[#785A3C]/10 flex items-center justify-between text-xs text-[#6E5A4B]">
+<span>今日指令流</span>
+<span class="font-mono font-medium text-[#2B211A]">148 次</span>
+</div>
+</div>
+<!-- Node 2: AI 安装拦截闸口 (Primary Activated Node) -->
+<div class="ivory-card-active rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer relative">
+<div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="text-[11px] font-medium text-primary tracking-wide">02 · 核心闸口</span>
+</div>
+<!-- Inline Pill Toggle Switch -->
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-medium transition-all duration-200 active:scale-95" id="gate-toggle" onclick="toggleGate(event)">
+<span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+<span id="gate-toggle-text">ON · 模式 A</span>
+</button>
+</div>
+<h3 class="text-[16px] font-semibold text-[#2B211A] tracking-tight mb-2">AI 安装拦截闸口</h3>
+<p class="text-xs text-[#6E5A4B] leading-relaxed mb-4">自动审查依赖安装与高危脚本执行请求</p>
+</div>
+<div class="pt-3 border-t border-primary/15 flex items-center justify-between text-xs">
+<span class="text-[#6E5A4B]">已记录 <span class="font-mono font-medium text-[#2B211A]">12</span> 次安装</span>
+<span class="text-[#C53030] font-medium bg-[#FDF0EE] px-2 py-0.5 rounded-[8px]">拦截 2 次高危</span>
+</div>
+</div>
+<!-- Node 3: 系统与 AI 资产 · 沙箱 -->
+<div class="ivory-card rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer relative">
+<!-- Warm-amber corner indicator dot -->
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57]"></span>
+<span class="text-[11px] font-medium text-[#A38E7D] tracking-wide">03 · 资产沙箱</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-[#FFF3E8] text-[#D96B27] text-[11px] font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-[#D96B27]"></span>
+              2 项待清理
+            </span>
+</div>
+<div>
+<h3 class="text-[16px] font-semibold text-[#2B211A] tracking-tight mb-2">系统与 AI 资产 · 沙箱</h3>
+<p class="text-xs text-[#6E5A4B] leading-relaxed mb-3">本地应用、影子缓存与 MCP 插件隔离运行</p>
+</div>
+<div class="pt-3 border-t border-[#785A3C]/10 flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] bg-[#ECF7F0] text-[#2F7D57] text-[11px] font-medium">
+<span class="material-symbols-outlined text-[14px]" data-icon="verified_user">verified_user</span>
+              Seatbelt 沙箱已守护
+            </span>
+</div>
+</div>
+<!-- Node 4: 1Password 与核心金库 -->
+<div class="ivory-card-sage rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+<div>
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57]"></span>
+<span class="text-[11px] font-medium text-[#2F7D57] tracking-wide">04 · 终端金库</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-[#2F7D57]" data-icon="shield_lock">shield_lock</span>
+</div>
+<h3 class="text-[16px] font-semibold text-[#2B211A] tracking-tight mb-2">1Password 与核心金库</h3>
+<p class="text-xs text-[#6E5A4B] leading-relaxed mb-4">凭证与私钥访问需经独立生物识别授权</p>
+</div>
+<div class="pt-3 border-t border-[#2F7D57]/15 text-xs font-medium text-[#2F7D57] flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2F7D57]"></span>
+<span>1Password · 钥匙串 · SSH 已隔离保护</span>
+</div>
+</div>
+</div>
+<!-- Two Symmetrical Lower Bypass Loop Nodes -->
+<div class="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-12 max-w-[820px] mx-auto mt-10 lg:mt-16">
+<!-- Lower Left: 安全基线快照 -->
+<div class="ivory-card rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#D98A2B]" data-icon="photo_camera">photo_camera</span>
+<h4 class="text-[15px] font-semibold text-[#2B211A]">安全基线快照</h4>
+</div>
+<span class="text-[11px] font-mono text-[#A38E7D]">14:20 基准</span>
+</div>
+<p class="text-xs text-[#6E5A4B] leading-relaxed mb-3">确认安全时的系统快照，自动对比每次新增与篡改</p>
+<div class="px-3 py-1.5 rounded-[10px] bg-[#FAF7F2] text-xs font-medium text-[#2B211A] flex items-center justify-between">
+<span class="text-[#6E5A4B]">较上次快照：</span>
+<span class="font-mono">+1 新增 · <span class="text-[#2F7D57]">0 篡改</span></span>
+</div>
+</div>
+<!-- Lower Right: 后台哨兵 & 蜜罐 -->
+<div class="ivory-card rounded-[20px] p-5 flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+<div class="flex items-center justify-between mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#2F7D57]" data-icon="radar">radar</span>
+<h4 class="text-[15px] font-semibold text-[#2B211A]">后台哨兵 &amp; 蜜罐</h4>
+</div>
+<!-- Inline Mini Toggle Switch -->
+<button class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECF7F0] text-[#2F7D57] text-[11px] font-medium transition-all duration-200 active:scale-95" id="sentry-toggle" onclick="toggleSentry(event)">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2F7D57] animate-breathe" id="sentry-dot"></span>
+<span id="sentry-text">守护中</span>
+</button>
+</div>
+<p class="text-xs text-[#6E5A4B] leading-relaxed mb-3">实时监测启动项、脚本与 Canary 蜜罐</p>
+<div class="px-3 py-1.5 rounded-[10px] bg-[#FAF7F2] text-xs font-medium text-[#6E5A4B] flex items-center justify-between">
+<span>诱饵文件状态</span>
+<span class="text-[#2F7D57]">完整未触发</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Bottom Centered Floating Dock (Warm Frosted Capsule) -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full z-50 warm-glass shadow-md flex items-center gap-2 p-1.5">
+<button class="flex items-center gap-2 bg-primary text-white rounded-full px-5 py-2.5 text-sm font-medium hover:bg-[#AD4722] transition-colors duration-200 active:scale-95 shadow-sm" onclick="runHealthCheck()">
+<span class="material-symbols-outlined text-[18px]" data-icon="radar">radar</span>
+<span id="scan-btn-text">立即全链路体检</span>
+</button>
+<button class="flex items-center gap-2 text-[#6E5A4B] rounded-full px-5 py-2.5 text-sm font-medium hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[18px]" data-icon="bolt">bolt</span>
+<span>拍下安全基线</span>
+</button>
+<button class="flex items-center gap-2 text-[#6E5A4B] rounded-full px-5 py-2.5 text-sm font-medium hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[18px]" data-icon="history">history</span>
+<span>隔离备份箱</span>
+</button>
+</nav>
+<script>
+    let gateOn = true;
+    function toggleGate(e) {
+      e.stopPropagation();
+      gateOn = !gateOn;
+      const btn = document.getElementById('gate-toggle');
+      const txt = document.getElementById('gate-toggle-text');
+      if (gateOn) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary text-white text-[11px] font-medium transition-all duration-200 active:scale-95';
+        txt.textContent = 'ON · 模式 A';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF7F2] text-[#6E5A4B] text-[11px] font-medium transition-all duration-200 active:scale-95 border border-[#785A3C]/15';
+        txt.textContent = '已暂停';
+      }
+    }
+
+    let sentryOn = true;
+    function toggleSentry(e) {
+      e.stopPropagation();
+      sentryOn = !sentryOn;
+      const btn = document.getElementById('sentry-toggle');
+      const dot = document.getElementById('sentry-dot');
+      const txt = document.getElementById('sentry-text');
+      if (sentryOn) {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#ECF7F0] text-[#2F7D57] text-[11px] font-medium transition-all duration-200 active:scale-95';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#2F7D57] animate-breathe';
+        txt.textContent = '守护中';
+      } else {
+        btn.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF7F2] text-[#A38E7D] text-[11px] font-medium transition-all duration-200 active:scale-95';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-[#A38E7D]';
+        txt.textContent = '已静默';
+      }
+    }
+
+    function runHealthCheck() {
+      const txt = document.getElementById('scan-btn-text');
+      txt.textContent = '全链路扫描中...';
+      setTimeout(() => {
+        txt.textContent = '立即全链路体检';
+      }, 1800);
+    }
+  </script>
+</body></html>

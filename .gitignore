@@ -1,0 +1,12 @@
+# Build outputs
+bin/
+dist/
+
+# macOS
+.DS_Store
+*.swp
+*~
+
+# Logs & temporary files
+*.log
+/tmp/

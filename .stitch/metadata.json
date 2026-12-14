@@ -1,0 +1,85 @@
+{
+  "projectId": "500443585156623760",
+  "title": "RiskControl — Warm Spatial Security Flow",
+  "designSystems": {
+    "day": {
+      "name": "assets/7260647316093489726",
+      "displayName": "RiskControl 暖陶晨曦 — Day Mode",
+      "colorMode": "LIGHT",
+      "primaryColor": "#C85A32",
+      "canvasColor": "#FAF7F2"
+    },
+    "night": {
+      "name": "assets/9728613674349777671",
+      "displayName": "RiskControl 暗夜炭火 — Night Mode",
+      "colorMode": "DARK",
+      "primaryColor": "#E87A48",
+      "canvasColor": "#171412"
+    }
+  },
+  "screens": [
+    {
+      "id": "33e75546aab8432d9b25ca35cc3ebc1b",
+      "slug": "day-flow",
+      "title": "RiskControl 暖陶晨曦 — 交互式安全流画布 (Day Mode)",
+      "theme": "day",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/day-flow.html",
+      "screenshotPath": ".stitch/designs/day-flow.png"
+    },
+    {
+      "id": "bce210844b4b47a08d3fc67a22933eb8",
+      "slug": "night-node-focus",
+      "title": "RiskControl 暗夜炭火 — 聚焦节点工作面板 (Night Mode)",
+      "theme": "night",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/night-node-focus.html",
+      "screenshotPath": ".stitch/designs/night-node-focus.png"
+    },
+    {
+      "id": "98ef528fa72e4c1e8335fcf078f7be56",
+      "slug": "gateway-focus",
+      "title": "RiskControl 暖陶晨曦 — 节点 01 & 02 拦截闸口工作面板 (Day Mode)",
+      "theme": "day",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/gateway-focus.html",
+      "screenshotPath": ".stitch/designs/gateway-focus.png"
+    },
+    {
+      "id": "390087015d604a8d8d27f9787a2592c2",
+      "slug": "vault-focus",
+      "title": "RiskControl 暖陶晨曦 — 节点 04 · 1Password 与核心凭据金库 (Day Mode)",
+      "theme": "day",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/vault-focus.html",
+      "screenshotPath": ".stitch/designs/vault-focus.png"
+    },
+    {
+      "id": "e8750b5bae4d4e7ba50879d20825ff48",
+      "slug": "baseline-sentinel-focus",
+      "title": "RiskControl 暗夜炭火 — 旁路闭环 · 安全基线快照 & 后台哨兵 (Night Mode)",
+      "theme": "night",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/baseline-sentinel-focus.html",
+      "screenshotPath": ".stitch/designs/baseline-sentinel-focus.png"
+    },
+    {
+      "id": "cc0a0d82a68d4221bdbfc24d66f6363b",
+      "slug": "settings-menubar-modals",
+      "title": "RiskControl 暖陶晨曦 — 辅助浮层 2x2 展示画布 (Day Mode)",
+      "theme": "day",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/settings-menubar-modals.html",
+      "screenshotPath": ".stitch/designs/settings-menubar-modals.png"
+    },
+    {
+      "id": "8bf32644ef6b4df58ba9786540e459c0",
+      "slug": "app-icon",
+      "title": "RiskControl 暖陶晨曦 — macOS 应用图标 (App Icon)",
+      "theme": "day",
+      "deviceType": "AGNOSTIC",
+      "htmlPath": ".stitch/designs/app-icon.html",
+      "screenshotPath": ".stitch/designs/app-icon.png"
+    }
+  ]
+}

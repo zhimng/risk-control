@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — AI 资产与内核沙箱</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#E87A48",
+            "background-light": "#f8f6f6",
+            "background-dark": "#211611",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas-bg: #171412;
+      --panel-surface: #211D1A;
+      --panel-elevated: #28231F;
+      --frosted-bar: rgba(33, 29, 26, 0.82);
+      --gold-hairline: rgba(255, 224, 190, 0.09);
+      --gold-hairline-strong: rgba(255, 224, 190, 0.16);
+      --text-parchment: #F4ECE2;
+      --text-gravel: #B8A595;
+      --text-ash: #7D6B5D;
+      --ember-hover: #F39265;
+      --ember-tint: rgba(232, 122, 72, 0.16);
+      --amber-shimmer: #E5A952;
+      --coral: #F06A6A;
+      --coral-tint: rgba(240, 106, 106, 0.16);
+      --tangerine: #F2994A;
+      --tangerine-tint: rgba(242, 153, 74, 0.16);
+      --wheat: #E5B852;
+      --wheat-tint: rgba(229, 184, 82, 0.16);
+      --mint: #52B788;
+      --mint-tint: rgba(82, 183, 136, 0.16);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0E0C0A;
+      color: var(--text-parchment);
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-num {
+      font-family: 'Newsreader', serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-mono-path {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mac-window {
+      width: 1280px;
+      height: 800px;
+      background-color: var(--canvas-bg);
+      border: 1px solid var(--gold-hairline-strong);
+      box-shadow: 0 36px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 224, 190, 0.04);
+    }
+
+    .dot-matrix-bg {
+      background-image: radial-gradient(rgba(255, 224, 190, 0.06) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+
+    .frosted-bar {
+      background-color: var(--frosted-bar);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--gold-hairline);
+    }
+
+    .focused-panel {
+      background-color: var(--panel-surface);
+      border: 1px solid var(--gold-hairline);
+      box-shadow:
+        0 32px 72px rgba(0, 0, 0, 0.55),
+        0 8px 24px rgba(0, 0, 0, 0.35),
+        inset 0 1px 0 rgba(255, 224, 190, 0.08);
+    }
+
+    .flow-node-card {
+      background-color: var(--panel-surface);
+      border: 1px solid var(--gold-hairline);
+      border-radius: 20px;
+    }
+
+    .flow-node-anchor {
+      background-color: var(--panel-elevated);
+      border: 1px solid rgba(232, 122, 72, 0.45);
+      box-shadow: 0 0 48px rgba(232, 122, 72, 0.25), 0 0 16px rgba(229, 169, 82, 0.15);
+    }
+
+    .hairline-divider {
+      border-color: var(--gold-hairline);
+    }
+
+    .row-selected-sheen {
+      background: linear-gradient(90deg, rgba(232, 122, 72, 0.09) 0%, rgba(229, 169, 82, 0.05) 55%, rgba(33, 29, 26, 0) 100%);
+      box-shadow: inset 2px 0 0 #E87A48;
+    }
+
+    .row-hover:hover {
+      background-color: rgba(255, 224, 190, 0.03);
+    }
+
+    .pill-btn-ember {
+      background-color: #E87A48;
+      color: #171412;
+      transition: all 180ms ease;
+    }
+    .pill-btn-ember:hover {
+      background-color: var(--ember-hover);
+      box-shadow: 0 4px 18px rgba(232, 122, 72, 0.32);
+    }
+
+    .pill-btn-soft {
+      background-color: var(--ember-tint);
+      color: #F39265;
+      border: 1px solid rgba(232, 122, 72, 0.24);
+      transition: all 180ms ease;
+    }
+    .pill-btn-soft:hover {
+      background-color: rgba(232, 122, 72, 0.24);
+      border-color: rgba(232, 122, 72, 0.45);
+    }
+
+    .pill-btn-ghost {
+      color: var(--text-gravel);
+      border: 1px solid transparent;
+      transition: all 180ms ease;
+    }
+    .pill-btn-ghost:hover {
+      color: var(--text-parchment);
+      background-color: rgba(255, 224, 190, 0.06);
+      border-color: var(--gold-hairline);
+    }
+
+    .badge-mint {
+      background-color: var(--mint-tint);
+      color: var(--mint);
+    }
+    .badge-tangerine {
+      background-color: var(--tangerine-tint);
+      color: var(--tangerine);
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .amber-pulse {
+      animation: pulseGlow 3.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4 overflow-auto">
+<!-- 1280x800 macOS Desktop Application Window -->
+<div class="mac-window relative rounded-xl overflow-hidden flex flex-col select-none">
+<!-- 1. Softly Blurred Background Canvas (Interactive Security Flow in Night Mode) -->
+<div class="absolute inset-0 dot-matrix-bg pointer-events-none overflow-hidden">
+<!-- Warm Ambient Hearth Glow behind Anchor Node -->
+<div class="absolute top-1/2 left-[61%] -translate-x-1/2 -translate-y-1/2 w-[440px] h-[300px] rounded-full opacity-35 blur-3xl" style="background: radial-gradient(circle, rgba(232, 122, 72, 0.42) 0%, rgba(229, 169, 82, 0.14) 55%, transparent 75%);"></div>
+<!-- Blurred Spatial Flow Layer -->
+<div class="w-full h-full flex flex-col justify-center px-14 pt-12 pb-20 blur-[5px] opacity-45 scale-[1.01]">
+<!-- Glowing Warm-Amber Bézier Flow Curves -->
+<svg class="absolute inset-0 w-full h-full pointer-events-none" fill="none" viewbox="0 0 1280 800">
+<defs>
+<lineargradient id="amberFlow" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" stop-color="#E5A952" stop-opacity="0.25"></stop>
+<stop offset="50%" stop-color="#E87A48" stop-opacity="0.85"></stop>
+<stop offset="100%" stop-color="#E5A952" stop-opacity="0.45"></stop>
+</lineargradient>
+</defs>
+<!-- Main horizontal flow curves -->
+<path d="M 295 340 C 335 340, 345 340, 385 340" stroke="url(#amberFlow)" stroke-dasharray="6 4" stroke-width="2.5"></path>
+<path d="M 595 340 C 635 340, 645 340, 685 340" stroke="url(#amberFlow)" stroke-width="3"></path>
+<path d="M 895 340 C 935 340, 945 340, 985 340" stroke="url(#amberFlow)" stroke-width="2.5"></path>
+<!-- Lower bypass curves -->
+<path d="M 490 405 C 490 480, 520 510, 580 510" stroke="#E5A952" stroke-opacity="0.35" stroke-width="2"></path>
+<path d="M 790 405 C 790 480, 760 510, 700 510" stroke="#E5A952" stroke-opacity="0.35" stroke-width="2"></path>
+<!-- Glowing flow particles -->
+<circle class="amber-pulse" cx="340" cy="340" fill="#E5A952" r="4"></circle>
+<circle class="amber-pulse" cx="640" cy="340" fill="#E87A48" r="5"></circle>
+<circle class="amber-pulse" cx="940" cy="340" fill="#E5A952" r="4"></circle>
+</svg>
+<!-- 4-Node Horizontal Security Flow -->
+<div class="relative z-10 grid grid-cols-4 gap-6 items-center mt-4">
+<!-- Node 01 -->
+<div class="flow-node-card p-5">
+<div class="text-xs font-mono-path mb-1.5" style="color: var(--text-ash);">01 · 入口感知</div>
+<div class="text-base font-semibold" style="color: var(--text-parchment);">AI 与终端入口</div>
+<div class="mt-3 flex items-center gap-2 text-xs" style="color: var(--mint);">
+<span class="w-2 h-2 rounded-full" style="background-color: var(--mint);"></span>
+              已接入 4 个客户端
+            </div>
+</div>
+<!-- Node 02 -->
+<div class="flow-node-card p-5">
+<div class="text-xs font-mono-path mb-1.5" style="color: var(--text-ash);">02 · 核心闸口</div>
+<div class="text-base font-semibold" style="color: var(--text-parchment);">AI 安装拦截闸口</div>
+<div class="mt-3 flex items-center gap-2 text-xs" style="color: var(--amber-shimmer);">
+<span class="w-2 h-2 rounded-full" style="background-color: var(--amber-shimmer);"></span>
+              实时校验签名
+            </div>
+</div>
+<!-- Node 03 (Origin Anchor glowing warmly) -->
+<div class="flow-node-card flow-node-anchor p-5">
+<div class="text-xs font-mono-path mb-1.5" style="color: #E87A48;">03 · 资产沙箱</div>
+<div class="text-base font-semibold" style="color: var(--text-parchment);">系统与 AI 资产 · 沙箱</div>
+<div class="mt-3 flex items-center gap-2 text-xs" style="color: var(--tangerine);">
+<span class="w-2 h-2 rounded-full" style="background-color: var(--tangerine);"></span>
+              2 项待处理
+            </div>
+</div>
+<!-- Node 04 -->
+<div class="flow-node-card p-5">
+<div class="text-xs font-mono-path mb-1.5" style="color: var(--text-ash);">04 · 终端金库</div>
+<div class="text-base font-semibold" style="color: var(--text-parchment);">1Password 与核心金库</div>
+<div class="mt-3 flex items-center gap-2 text-xs" style="color: var(--mint);">
+<span class="w-2 h-2 rounded-full" style="background-color: var(--mint);"></span>
+              硬件级锁定
+            </div>
+</div>
+</div>
+<!-- Lower Bypass Nodes -->
+<div class="relative z-10 flex justify-center gap-10 mt-14">
+<div class="flow-node-card px-5 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" style="color: var(--amber-shimmer);">photo_camera</span>
+<span class="text-sm font-medium" style="color: var(--text-parchment);">安全基线快照</span>
+</div>
+<div class="flow-node-card px-5 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-lg" style="color: var(--mint);">shield</span>
+<span class="text-sm font-medium" style="color: var(--text-parchment);">后台哨兵 &amp; 蜜罐</span>
+</div>
+</div>
+</div>
+<!-- Faintly Visible Blurred Bottom Floating Dock -->
+<div class="absolute bottom-6 left-1/2 -translate-x-1/2 frosted-bar rounded-full px-2 py-1.5 flex items-center gap-1.5 blur-[4px] opacity-40">
+<div class="px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2" style="background-color: #E87A48; color: #171412;">
+<span class="material-symbols-outlined text-base">radar</span>
+          立即全链路体检
+        </div>
+<div class="px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2" style="color: var(--text-gravel);">
+<span class="material-symbols-outlined text-base">bolt</span>
+          拍下安全基线
+        </div>
+<div class="px-5 py-2 rounded-full text-sm font-medium flex items-center gap-2" style="color: var(--text-gravel);">
+<span class="material-symbols-outlined text-base">history</span>
+          隔离备份箱
+        </div>
+</div>
+</div>
+<!-- 2. Minimal Floating Top Bar (Dark Warm Frosted Glass) -->
+<header class="relative z-30 mx-6 mt-4 frosted-bar rounded-full px-5 py-2.5 flex items-center justify-between">
+<!-- Left: macOS traffic lights + wordmark + quiet pill -->
+<div class="flex items-center gap-4">
+<div aria-label="macOS Window Controls" class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full" style="background-color: #FF5F56;"></span>
+<span class="w-3 h-3 rounded-full" style="background-color: #FFBD2E;"></span>
+<span class="w-3 h-3 rounded-full" style="background-color: #27C93F;"></span>
+</div>
+<div class="h-4 w-px" style="background-color: var(--gold-hairline);"></div>
+<span class="text-lg font-bold tracking-tight" style="color: var(--text-parchment);">RiskControl</span>
+<div class="px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5" style="background-color: rgba(82, 183, 136, 0.12); color: var(--mint); border: 1px solid rgba(82, 183, 136, 0.22);">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--mint);"></span>
+<span>安全指数 <span class="font-serif-num text-sm font-semibold">88</span> · 守护中</span>
+</div>
+</div>
+<!-- Right: Global Search (⌘K), Sun icon (Day Mode), Settings gear -->
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-full flex items-center gap-2 text-xs transition-colors" style="background-color: rgba(255, 224, 190, 0.05); color: var(--text-gravel); border: 1px solid var(--gold-hairline);" type="button">
+<span class="material-symbols-outlined text-base">search</span>
+<span class="font-mono-path text-[11px]" style="color: var(--text-ash);">⌘K</span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-primary/10" style="color: var(--text-gravel);" title="切换至日间模式" type="button">
+<span class="material-symbols-outlined text-[18px]">light_mode</span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-primary/10" style="color: var(--text-gravel);" title="设置" type="button">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</header>
+<!-- 3. Foreground Centered "Focused Node Working Panel" -->
+<main class="relative z-20 flex-1 flex items-center justify-center px-8 pb-6">
+<section class="focused-panel w-full max-w-[920px] rounded-xl overflow-hidden flex flex-col">
+<!-- Panel Header -->
+<div class="px-7 pt-6 pb-4 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-9 h-9 rounded-lg flex items-center justify-center" style="background-color: var(--ember-tint); color: #E87A48;">
+<span class="material-symbols-outlined text-xl">deployed_code</span>
+</div>
+<h1 class="text-xl font-bold tracking-tight" style="color: var(--text-parchment);">AI 资产与内核沙箱</h1>
+<div class="flex items-center gap-2 ml-1">
+<span class="badge-mint px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--mint);"></span>
+                Seatbelt 沙箱保护中
+              </span>
+<span class="badge-tangerine px-2.5 py-1 rounded-lg text-xs font-medium flex items-center gap-1.5" id="pending-badge">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--tangerine);"></span>
+<span id="pending-count">2</span> 项待处理
+              </span>
+</div>
+</div>
+<button class="px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition-colors" style="background-color: rgba(255, 224, 190, 0.05); color: var(--text-gravel); border: 1px solid var(--gold-hairline);" type="button">
+<span class="font-mono-path text-[11px]" style="color: var(--text-ash);">Esc</span>
+<span>关闭</span>
+</button>
+</div>
+<!-- Sub-Toolbar inside Panel -->
+<div class="px-7 pb-4 flex items-center justify-between gap-4 border-b hairline-divider">
+<!-- Left: Segmented Switcher -->
+<div class="p-1 rounded-full flex items-center gap-1" style="background-color: #171412; border: 1px solid var(--gold-hairline);">
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all" data-tab="mcp" style="background-color: #28231F; color: var(--text-parchment); box-shadow: 0 2px 6px rgba(0,0,0,0.25);" type="button">
+              MCP 服务
+            </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all" data-tab="cache" style="color: var(--text-gravel);" type="button">
+              影子缓存
+            </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium transition-all" data-tab="startup" style="color: var(--text-gravel);" type="button">
+              潜伏启动项
+            </button>
+</div>
+<!-- Right: Soft Dark Rounded Search Bar -->
+<div class="relative w-64">
+<span class="material-symbols-outlined text-base absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style="color: var(--text-ash);">search</span>
+<input class="w-full pl-9 pr-4 py-1.5 rounded-full text-xs focus:outline-none transition-colors" id="asset-search" placeholder="搜索服务名或路径..." style="background-color: #171412; color: var(--text-parchment); border: 1px solid var(--gold-hairline);" type="text"/>
+</div>
+</div>
+<!-- Airy Single-Line Asset List (5 Breathable Rows) -->
+<div class="divide-y hairline-divider" id="asset-list">
+<!-- Row 1 (Hover/Selected with subtle warm golden sheen) -->
+<div class="asset-row row-selected-sheen px-7 py-3.5 flex items-center justify-between gap-4 transition-colors" data-status="pending">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="status-dot w-2 h-2 rounded-full shrink-0" style="background-color: var(--tangerine); box-shadow: 0 0 8px rgba(242, 153, 74, 0.55);"></span>
+<span class="text-sm font-medium truncate" style="color: var(--text-parchment);">filesystem-mcp · Cursor</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<code class="font-mono-path text-xs px-2.5 py-1 rounded-lg" style="background-color: #171412; color: var(--text-gravel); border: 1px solid var(--gold-hairline);">~/.cursor/mcp.json</code>
+<button class="sandbox-action pill-btn-soft px-3.5 py-1.5 rounded-full text-xs font-medium" type="button">套上沙箱</button>
+<button class="pill-btn-ghost px-3 py-1.5 rounded-full text-xs font-medium" type="button">安全清理预览</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="asset-row row-hover px-7 py-3.5 flex items-center justify-between gap-4 transition-colors" data-status="pending">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="status-dot w-2 h-2 rounded-full shrink-0" style="background-color: var(--coral); box-shadow: 0 0 8px rgba(240, 106, 106, 0.55);"></span>
+<span class="text-sm font-medium truncate" style="color: var(--text-parchment);">shell-exec-bridge · Claude</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<code class="font-mono-path text-xs px-2.5 py-1 rounded-lg" style="background-color: #171412; color: var(--text-gravel); border: 1px solid var(--gold-hairline);">~/Library/.../claude_desktop_config.json</code>
+<button class="sandbox-action pill-btn-soft px-3.5 py-1.5 rounded-full text-xs font-medium" type="button">套上沙箱</button>
+<button class="pill-btn-ghost px-3 py-1.5 rounded-full text-xs font-medium" type="button">安全清理预览</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="asset-row row-hover px-7 py-3.5 flex items-center justify-between gap-4 transition-colors" data-status="safe">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="status-dot w-2 h-2 rounded-full shrink-0" style="background-color: var(--mint);"></span>
+<span class="text-sm font-medium truncate" style="color: var(--text-parchment);">stitch-mcp · Antigravity</span>
+<span class="badge-mint px-2 py-0.5 rounded-lg text-[11px] font-medium">已沙箱</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<code class="font-mono-path text-xs px-2.5 py-1 rounded-lg" style="background-color: #171412; color: var(--text-gravel); border: 1px solid var(--gold-hairline);">~/.gemini/antigravity/mcp_config.json</code>
+<button class="pill-btn-ghost px-3 py-1.5 rounded-full text-xs font-medium" type="button">查看策略</button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="asset-row row-hover px-7 py-3.5 flex items-center justify-between gap-4 transition-colors" data-status="cache">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="status-dot w-2 h-2 rounded-full shrink-0" style="background-color: var(--wheat);"></span>
+<span class="text-sm font-medium truncate" style="color: var(--text-parchment);">npx 影子缓存 (2.4 GB)</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<code class="font-mono-path text-xs px-2.5 py-1 rounded-lg" style="background-color: #171412; color: var(--text-gravel); border: 1px solid var(--gold-hairline);">~/.npm/_npx</code>
+<button class="pill-btn-ghost px-3 py-1.5 rounded-full text-xs font-medium" type="button">安全清理预览</button>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="asset-row row-hover px-7 py-3.5 flex items-center justify-between gap-4 transition-colors" data-status="safe">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="status-dot w-2 h-2 rounded-full shrink-0" style="background-color: var(--mint);"></span>
+<span class="text-sm font-medium truncate" style="color: var(--text-parchment);">uvx python 工具集</span>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<code class="font-mono-path text-xs px-2.5 py-1 rounded-lg" style="background-color: #171412; color: var(--text-gravel); border: 1px solid var(--gold-hairline);">~/.local/share/uv/tools</code>
+<span class="px-3 py-1.5 text-xs font-medium" style="color: var(--text-ash);">正常</span>
+</div>
+</div>
+</div>
+<!-- Panel Footer -->
+<div class="px-7 py-4 flex items-center justify-between border-t hairline-divider" style="background-color: rgba(23, 20, 18, 0.45);">
+<div class="flex items-center gap-2 text-xs" style="color: var(--text-gravel);">
+<span class="material-symbols-outlined text-base" style="color: var(--text-ash);">verified_user</span>
+<span>所有清理操作均自动存入隔离备份箱，支持随时原样还原</span>
+</div>
+<button class="pill-btn-ember px-5 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5" id="sandbox-all-btn" type="button">
+<span class="material-symbols-outlined text-base">shield_lock</span>
+<span>一键全部套上沙箱</span>
+</button>
+</div>
+</section>
+</main>
+</div>
+<script>
+    // Interactive segmented tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => {
+          b.style.backgroundColor = 'transparent';
+          b.style.color = 'var(--text-gravel)';
+          b.style.boxShadow = 'none';
+        });
+        btn.style.backgroundColor = '#28231F';
+        btn.style.color = 'var(--text-parchment)';
+        btn.style.boxShadow = '0 2px 6px rgba(0,0,0,0.25)';
+      });
+    });
+
+    // Live search filter
+    const searchInput = document.getElementById('asset-search');
+    const rows = document.querySelectorAll('.asset-row');
+    searchInput.addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase().trim();
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(q) ? 'flex' : 'none';
+      });
+    });
+
+    // Sandbox action buttons
+    function markRowSandboxed(row, btn) {
+      const dot = row.querySelector('.status-dot');
+      if (dot) {
+        dot.style.backgroundColor = 'var(--mint)';
+        dot.style.boxShadow = 'none';
+      }
+      row.dataset.status = 'safe';
+      if (btn) {
+        btn.textContent = '已沙箱';
+        btn.classList.remove('pill-btn-soft');
+        btn.classList.add('badge-mint');
+        btn.style.border = 'none';
+        btn.disabled = true;
+      }
+      updatePendingCount();
+    }
+
+    function updatePendingCount() {
+      const pending = document.querySelectorAll('.asset-row[data-status="pending"]').length;
+      const countEl = document.getElementById('pending-count');
+      const badgeEl = document.getElementById('pending-badge');
+      if (countEl) countEl.textContent = pending;
+      if (pending === 0 && badgeEl) {
+        badgeEl.classList.remove('badge-tangerine');
+        badgeEl.classList.add('badge-mint');
+        badgeEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--mint);"></span>全部已保护';
+      }
+    }
+
+    document.querySelectorAll('.sandbox-action').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const row = btn.closest('.asset-row');
+        markRowSandboxed(row, btn);
+      });
+    });
+
+    document.getElementById('sandbox-all-btn').addEventListener('click', () => {
+      document.querySelectorAll('.sandbox-action').forEach(btn => {
+        if (!btn.disabled) {
+          markRowSandboxed(btn.closest('.asset-row'), btn);
+        }
+      });
+    });
+  </script>
+</body></html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl · 节点 01 &amp; 02 · AI 入口感知与安装拦截闸口</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C85A32",
+            "background-light": "#f8f6f6",
+            "background-dark": "#1f1613",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    .dot-matrix-bg {
+      background-image: radial-gradient(rgba(130, 100, 70, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    .font-mono-tabular {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background-light text-stone-800 font-display antialiased min-h-screen overflow-hidden relative select-none">
+<!-- Dot-matrix Spatial Canvas Backdrop -->
+<div class="fixed inset-0 dot-matrix-bg pointer-events-none"></div>
+<!-- Background Layer: Top Floating Glass Bar + Blurred Spatial Flow Nodes + Bottom Dock -->
+<div class="fixed inset-0 flex flex-col justify-between pointer-events-none">
+<!-- Top Minimalist Floating Glass Bar -->
+<header class="fixed top-4 left-6 right-6 rounded-full z-20 bg-white/75 backdrop-blur-md shadow-sm flex items-center justify-between px-5 py-2.5">
+<div class="flex items-center gap-4">
+<!-- macOS Traffic Lights -->
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-red-400/90 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-amber-400/90 inline-block"></span>
+<span class="w-3 h-3 rounded-full bg-green-400/90 inline-block"></span>
+</div>
+<div class="h-4 w-px bg-stone-300/70"></div>
+<!-- Brand Wordmark -->
+<span class="text-lg font-display font-semibold text-stone-800 tracking-tight">RiskControl</span>
+<!-- Green Security Score Pill -->
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 text-green-700 text-xs font-medium border border-green-200/70">
+<span class="w-1.5 h-1.5 rounded-full bg-green-600"></span>
+          安全指数 88 · 守护中
+        </span>
+</div>
+<!-- Right Utility Icons -->
+<div class="flex items-center gap-2 text-stone-500">
+<span class="px-2.5 py-1 rounded-full bg-stone-100/80 text-xs font-mono-tabular text-stone-600 border border-stone-200/60">⌘K</span>
+<button class="p-1.5 rounded-full hover:bg-primary/10 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+<button class="p-1.5 rounded-full hover:bg-primary/10 hover:text-primary transition-colors">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</header>
+<!-- Softly Blurred Spatial Flow Canvas (Behind Overlay) -->
+<div class="flex-1 flex items-center justify-center px-12 blur-[3px] opacity-55 scale-[0.98]">
+<div class="w-full max-w-6xl grid grid-cols-4 gap-6 items-center relative">
+<!-- Flow Node 01 -->
+<div class="bg-white/90 rounded-xl p-5 shadow-sm border border-stone-200/70">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-medium text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">节点 01</span>
+<span class="w-2 h-2 rounded-full bg-green-500"></span>
+</div>
+<h3 class="text-sm font-semibold text-stone-800">AI 入口感知</h3>
+<p class="text-xs text-stone-500 mt-1">Claude · Cursor · 终端</p>
+</div>
+<!-- Flow Node 02 -->
+<div class="bg-white/90 rounded-xl p-5 shadow-sm border border-primary/40">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-medium text-primary bg-primary/10 px-2.5 py-0.5 rounded-full">节点 02</span>
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+<h3 class="text-sm font-semibold text-stone-800">安装拦截闸口</h3>
+<p class="text-xs text-stone-500 mt-1">Shim Guard · 模式 A</p>
+</div>
+<!-- Flow Node 03 -->
+<div class="bg-white/90 rounded-xl p-5 shadow-sm border border-stone-200/70">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-medium text-stone-600 bg-stone-100 px-2.5 py-0.5 rounded-full">节点 03</span>
+<span class="w-2 h-2 rounded-full bg-green-500"></span>
+</div>
+<h3 class="text-sm font-semibold text-stone-800">沙箱行为审计</h3>
+<p class="text-xs text-stone-500 mt-1">postinstall · 网络出站</p>
+</div>
+<!-- Flow Node 04 -->
+<div class="bg-white/90 rounded-xl p-5 shadow-sm border border-stone-200/70">
+<div class="flex items-center justify-between mb-3">
+<span class="text-xs font-medium text-stone-600 bg-stone-100 px-2.5 py-0.5 rounded-full">节点 04</span>
+<span class="w-2 h-2 rounded-full bg-green-500"></span>
+</div>
+<h3 class="text-sm font-semibold text-stone-800">本地加密台账</h3>
+<p class="text-xs text-stone-500 mt-1">可追溯 · 随时导出</p>
+</div>
+</div>
+</div>
+<!-- Softly Blurred Centered Bottom Floating Dock -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 rounded-full z-20 bg-white/80 backdrop-blur-md shadow-md flex items-center gap-2 p-1.5 blur-[2px] opacity-65">
+<div class="flex items-center gap-2 bg-primary text-white rounded-full px-5 py-2.5 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">radar</span>
+<span>Scan Flow</span>
+</div>
+<div class="flex items-center gap-2 text-stone-600 rounded-full px-5 py-2.5 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Simulate</span>
+</div>
+<div class="flex items-center gap-2 text-stone-600 rounded-full px-5 py-2.5 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>Audit Log</span>
+</div>
+</nav>
+</div>
+<!-- Dimmed Warm Backdrop Scrim -->
+<div class="fixed inset-0 bg-stone-900/10 backdrop-blur-[4px] z-30"></div>
+<!-- Centered Floating Focused Node Overlay -->
+<main class="fixed inset-0 z-40 flex items-center justify-center p-6">
+<section class="w-full max-w-5xl bg-white/95 rounded-xl border border-stone-200/80 shadow-2xl flex flex-col overflow-hidden">
+<!-- 2. Focused Node Overlay Header -->
+<div class="px-7 pt-6 pb-4 flex items-center justify-between border-b border-stone-200/60">
+<div class="flex items-center gap-3.5">
+<!-- Breathing Status Dot -->
+<span class="relative flex h-3 w-3">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60"></span>
+<span class="relative inline-flex rounded-full h-3 w-3 bg-primary"></span>
+</span>
+<h1 class="text-lg font-semibold text-stone-800 tracking-tight">节点 01 &amp; 02 · AI 入口感知与安装拦截闸口</h1>
+<span class="px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium border border-primary/20">ON · 模式 A</span>
+</div>
+<button class="px-3.5 py-1.5 rounded-full bg-stone-100 hover:bg-stone-200/80 text-stone-600 text-xs font-medium transition-colors active:scale-95">
+          Esc 关闭
+        </button>
+</div>
+<!-- 3. Navigation & Search Bar -->
+<div class="px-7 py-4 flex flex-wrap items-center justify-between gap-4 bg-stone-50/60 border-b border-stone-200/60">
+<!-- Segmented Capsule Tabs -->
+<div class="inline-flex items-center p-1 rounded-full bg-stone-200/60">
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium bg-primary text-white shadow-sm transition-all" data-tab="gateway">
+            拦截网关与演练
+          </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-stone-600 hover:text-stone-900 transition-all" data-tab="ledger">
+            AI 安装溯源台账
+          </button>
+<button class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium text-stone-600 hover:text-stone-900 transition-all" data-tab="network">
+            入口与网络监听
+          </button>
+</div>
+<!-- Rounded Search Input -->
+<div class="relative w-72">
+<span class="material-symbols-outlined text-[18px] text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 rounded-full bg-white border border-stone-200/80 text-xs text-stone-800 placeholder-stone-400 focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary transition-all" placeholder="搜索包名、进程链或端口..." type="text"/>
+</div>
+</div>
+<!-- 4. Top Control Strip & Inline Policy Simulator -->
+<div class="px-7 py-4 space-y-3.5 border-b border-stone-200/60 bg-white">
+<!-- Master Capsule Toggle Row -->
+<div class="flex flex-wrap items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<span class="text-xs font-semibold text-stone-700">Shim Guard 网关保护</span>
+<!-- Mode Selector Pill -->
+<div class="inline-flex items-center p-0.5 rounded-full bg-stone-100 border border-stone-200/70">
+<button class="px-3 py-1 rounded-full text-xs font-medium bg-primary text-white transition-all" id="mode-a-btn">
+                模式 A · 自动记录并拦截高危
+              </button>
+<button class="px-3 py-1 rounded-full text-xs font-medium text-stone-600 hover:text-stone-800 transition-all" id="mode-b-btn">
+                模式 B · 全部弹窗审批
+              </button>
+</div>
+</div>
+<!-- Intercepted Tool Pills -->
+<div class="flex items-center gap-1.5">
+<span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-mono-tabular text-xs border border-stone-200/60">brew</span>
+<span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-mono-tabular text-xs border border-stone-200/60">npm</span>
+<span class="px-2.5 py-1 rounded-full bg-primary/10 text-primary font-mono-tabular text-xs border border-primary/20 font-medium">npx</span>
+<span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-mono-tabular text-xs border border-stone-200/60">uv</span>
+<span class="px-2.5 py-1 rounded-full bg-stone-100 text-stone-700 font-mono-tabular text-xs border border-stone-200/60">pip</span>
+</div>
+</div>
+<!-- Inline Policy Simulator Bar -->
+<div class="flex flex-wrap items-center gap-3 p-2.5 rounded-xl bg-stone-50 border border-stone-200/70">
+<div class="flex-1 min-w-[220px] flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border border-stone-200/80">
+<span class="material-symbols-outlined text-[16px] text-primary">terminal</span>
+<input class="w-full bg-transparent border-none p-0 text-xs font-mono-tabular text-stone-800 focus:ring-0" id="sim-input" type="text" value="npx -y reqeusts"/>
+</div>
+<button class="px-4 py-1.5 rounded-full bg-primary hover:bg-primary/90 text-white text-xs font-medium transition-all active:scale-95 shadow-sm" id="sim-btn">
+            模拟评估
+          </button>
+<!-- Inline Risk Verdict Banner -->
+<div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-red-50 text-red-700 border border-red-200/70 text-xs font-medium" id="sim-verdict">
+<span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+<span>高危拦截 · 疑似仿冒包 (Typosquatting: requests) + 含 postinstall 脚本</span>
+</div>
+</div>
+</div>
+<!-- 5. Primary Content List (AI Install Audit Ledger) -->
+<div class="px-7 py-4 divide-y divide-stone-100 bg-white">
+<!-- Row 1 -->
+<div class="py-3.5 flex items-center justify-between gap-4 hover:bg-stone-50/70 px-3 -mx-3 rounded-lg transition-colors">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+<span class="font-mono-tabular text-xs font-medium text-stone-800 truncate">npx -y reqeusts@1.0.2</span>
+<span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-xs font-medium shrink-0">Claude</span>
+<span class="font-mono-tabular text-xs text-stone-500 truncate">claude -&gt; zsh -&gt; npx</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-tabular text-xs text-stone-400">14:32:08</span>
+<span class="px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200/70 text-xs font-medium">已拦截高危</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="py-3.5 flex items-center justify-between gap-4 hover:bg-stone-50/70 px-3 -mx-3 rounded-lg transition-colors">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>
+<span class="font-mono-tabular text-xs font-medium text-stone-800 truncate">npm install -g mcp-shell-exec</span>
+<span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-xs font-medium shrink-0">Cursor</span>
+<span class="font-mono-tabular text-xs text-stone-500 truncate">Cursor -&gt; node -&gt; npm</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-tabular text-xs text-stone-400">13:48:19</span>
+<span class="px-3 py-1 rounded-full bg-red-50 text-red-700 border border-red-200/70 text-xs font-medium">已拦截高危</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="py-3.5 flex items-center justify-between gap-4 hover:bg-stone-50/70 px-3 -mx-3 rounded-lg transition-colors">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="w-2 h-2 rounded-full bg-green-600 shrink-0"></span>
+<span class="font-mono-tabular text-xs font-medium text-stone-800 truncate">uv tool install ruff</span>
+<span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-xs font-medium shrink-0">Claude</span>
+<span class="font-mono-tabular text-xs text-stone-500 truncate">claude -&gt; zsh -&gt; uv</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-tabular text-xs text-stone-400">11:15:42</span>
+<span class="px-3 py-1 rounded-full bg-green-50 text-green-700 border border-green-200/70 text-xs font-medium">已记录放行</span>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="py-3.5 flex items-center justify-between gap-4 hover:bg-stone-50/70 px-3 -mx-3 rounded-lg transition-colors">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="w-2 h-2 rounded-full bg-green-600 shrink-0"></span>
+<span class="font-mono-tabular text-xs font-medium text-stone-800 truncate">brew install jq</span>
+<span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 text-xs font-medium shrink-0">终端</span>
+<span class="font-mono-tabular text-xs text-stone-500 truncate">Ghostty -&gt; zsh -&gt; brew</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-tabular text-xs text-stone-400">09:20:05</span>
+<span class="px-3 py-1 rounded-full bg-green-50 text-green-700 border border-green-200/70 text-xs font-medium">已记录放行</span>
+</div>
+</div>
+</div>
+<!-- 6. Overlay Footer -->
+<footer class="px-7 py-4 bg-stone-50/80 border-t border-stone-200/60 flex flex-wrap items-center justify-between gap-4">
+<p class="text-xs text-stone-500">
+          所有拦截记录与安装快照均本地加密留存，支持随时追溯与导出
+        </p>
+<div class="flex items-center gap-2.5">
+<button class="px-4 py-2 rounded-full bg-white hover:bg-stone-100 text-stone-700 border border-stone-200/80 text-xs font-medium transition-colors active:scale-95">
+            导出台账
+          </button>
+<button class="px-4 py-2 rounded-full bg-primary hover:bg-primary/90 text-white text-xs font-medium shadow-sm transition-colors active:scale-95">
+            刷新网关状态
+          </button>
+</div>
+</footer>
+</section>
+</main>
+<script>
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabButtons.forEach(b => {
+          b.classList.remove('bg-primary', 'text-white', 'shadow-sm');
+          b.classList.add('text-stone-600');
+        });
+        btn.classList.add('bg-primary', 'text-white', 'shadow-sm');
+        btn.classList.remove('text-stone-600');
+      });
+    });
+
+    const modeABtn = document.getElementById('mode-a-btn');
+    const modeBBtn = document.getElementById('mode-b-btn');
+    [modeABtn, modeBBtn].forEach(btn => {
+      btn.addEventListener('click', () => {
+        modeABtn.classList.remove('bg-primary', 'text-white');
+        modeABtn.classList.add('text-stone-600');
+        modeBBtn.classList.remove('bg-primary', 'text-white');
+        modeBBtn.classList.add('text-stone-600');
+        btn.classList.add('bg-primary', 'text-white');
+        btn.classList.remove('text-stone-600');
+      });
+    });
+  </script>
+</body></html>

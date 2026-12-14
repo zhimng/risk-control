@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RiskControl · macOS 终端与 AI 风控管家</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h1>RiskControl <span class="brand-sub" data-i18n="brandSub">· macOS 终端与 AI 风控管家</span></h1>
+            <div class="host-meta" id="hostMeta" data-i18n="loadingHost">正在加载主机与体检状态...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="score-widget" data-i18n-title="scoreTooltip" title="综合安全评分">
+          <svg class="score-ring" viewBox="0 0 56 56" width="56" height="56" aria-hidden="true">
+            <circle class="score-ring-bg" cx="28" cy="28" r="23" />
+            <circle class="score-ring-fg" id="scoreRingFg" cx="28" cy="28" r="23" stroke-dasharray="144.51" stroke-dashoffset="144.51" />
+          </svg>
+          <div class="score-value" id="scoreValue">--</div>
+        </div>
+        <div class="score-info">
+          <div class="score-label" data-i18n="scoreLabel">安全评分</div>
+          <div class="severity-badges">
+            <span class="sev-badge critical" data-i18n-title="sevCritical" title="严重">
+              <svg class="sev-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5.5 2 10.5 2 14 5.5 14 10.5 10.5 14 5.5 14 2 10.5 2 5.5"/><line x1="8" y1="5" x2="8" y2="8.5"/><circle cx="8" cy="11" r="0.6" fill="currentColor"/></svg>
+              <span data-i18n="sevCritical">严重</span>
+              <strong id="countCritical">0</strong>
+            </span>
+            <span class="sev-badge high" data-i18n-title="sevHigh" title="高危">
+              <svg class="sev-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 14.2 13H1.8Z"/><line x1="8" y1="6.2" x2="8" y2="9.4"/><circle cx="8" cy="11.3" r="0.6" fill="currentColor"/></svg>
+              <span data-i18n="sevHigh">高危</span>
+              <strong id="countHigh">0</strong>
+            </span>
+            <span class="sev-badge medium" data-i18n-title="sevMedium" title="中危">
+              <svg class="sev-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><line x1="8" y1="5" x2="8" y2="8.5"/><circle cx="8" cy="11" r="0.6" fill="currentColor"/></svg>
+              <span data-i18n="sevMedium">中危</span>
+              <strong id="countMedium">0</strong>
+            </span>
+            <span class="sev-badge low" data-i18n-title="sevLow" title="低危">
+              <svg class="sev-icon" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><line x1="8" y1="7.2" x2="8" y2="11"/><circle cx="8" cy="5" r="0.6" fill="currentColor"/></svg>
+              <span data-i18n="sevLow">低危</span>
+              <strong id="countLow">0</strong>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="topbar-utilities">
+          <div class="segmented" id="themeSwitcher" role="group" data-i18n-aria="themeLabel" aria-label="外观主题">
+            <button type="button" class="seg-btn active" data-theme-opt="system" data-i18n="themeSystem">跟随系统</button>
+            <button type="button" class="seg-btn" data-theme-opt="light" data-i18n="themeLight">浅色</button>
+            <button type="button" class="seg-btn" data-theme-opt="dark" data-i18n="themeDark">深色</button>
+          </div>
+          <div class="segmented" id="langSwitcher" role="group" data-i18n-aria="langLabel" aria-label="界面语言">
+            <button type="button" class="seg-btn active" data-lang-opt="zh-Hans">中文</button>
+            <button type="button" class="seg-btn" data-lang-opt="en">English</button>
+          </div>
+        </div>
+        <div class="topbar-action-row">
+          <div class="scan-timing" id="scanTiming" data-i18n="noScanRecord">暂无体检记录</div>
+          <div class="topbar-actions">
+            <button type="button" class="btn btn-primary" id="btnRunScan">
+              <span class="spinner hidden" id="scanSpinner" aria-hidden="true"></span>
+              <span id="btnRunScanText" data-i18n="btnRunScan">立即重新体检</span>
+            </button>
+            <button type="button" class="btn btn-secondary" id="btnSaveBaseline" data-i18n="btnSaveBaseline">保存当前为安全基线</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs-bar" data-i18n-aria="navTabsAria" aria-label="功能分区">
+      <button type="button" class="tab-btn active" data-tab="overview">
+        <span data-i18n="tabOverview">总览与基线对比</span>
+        <span class="tab-count" id="tabCountFindings">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="persistence">
+        <span data-i18n="tabPersistence">潜伏风险体检</span>
+        <span class="tab-count" id="tabCountPersistence">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="software">
+        <span data-i18n="tabSoftware">全域软件与影子依赖</span>
+        <span class="tab-count" id="tabCountSoftware">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="ai">
+        <span data-i18n="tabAI">AI 专属资产台账</span>
+        <span class="tab-count" id="tabCountAI">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="credentials">
+        <span data-i18n="tabCredentials">1Password 与凭据防线</span>
+        <span class="tab-count" id="tabCountCreds">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="gateway">
+        <span data-i18n="tabGateway">拦截与台账</span>
+        <span class="tab-count" id="tabCountLedger">0</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="sandbox">
+        <span data-i18n="tabSandbox">沙箱与哨兵</span>
+        <span class="tab-count" id="tabCountAlerts">0</span>
+      </button>
+    </nav>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Tab 1: Overview & Baseline Diff -->
+      <section id="tab-overview" class="tab-panel active">
+        <div class="section-header">
+          <h2 data-i18n="dimSectionTitle">五维安全健康度</h2>
+          <span class="muted" data-i18n="dimSectionSubtitle">按核心风险域评估当前 macOS 与 AI 研发环境态势</span>
+        </div>
+        <div class="dimension-grid" id="dimensionGrid"></div>
+
+        <div id="warningsBlock" class="warnings-block hidden">
+          <div class="section-header">
+            <h3 data-i18n="warningsTitle">扫描权限提示与告警</h3>
+            <span class="muted" id="warningsCountLabel"></span>
+          </div>
+          <div id="warningsList" class="warnings-list"></div>
+        </div>
+
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="baselineDiffTitle">基线对比</h3>
+                <p class="muted" id="baselineSubtitle" data-i18n="baselineDiffDefaultSub">与最近一次安全基线对比变化</p>
+              </div>
+              <div class="diff-summary-pills" id="diffSummaryPills"></div>
+            </div>
+            <div class="diff-filter-row" id="diffFilterRow">
+              <button type="button" class="pill active" data-diff="all" data-i18n="filterAll">全部</button>
+              <button type="button" class="pill" data-diff="added" data-i18n="diffAdded">新增</button>
+              <button type="button" class="pill" data-diff="modified" data-i18n="diffModified">变更</button>
+              <button type="button" class="pill" data-diff="removed" data-i18n="diffRemoved">移除</button>
+            </div>
+            <div id="baselineDiffList" class="scroll-list"></div>
+            <div class="saved-baselines-footer">
+              <div class="muted small-title" data-i18n="savedBaselinesTitle">历史安全基线</div>
+              <div id="baselinesHistory" class="baselines-history"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="topFindingsTitle">优先处置发现</h3>
+                <p class="muted" data-i18n="topFindingsSubtitle">按风险等级排序，点击条目查看完整详情与加固建议</p>
+              </div>
+              <select id="findingRiskFilter" class="select-input" data-i18n-aria="filterRiskAria" aria-label="筛选风险等级">
+                <option value="all" data-i18n="allLevels">全部等级</option>
+                <option value="critical" data-i18n="onlyCritical">仅严重</option>
+                <option value="high" data-i18n="onlyHigh">仅高危</option>
+                <option value="medium" data-i18n="onlyMedium">仅中危</option>
+                <option value="low" data-i18n="onlyLow">仅低危</option>
+              </select>
+            </div>
+            <div id="findingsList" class="scroll-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: Persistence / Latent Risks -->
+      <section id="tab-persistence" class="tab-panel">
+        <div class="toolbar card">
+          <div class="toolbar-row">
+            <input type="search" id="persistenceSearch" class="search-input" data-i18n-placeholder="persistenceSearchPlaceholder" placeholder="搜索名称、路径、启动命令、签名者或风险原因...">
+            <div class="pill-group" id="persistenceRiskPills">
+              <button type="button" class="pill active" data-risk="all" data-i18n="allLevels">全部等级</button>
+              <button type="button" class="pill" data-risk="critical" data-i18n="sevCritical">严重</button>
+              <button type="button" class="pill" data-risk="high" data-i18n="sevHigh">高危</button>
+              <button type="button" class="pill" data-risk="medium" data-i18n="sevMedium">中危</button>
+              <button type="button" class="pill" data-risk="low" data-i18n="sevLow">低危</button>
+            </div>
+          </div>
+          <div class="pill-group" id="persistenceCatPills">
+            <button type="button" class="pill active" data-cat="all" data-i18n="allCategories">全部类别</button>
+            <button type="button" class="pill" data-cat="user_launch_agent" data-i18n="catUserLaunchAgent">用户 LaunchAgent</button>
+            <button type="button" class="pill" data-cat="system_launch_agent" data-i18n="catSystemLaunchAgent">系统 LaunchAgent</button>
+            <button type="button" class="pill" data-cat="launch_daemon" data-i18n="catLaunchDaemon">LaunchDaemon</button>
+            <button type="button" class="pill" data-cat="cron" data-i18n="catCron">Cron 定时任务</button>
+            <button type="button" class="pill" data-cat="shell_rc" data-i18n="catShellRC">Shell 启动脚本</button>
+            <button type="button" class="pill" data-cat="listening_port" data-i18n="catListeningPort">监听端口</button>
+            <button type="button" class="pill" data-cat="network_process" data-i18n="catNetworkProcess">外联网络进程</button>
+          </div>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colRisk">风险</th>
+                  <th data-i18n="colCategory">类别</th>
+                  <th data-i18n="colName">名称</th>
+                  <th data-i18n="colPath">路径</th>
+                  <th data-i18n="colSignature">签名状态</th>
+                  <th data-i18n="colReason">风险摘要</th>
+                </tr>
+              </thead>
+              <tbody id="persistenceTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Software & Shadow Dependencies -->
+      <section id="tab-software" class="tab-panel">
+        <div class="toolbar card">
+          <div class="toolbar-row">
+            <input type="search" id="softwareSearch" class="search-input" data-i18n-placeholder="softwareSearchPlaceholder" placeholder="搜索软件名称、版本、路径或备注...">
+            <label class="check-pill"><input type="checkbox" id="softwareHookOnly"> <span data-i18n="softwareHookOnly">仅看含安装钩子</span></label>
+            <label class="check-pill"><input type="checkbox" id="softwareStaleOnly"> <span data-i18n="softwareStaleOnly">仅看长期未用</span></label>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnPurgeNpxCache" data-i18n="btnPurgeNpxCache">清理全部 npx 缓存</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBackupsSoftware" data-i18n="btnOpenBackups">隔离备份恢复</button>
+            </div>
+          </div>
+          <div class="pill-group" id="softwareEcoPills">
+            <button type="button" class="pill active" data-eco="all" data-i18n="filterAll">全部</button>
+            <button type="button" class="pill" data-eco="macos_app" data-i18n="ecoMacosApp">macOS 应用</button>
+            <button type="button" class="pill" data-eco="homebrew" data-i18n="ecoHomebrew">Homebrew</button>
+            <button type="button" class="pill" data-eco="npx_cache" data-i18n="ecoNpxCache">npx 影子缓存</button>
+            <button type="button" class="pill" data-eco="npm_global" data-i18n="ecoNpmGlobal">npm 全局</button>
+            <button type="button" class="pill" data-eco="uv_pip" data-i18n="ecoUvPip">uv 与 pipx</button>
+            <button type="button" class="pill" data-eco="local_bin" data-i18n="ecoLocalBin">.local/bin</button>
+          </div>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colRisk">风险</th>
+                  <th data-i18n="colNameVersion">名称与版本</th>
+                  <th data-i18n="colEcosystem">生态</th>
+                  <th data-i18n="colSize">体积</th>
+                  <th data-i18n="colStatusTags">状态标签</th>
+                  <th data-i18n="colInstallPath">安装路径</th>
+                </tr>
+              </thead>
+              <tbody id="softwareTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: AI Assets -->
+      <section id="tab-ai" class="tab-panel">
+        <div class="toolbar card">
+          <div class="toolbar-row">
+            <input type="search" id="aiSearch" class="search-input" data-i18n-placeholder="aiSearchPlaceholder" placeholder="搜索 MCP、Skill、Plugin 名称、命令、参数或环境变量名...">
+            <label class="check-pill"><input type="checkbox" id="aiUnpinnedOnly"> <span data-i18n="aiUnpinnedOnly">仅看未锁定版本</span></label>
+            <div class="toolbar-actions">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnOpenBackupsAI" data-i18n="btnOpenBackups">隔离备份恢复</button>
+            </div>
+          </div>
+          <div class="filter-split">
+            <div class="pill-group" id="aiClientPills">
+              <span class="filter-label" data-i18n="clientLabel">客户端：</span>
+              <button type="button" class="pill active" data-client="all" data-i18n="filterAll">全部</button>
+              <button type="button" class="pill" data-client="antigravity">Antigravity</button>
+              <button type="button" class="pill" data-client="claude">Claude</button>
+              <button type="button" class="pill" data-client="cursor">Cursor</button>
+              <button type="button" class="pill" data-client="codex">Codex</button>
+              <button type="button" class="pill" data-client="other" data-i18n="clientOther">其他</button>
+            </div>
+            <div class="pill-group" id="aiTypePills">
+              <span class="filter-label" data-i18n="typeLabel">类型：</span>
+              <button type="button" class="pill active" data-type="all" data-i18n="filterAll">全部</button>
+              <button type="button" class="pill" data-type="mcp_server">MCP</button>
+              <button type="button" class="pill" data-type="skill">Skill</button>
+              <button type="button" class="pill" data-type="plugin">Plugin</button>
+              <button type="button" class="pill" data-type="sidecar">Sidecar</button>
+              <button type="button" class="pill" data-type="hook">Hook</button>
+            </div>
+          </div>
+        </div>
+        <div id="aiAssetsGrid" class="ai-grid"></div>
+      </section>
+
+      <!-- Tab 5: 1Password, Credentials & Phase 2 Policy -->
+      <section id="tab-credentials" class="tab-panel">
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="credTitle">1Password 加固、SSH 卫生与凭据防线</h3>
+                <p class="muted" data-i18n="credSubtitle">所有检测到的密钥均已严格脱敏展示，绝不明文落盘或回传</p>
+              </div>
+              <select id="credStatusFilter" class="select-input" data-i18n-aria="credFilterAria" aria-label="筛选凭据状态">
+                <option value="all" data-i18n="allStatuses">全部状态</option>
+                <option value="fail" data-i18n="onlyFail">仅失败</option>
+                <option value="warn" data-i18n="onlyWarn">仅警告</option>
+                <option value="manual_verify" data-i18n="statusManual">需人工核验</option>
+                <option value="pass" data-i18n="onlyPass">仅通过</option>
+              </select>
+            </div>
+            <div id="credChecksList" class="scroll-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="policyTitle">第二阶段 · AI 拦截策略配置</h3>
+                <p class="muted" id="policyUpdatedLabel" data-i18n="policySubtitle">配置 AI 工具安装软件与访问敏感路径的拦截规则</p>
+              </div>
+            </div>
+            <form id="policyForm" class="policy-form">
+              <div class="policy-modes">
+                <label class="mode-card" id="modeCardA">
+                  <input type="radio" name="interceptMode" value="A" id="modeRadioA">
+                  <div>
+                    <div class="mode-title">
+                      <span data-i18n="modeATitle">模式 A：记录全部 AI 安装与高危弹窗审批</span>
+                      <span class="tag tag-rec" data-i18n="recommendedTag">推荐</span>
+                    </div>
+                    <div class="mode-desc" data-i18n="modeADesc">自动留存所有 AI 发起的包安装、MCP 注册与脚本执行审计记录，遇到未锁定供应链或敏感目录访问时实时弹窗审批。</div>
+                  </div>
+                </label>
+
+                <label class="mode-card" id="modeCardB">
+                  <input type="radio" name="interceptMode" value="B" id="modeRadioB">
+                  <div>
+                    <div class="mode-title" data-i18n="modeBTitle">模式 B：拦截并审批全部 AI 安装</div>
+                    <div class="mode-desc" data-i18n="modeBDesc">严格零信任模式：AI 发起的每一次软件安装、动态拉取或持久化写入均需人工显式批准后方可执行。</div>
+                  </div>
+                </label>
+              </div>
+
+              <div class="policy-toggles">
+                <label class="toggle-row">
+                  <input type="checkbox" id="policyRecordAll">
+                  <span data-i18n="policyRecordAllLabel">记录全部 AI 工具安装与依赖变更行为</span>
+                </label>
+                <label class="toggle-row">
+                  <input type="checkbox" id="policyPromptHigh">
+                  <span data-i18n="policyPromptHighLabel">高危操作触发终端或桌面弹窗审批</span>
+                </label>
+              </div>
+
+              <div class="protected-paths-box">
+                <div class="protected-paths-header">
+                  <strong data-i18n="protectedPathsTitle">受保护凭据与保险库路径</strong>
+                  <span class="muted" data-i18n="protectedPathsSubtitle">严禁非授权进程或 AI 扩展静默读取</span>
+                </div>
+                <ul id="protectedPathsList" class="protected-paths-list"></ul>
+                <div class="add-path-row">
+                  <input type="text" id="newProtectedPath" class="search-input" data-i18n-placeholder="addPathPlaceholder" placeholder="添加受保护路径，例如 ~/Library/Keychains 或 ~/.gnupg">
+                  <button type="button" class="btn btn-secondary" id="btnAddPath" data-i18n="btnAddPath">添加路径</button>
+                </div>
+              </div>
+
+              <div class="policy-actions">
+                <button type="submit" class="btn btn-primary" id="btnSavePolicy" data-i18n="btnSavePolicy">保存策略配置</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 6: Gateway & Audit Ledger -->
+      <section id="tab-gateway" class="tab-panel">
+        <div class="two-col-grid">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="shimGuardTitle">Shim 守护与实时拦截</h3>
+                <p class="muted" data-i18n="shimGuardSubtitle">通过受管工具垫片拦截并记录 AI 发起的软件包安装操作</p>
+              </div>
+              <span id="shimStatusBadge" class="badge badge-info" data-i18n="shimLoading">检测中</span>
+            </div>
+            <div id="shimDetails" class="shim-details"></div>
+            <div class="card-actions-row">
+              <button type="button" class="btn btn-primary" id="btnToggleShim" data-i18n="btnEnableShim">启用 Shim 守护</button>
+              <button type="button" class="btn btn-secondary" id="btnRefreshGateway" data-i18n="btnRefresh">刷新</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="simTitle">策略模拟器</h3>
+                <p class="muted" data-i18n="simSubtitle">输入包管理命令以预演当前拦截策略、风险判定与弹窗触发结果</p>
+              </div>
+            </div>
+            <form id="simulatorForm" class="sim-form">
+              <div class="sim-input-row">
+                <input type="text" id="simCommandInput" class="search-input mono" data-i18n-placeholder="simCommandPlaceholder" placeholder="输入命令，例如 npx -y reqeusts" autocomplete="off" required>
+                <button type="submit" class="btn btn-primary" id="btnEvaluateIntercept" data-i18n="simEvaluateBtn">评估策略</button>
+              </div>
+              <div class="sim-controls-row">
+                <label class="check-pill">
+                  <input type="checkbox" id="simForceAI" checked>
+                  <span data-i18n="simForceAILabel">模拟 AI 客户端调用</span>
+                </label>
+                <div class="pill-group" id="simPresets">
+                  <button type="button" class="pill sim-preset" data-cmd="npx -y reqeusts">npx -y reqeusts</button>
+                  <button type="button" class="pill sim-preset" data-cmd="npm install -g @example/mcp">npm install -g</button>
+                  <button type="button" class="pill sim-preset" data-cmd="pip install requests">pip install requests</button>
+                  <button type="button" class="pill sim-preset" data-cmd="uvx ruff">uvx ruff</button>
+                </div>
+              </div>
+            </form>
+            <div id="simResultBox" class="sim-result hidden"></div>
+          </div>
+        </div>
+
+        <div class="card table-card gateway-ledger-card">
+          <div class="ledger-header">
+            <div>
+              <h3 data-i18n="ledgerTitle">AI 安装审计台账</h3>
+              <p class="muted" data-i18n="ledgerSubtitle">记录受管工具拦截的每次安装尝试、进程调用链与人工审批决策</p>
+            </div>
+            <div class="ledger-toolbar">
+              <input type="search" id="ledgerSearch" class="search-input" data-i18n-placeholder="ledgerSearchPlaceholder" placeholder="搜索工具、包名、命令、AI 客户端或工作目录...">
+              <select id="ledgerDecisionFilter" class="select-input" data-i18n-aria="ledgerFilterAria" aria-label="筛选拦截决策">
+                <option value="all" data-i18n="allDecisions">全部决策</option>
+                <option value="allowed" data-i18n="decAllowed">直接放行</option>
+                <option value="approved_by_user" data-i18n="decApproved">人工批准</option>
+                <option value="denied_by_user" data-i18n="decDenied">人工拒绝</option>
+                <option value="blocked_timeout" data-i18n="decTimeout">超时拦截</option>
+                <option value="blocked_policy" data-i18n="decPolicy">策略拦截</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshLedger" data-i18n="btnRefresh">刷新</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearLedger" data-i18n="btnClearLedger">清空台账</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colTime">时间</th>
+                  <th data-i18n="colRisk">风险</th>
+                  <th data-i18n="colDecision">决策</th>
+                  <th data-i18n="colCaller">调用方</th>
+                  <th data-i18n="colToolPackages">工具与目标包</th>
+                  <th data-i18n="colCommand">执行命令</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 7: Seatbelt Sandbox & Background Sentinel -->
+      <section id="tab-sandbox" class="tab-panel">
+        <div class="two-col-grid">
+          <div class="card" id="sentinelCard">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="sentinelTitle">后台哨兵与 Canary 防线</h3>
+                <p class="muted" data-i18n="sentinelSubtitle">持续巡检持久化目录、Shell 启动脚本、AI 配置、SSH 文件及金丝雀诱饵</p>
+              </div>
+              <span id="sentinelStatusBadge" class="badge badge-info" data-i18n="sentinelLoading">检测中</span>
+            </div>
+            <div id="sentinelDetails" class="shim-details"></div>
+            <div class="card-actions-row">
+              <button type="button" class="btn btn-primary" id="btnToggleSentinel" data-i18n="btnEnableSentinel">启用后台哨兵</button>
+              <button type="button" class="btn btn-secondary" id="btnToggleCanary" data-i18n="btnEnableCanary">启用 Canary 诱饵</button>
+              <button type="button" class="btn btn-secondary" id="btnCheckSentinelNow" data-i18n="btnCheckSentinelNow">立即巡检</button>
+              <button type="button" class="btn btn-secondary" id="btnRefreshSentinel" data-i18n="btnRefresh">刷新</button>
+            </div>
+          </div>
+
+          <div class="card" id="sandboxCard">
+            <div class="card-header">
+              <div>
+                <h3 data-i18n="sandboxTitle">Seatbelt 内核沙箱围栏</h3>
+                <p class="muted" data-i18n="sandboxSubtitle">生成 macOS Seatbelt SBPL 隔离策略并实时验证文件与网络访问规则</p>
+              </div>
+            </div>
+            <div id="sandboxUnavailableBox" class="empty-state hidden" data-i18n="phase3Unavailable">当前后端未启用第三阶段沙箱与哨兵引擎</div>
+            <div id="sandboxControlsWrap" class="sandbox-wrap">
+              <form id="sandboxConfigForm" class="sandbox-form">
+                <div class="sandbox-field-grid">
+                  <label class="sandbox-field">
+                    <span class="inspector-kv-k" data-i18n="sandboxPresetLabel">策略预设</span>
+                    <select id="sandboxPreset" class="select-input">
+                      <option value="standard" data-i18n="presetStandard">标准隔离</option>
+                      <option value="strict" data-i18n="presetStrict">严格零信任</option>
+                    </select>
+                  </label>
+                  <label class="sandbox-field">
+                    <span class="inspector-kv-k" data-i18n="sandboxNetworkLabel">网络权限</span>
+                    <select id="sandboxNetwork" class="select-input">
+                      <option value="outbound" data-i18n="netOutbound">允许出站</option>
+                      <option value="loopback" data-i18n="netLoopback">仅本地回环</option>
+                      <option value="none" data-i18n="netNone">完全断网</option>
+                    </select>
+                  </label>
+                </div>
+                <div class="sim-input-row">
+                  <input type="text" id="sandboxWorkDir" class="search-input mono" data-i18n-placeholder="sandboxWorkDirPlaceholder" placeholder="允许读写的工作目录，例如 ~/Projects/demo" autocomplete="off">
+                  <button type="submit" class="btn btn-primary" id="btnGenerateProfile" data-i18n="btnGenerateProfile">生成 SBPL 策略</button>
+                </div>
+              </form>
+
+              <form id="sandboxCheckForm" class="sandbox-verifier-box">
+                <div class="sandbox-verifier-head">
+                  <strong data-i18n="sandboxVerifierTitle">沙箱访问规则验证器</strong>
+                  <span class="muted" data-i18n="sandboxVerifierSubtitle">测试指定操作是否被当前 Seatbelt 策略允许</span>
+                </div>
+                <div class="sim-input-row">
+                  <select id="sandboxCheckOp" class="select-input" data-i18n-aria="sandboxCheckOpAria" aria-label="操作类型">
+                    <option value="file-read" data-i18n="opFileRead">读取文件</option>
+                    <option value="file-write" data-i18n="opFileWrite">写入文件</option>
+                    <option value="network" data-i18n="opNetwork">网络连接</option>
+                  </select>
+                  <input type="text" id="sandboxCheckTarget" class="search-input mono" data-i18n-placeholder="sandboxCheckTargetPlaceholder" placeholder="输入目标路径或主机，例如 ~/.ssh/id_ed25519" autocomplete="off" required>
+                  <button type="submit" class="btn btn-secondary" id="btnCheckSandboxAccess" data-i18n="btnVerifyAccess">验证规则</button>
+                </div>
+                <div class="pill-group" id="sandboxCheckPresets">
+                  <button type="button" class="pill sandbox-preset-pill" data-op="file-read" data-target="~/.ssh/id_ed25519">~/.ssh/id_ed25519</button>
+                  <button type="button" class="pill sandbox-preset-pill" data-op="file-write" data-target="~/Library/LaunchAgents/evil.plist">LaunchAgents</button>
+                  <button type="button" class="pill sandbox-preset-pill" data-op="file-write" data-target="/tmp/work.txt">/tmp/work.txt</button>
+                  <button type="button" class="pill sandbox-preset-pill" data-op="network" data-target="example.com:443">example.com:443</button>
+                </div>
+                <div id="sandboxCheckResult" class="sim-result hidden"></div>
+              </form>
+
+              <details class="sbpl-details" id="sbplDetails">
+                <summary class="sbpl-summary">
+                  <span data-i18n="sbplViewerSummary">查看生成的 SBPL 策略脚本</span>
+                  <span class="tag mono" id="sbplMetaBadge">--</span>
+                </summary>
+                <div class="sbpl-body">
+                  <div class="sbpl-toolbar">
+                    <div id="sbplSummaryMeta" class="tag-row"></div>
+                    <button type="button" class="btn-copy" id="btnCopySBPL" data-i18n="copyBtn">复制</button>
+                  </div>
+                  <div id="sbplSummaryText" class="muted"></div>
+                  <pre id="sbplCodeBox" class="inspector-code-box sbpl-code"></pre>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div class="card gateway-ledger-card" id="mcpSandboxCard">
+          <div class="card-header">
+            <div>
+              <h3 data-i18n="mcpSandboxTitle">MCP 内核沙箱一键纳管</h3>
+              <p class="muted" data-i18n="mcpSandboxSubtitle">为本地 stdio MCP 服务包裹 Seatbelt 沙箱执行器，隔离高危凭据与持久化写入</p>
+            </div>
+            <div class="mcp-toolbar">
+              <label class="mcp-preset-wrap">
+                <span class="muted" data-i18n="mcpWrapPresetLabel">纳管预设：</span>
+                <select id="mcpWrapPreset" class="select-input">
+                  <option value="standard" data-i18n="presetStandard">标准隔离</option>
+                  <option value="strict" data-i18n="presetStrict">严格零信任</option>
+                </select>
+              </label>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshMCPSandbox" data-i18n="btnRefresh">刷新</button>
+            </div>
+          </div>
+          <div id="mcpSandboxList" class="mcp-sandbox-list"></div>
+        </div>
+
+        <div class="card table-card gateway-ledger-card" id="sentinelAlertsCard">
+          <div class="ledger-header">
+            <div>
+              <h3 data-i18n="sentinelAlertsTitle">哨兵实时告警台账</h3>
+              <p class="muted" data-i18n="sentinelAlertsSubtitle">记录受监控核心文件变更、SHA-256 哈希对比与 Canary 触发事件，点击条目查看完整详情</p>
+            </div>
+            <div class="ledger-toolbar">
+              <input type="search" id="sentinelAlertSearch" class="search-input" data-i18n-placeholder="sentinelSearchPlaceholder" placeholder="搜索告警标题、路径、类别或详情...">
+              <select id="sentinelAlertFilter" class="select-input" data-i18n-aria="sentinelFilterAria" aria-label="筛选变更类型">
+                <option value="all" data-i18n="allChangeTypes">全部变更类型</option>
+                <option value="canary_triggered" data-i18n="chgCanary">Canary 触发</option>
+                <option value="added" data-i18n="diffAdded">新增</option>
+                <option value="modified" data-i18n="diffModified">变更</option>
+                <option value="removed" data-i18n="diffRemoved">移除</option>
+              </select>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnRefreshSentinelAlerts" data-i18n="btnRefresh">刷新</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" id="btnClearSentinelAlerts" data-i18n="btnClearAlerts">清空告警</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="colTime">时间</th>
+                  <th data-i18n="colRisk">风险</th>
+                  <th data-i18n="colChangeType">变更类型</th>
+                  <th data-i18n="colCategory">类别</th>
+                  <th data-i18n="colAlertTitle">告警摘要</th>
+                  <th data-i18n="colPath">路径</th>
+                </tr>
+              </thead>
+              <tbody id="sentinelAlertsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Detail Inspector Drawer (Progressive Disclosure) -->
+  <div id="inspectorBackdrop" class="inspector-backdrop hidden" aria-hidden="true"></div>
+  <aside id="inspectorDrawer" class="inspector-drawer hidden" role="dialog" aria-modal="false" aria-labelledby="inspectorTitle">
+    <div class="inspector-header">
+      <div class="inspector-header-meta">
+        <div id="inspectorBadges" class="inspector-badges"></div>
+        <h2 id="inspectorTitle" class="inspector-title"></h2>
+      </div>
+      <button type="button" id="btnCloseInspector" class="btn-close-inspector" data-i18n-aria="closeInspector" aria-label="关闭详情面板">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <line x1="3.5" y1="3.5" x2="12.5" y2="12.5"/>
+          <line x1="12.5" y1="3.5" x2="3.5" y2="12.5"/>
+        </svg>
+      </button>
+    </div>
+    <div id="inspectorBody" class="inspector-body"></div>
+  </aside>
+
+  <!-- Quarantine Backups Restore Drawer -->
+  <div id="backupsBackdrop" class="inspector-backdrop hidden" aria-hidden="true"></div>
+  <aside id="backupsDrawer" class="inspector-drawer hidden" role="dialog" aria-modal="false" aria-labelledby="backupsTitle">
+    <div class="inspector-header">
+      <div class="inspector-header-meta">
+        <h2 id="backupsTitle" class="inspector-title" data-i18n="backupsDrawerTitle">隔离备份与恢复</h2>
+        <p class="muted" id="backupsSubtitle" data-i18n="backupsDrawerSubtitle">已清理的缓存、配置与技能会安全隔离保存，可随时一键还原</p>
+      </div>
+      <div class="drawer-header-actions">
+        <button type="button" id="btnRefreshBackups" class="btn btn-secondary btn-sm" data-i18n="btnRefresh">刷新</button>
+        <button type="button" id="btnCloseBackups" class="btn-close-inspector" data-i18n-aria="closeBackups" aria-label="关闭隔离备份面板">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3.5" y1="3.5" x2="12.5" y2="12.5"/>
+            <line x1="12.5" y1="3.5" x2="3.5" y2="12.5"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="backupsBody" class="inspector-body"></div>
+  </aside>
+
+  <!-- Safe Cleanup Dry-Run Preview Modal -->
+  <div id="cleanupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cleanupModalTitle">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header-row">
+        <div>
+          <h2 id="cleanupModalTitle" data-i18n="cleanupModalTitle">安全清理预演</h2>
+          <p class="muted" data-i18n="cleanupModalSubtitle">请核对将执行的隔离移动、配置裁剪或卸载操作，确认无误后再执行</p>
+        </div>
+        <button type="button" id="btnCloseCleanupModal" class="btn-close-inspector" data-i18n-aria="closeCleanupModal" aria-label="关闭清理预演">
+          <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3.5" y1="3.5" x2="12.5" y2="12.5"/>
+            <line x1="12.5" y1="3.5" x2="3.5" y2="12.5"/>
+          </svg>
+        </button>
+      </div>
+      <div id="cleanupModalBody" class="cleanup-modal-body"></div>
+      <div class="modal-footer-row">
+        <button type="button" class="btn btn-secondary" id="btnCancelCleanup" data-i18n="btnCancel">取消</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmCleanup" data-i18n="btnConfirmCleanup">确认执行清理</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal (shown only when API returns 401) -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <h2 id="authModalTitle" data-i18n="authModalTitle">需要访问令牌验证</h2>
+      <p class="muted" data-i18n="authModalDesc">RiskControl 控制台仅限本地回环访问。请粘贴终端启动时输出的访问令牌以建立本地安全会话。</p>
+      <form id="authForm" class="auth-form">
+        <input type="password" id="authTokenInput" class="search-input" data-i18n-placeholder="authTokenPlaceholder" placeholder="输入 64 位十六进制访问令牌..." autocomplete="off" required>
+        <div id="authError" class="auth-error hidden"></div>
+        <button type="submit" class="btn btn-primary" data-i18n="authSubmit">验证并进入控制台</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

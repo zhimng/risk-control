@@ -1,0 +1,1913 @@
+import Foundation
+
+enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
+    case system
+    case zhHans = "zh-Hans"
+    case en
+
+    var id: String { rawValue }
+
+    var resolvedCode: String {
+        switch self {
+        case .zhHans:
+            return "zh-Hans"
+        case .en:
+            return "en"
+        case .system:
+            for preferred in Locale.preferredLanguages {
+                let lower = preferred.lowercased()
+                if lower.hasPrefix("zh") {
+                    return "zh-Hans"
+                }
+                if lower.hasPrefix("en") {
+                    return "en"
+                }
+            }
+            return "zh-Hans"
+        }
+    }
+
+    var isZh: Bool {
+        resolvedCode == "zh-Hans"
+    }
+}
+
+enum AppAppearance: String, CaseIterable, Identifiable, Hashable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+}
+
+enum L10nKey: String, CaseIterable {
+    // App & Legacy Labels
+    case appName
+    case appSubtitle
+    case navOverview
+    case navPersistence
+    case navSoftware
+    case navAIAssets
+    case navCredentials
+    case navGateway
+    case navSandbox
+    case navSettings
+    case sidebarScoreLabel
+    case sidebarLastScanNever
+
+    // Toolbar & Actions
+    case actionScanNow
+    case actionScanning
+    case actionSaveBaseline
+    case actionRefresh
+    case actionShowInspector
+    case actionHideInspector
+    case actionCopyPath
+    case actionCopied
+    case actionRevealInFinder
+    case actionCopyEvidence
+    case actionOpenMainWindow
+    case actionQuit
+    case actionAddPath
+    case actionBrowseFolder
+    case actionSavePolicy
+    case actionOpenFullDiskAccess
+
+    // Pickers
+    case languageLabel
+    case languageSystem
+    case languageZhHans
+    case languageEn
+    case appearanceLabel
+    case appearanceSystem
+    case appearanceLight
+    case appearanceDark
+
+    // Severity & Status
+    case severityAll
+    case severityCritical
+    case severityHigh
+    case severityMedium
+    case severityLow
+    case severityInfo
+
+    case statusAll
+    case statusPass
+    case statusWarn
+    case statusFail
+    case statusManualVerify
+
+    // Score & Overview
+    case overviewTitle
+    case securityScoreTitle
+    case scoreGradeHealthy
+    case scoreGradeCaution
+    case scoreGradeRisk
+    case hostMetadataLabel
+    case scanDurationLabel
+    case dimensionBreakdownTitle
+    case dimLatentRisk
+    case dimLatentRiskDesc
+    case dimSoftwareSprawl
+    case dimSoftwareSprawlDesc
+    case dimAISupplyChain
+    case dimAISupplyChainDesc
+    case dimAIShadowAssets
+    case dimAIShadowAssetsDesc
+    case dimCredentialSafety
+    case dimCredentialSafetyDesc
+    case baselineSectionTitle
+    case baselineNoBaseline
+    case baselineLatestLabel
+    case baselineAdded
+    case baselineModified
+    case baselineRemoved
+    case baselineHistoryCount
+    case baselineSavedToast
+    case priorityFindingsTitle
+    case warningsSectionTitle
+    case searchPlaceholderFindings
+
+    // Persistence
+    case persistenceTitle
+    case persistenceSubtitle
+    case searchPlaceholderPersistence
+    case catAll
+    case catUserLaunchAgent
+    case catSystemLaunchAgent
+    case catLaunchDaemon
+    case catCron
+    case catShellRC
+    case catListeningPort
+    case catNetworkProcess
+    case badgeSigned
+    case badgeUnsigned
+    case badgeRunAtLoad
+
+    // Software
+    case softwareTitle
+    case softwareSubtitle
+    case searchPlaceholderSoftware
+    case ecoAll
+    case ecoMacOSApp
+    case ecoHomebrewFormula
+    case ecoHomebrewCask
+    case ecoNPMGlobal
+    case ecoNPXCache
+    case ecoUVTool
+    case ecoPipx
+    case ecoLocalBin
+    case filterInstallHookOnly
+    case filterStaleOnly
+    case badgeInstallHook
+    case badgeStale
+    case badgeNoSignature
+
+    // AI Assets
+    case aiAssetsTitle
+    case aiAssetsSubtitle
+    case searchPlaceholderAI
+    case clientAll
+    case clientAntigravity
+    case clientClaude
+    case clientCursor
+    case clientCodex
+    case clientWindsurf
+    case clientAgentsShared
+    case aiTypeAll
+    case aiTypeMCPServer
+    case aiTypeSkill
+    case aiTypePlugin
+    case aiTypeHook
+    case aiTypeSidecar
+    case badgeUnpinned
+    case labelEnvVarCount
+
+    // Credentials
+    case credentialsTitle
+    case credentialsSubtitle
+    case searchPlaceholderCredentials
+    case credCatAll
+    case credCat1Password
+    case credCatMCPSecret
+    case credCatShellSecret
+    case credCatSSHKey
+    case credCatEnvFile
+
+    // Settings
+    case settingsTitle
+    case settingsSubtitle
+    case settingsGeneralSection
+    case settingsInterceptionSection
+    case settingsModeALabel
+    case settingsModeADesc
+    case settingsModeBLabel
+    case settingsModeBDesc
+    case settingsRecordAllAI
+    case settingsPromptHighRisk
+    case settingsProtectedPathsSection
+    case settingsProtectedPathsDesc
+    case settingsNewPathPlaceholder
+    case settingsPermissionsSection
+    case settingsFullDiskAccessDesc
+    case settingsPolicySavedToast
+
+    // Inspector
+    case inspectorTitle
+    case inspectorEmptyTitle
+    case inspectorEmptySubtitle
+    case inspectorSummaryLabel
+    case inspectorPathLabel
+    case inspectorCommandLabel
+    case inspectorArgsLabel
+    case inspectorTransportLabel
+    case inspectorEnvKeysLabel
+    case inspectorHashLabel
+    case inspectorSignatureLabel
+    case inspectorProcessLabel
+    case inspectorEvidenceLabel
+    case inspectorRemediationLabel
+    case inspectorMetadataLabel
+    case inspectorScannerLabel
+    case inspectorCategoryLabel
+    case inspectorClientLabel
+    case inspectorEcosystemLabel
+    case inspectorVersionLabel
+    case inspectorSizeLabel
+    case inspectorModifiedLabel
+
+    // Empty & Errors
+    case emptyNoReportTitle
+    case emptyNoReportSubtitle
+    case emptyNoMatchesTitle
+    case emptyNoMatchesSubtitle
+    case emptyAllClearTitle
+    case emptyAllClearSubtitle
+    case errorBannerTitle
+    case menuBarScoreFormat
+    case menuBarCriticalCountFormat
+    case menuBarHighCountFormat
+    case menuBarLastScanFormat
+
+    // Gateway & Shim Guard
+    case gatewayTitle
+    case gatewaySubtitle
+    case shimCardTitle
+    case shimCardSubtitle
+    case shimEnabledBadge
+    case shimDisabledBadge
+    case shimEnableAction
+    case shimDisableAction
+    case shimModeLabel
+    case shimModeA
+    case shimModeB
+    case shimShellRCPathLabel
+    case shimDirLabel
+    case shimManagedToolsLabel
+    case shimEnabledToast
+    case shimDisabledToast
+
+    // Simulator
+    case simCardTitle
+    case simCardSubtitle
+    case simPlaceholder
+    case simCallerAIToggle
+    case simRunAction
+    case simRunningAction
+    case simVerdictInstallOp
+    case simVerdictNonInstall
+    case simVerdictWouldPrompt
+    case simVerdictAutoAllow
+    case simVerdictWouldRecord
+    case simVerdictNoRecord
+    case simPackagesLabel
+    case simReasonsLabel
+    case simGlobalFlag
+
+    // Audit Ledger
+    case ledgerCardTitle
+    case ledgerCardSubtitle
+    case searchPlaceholderLedger
+    case ledgerFilterAll
+    case ledgerDecisionAllowed
+    case ledgerDecisionApproved
+    case ledgerDecisionDenied
+    case ledgerDecisionBlockedPolicy
+    case ledgerDecisionBlockedTimeout
+    case ledgerClearAction
+    case ledgerClearedToast
+    case ledgerEmptyTitle
+    case ledgerEmptySubtitle
+    case ledgerCallerAI
+    case ledgerCallerHuman
+    case ledgerRolledBackBadge
+    case inspectorDecisionLabel
+    case inspectorToolLabel
+    case inspectorCallerLabel
+    case inspectorWorkingDirLabel
+    case inspectorProcessChainLabel
+    case inspectorPackagesLabel
+    case inspectorReasonsLabel
+    case inspectorExitCodeLabel
+    case inspectorTimestampLabel
+
+    // Safe Cleanup & Quarantine Backups
+    case actionPreviewCleanup
+    case actionPurgeNpxCache
+    case actionQuarantineBackups
+    case actionApplyCleanup
+    case actionApplyingCleanup
+    case actionRestoreBackup
+    case actionClose
+    case actionCancel
+    case cleanupSheetTitle
+    case cleanupActionRemoveAsset
+    case cleanupActionPurgeNpx
+    case cleanupOpQuarantineMove
+    case cleanupOpEditConfig
+    case cleanupOpUninstallCmd
+    case cleanupReclaimableLabel
+    case cleanupItemCountLabel
+    case cleanupRestorableBadge
+    case cleanupNonRestorableBadge
+    case cleanupNotesLabel
+    case cleanupNoItemsTitle
+    case cleanupNoItemsSubtitle
+    case cleanupCompletedToast
+    case cleanupBackupIdLabel
+    case backupsSheetTitle
+    case backupsSheetSubtitle
+    case backupsEmptyTitle
+    case backupsEmptySubtitle
+    case backupRestoredBadge
+    case backupRestoredToast
+    case backupItemCountFormat
+
+    // Seatbelt Sandbox & Background Sentinel
+    case sandboxTitle
+    case sandboxSubtitle
+    case sentinelCardTitle
+    case sentinelCardSubtitle
+    case sentinelEnabledBadge
+    case sentinelDisabledBadge
+    case sentinelRunningBadge
+    case sentinelStoppedBadge
+    case sentinelEnableAction
+    case sentinelDisableAction
+    case sentinelCheckNowAction
+    case sentinelCheckingAction
+    case sentinelCanaryToggle
+    case sentinelCanaryPathLabel
+    case sentinelWatchedCountLabel
+    case sentinelAlertCountLabel
+    case sentinelLastCheckLabel
+    case sentinelLastCheckNever
+    case sentinelIntervalFormat
+    case sentinelLaunchAgentLabel
+    case sentinelEnabledToast
+    case sentinelDisabledToast
+    case sentinelCanaryEnabledToast
+    case sentinelCanaryDisabledToast
+    case sentinelCheckCleanToast
+    case sentinelCheckAlertsToastFormat
+
+    case sentinelAlertsTitle
+    case sentinelAlertsSubtitle
+    case sentinelAlertsClearAction
+    case sentinelAlertsClearedToast
+    case sentinelAlertsEmptyTitle
+    case sentinelAlertsEmptySubtitle
+    case sentinelChangeAdded
+    case sentinelChangeModified
+    case sentinelChangeRemoved
+    case sentinelChangeCanary
+    case sentinelCatLaunchAgent
+    case sentinelCatLaunchDaemon
+    case sentinelCatShellRC
+    case sentinelCatMCPConfig
+    case sentinelCatSSHConfig
+    case sentinelCatCanary
+    case inspectorChangeTypeLabel
+    case inspectorOldHashLabel
+    case inspectorNewHashLabel
+
+    case sandboxCardTitle
+    case sandboxCardSubtitle
+    case sandboxPresetLabel
+    case sandboxPresetStandard
+    case sandboxPresetStrict
+    case sandboxNetLabel
+    case sandboxNetOutbound
+    case sandboxNetLoopback
+    case sandboxNetNone
+    case sandboxWorkDirLabel
+    case sandboxWorkDirPlaceholder
+    case sandboxRefreshProfileAction
+    case sandboxVerifierTitle
+    case sandboxOpFileRead
+    case sandboxOpFileWrite
+    case sandboxOpNetwork
+    case sandboxTargetPlaceholder
+    case sandboxCheckAction
+    case sandboxCheckingAction
+    case sandboxVerdictAllowed
+    case sandboxVerdictDenied
+    case sandboxMatchedRuleLabel
+    case sandboxSBPLViewerTitle
+    case sandboxCopySBPLAction
+    case sandboxDeniedPathsLabel
+    case sandboxWritableDirsLabel
+
+    case mcpProtectionTitle
+    case mcpProtectionSubtitle
+    case mcpWrapAction
+    case mcpUnwrapAction
+    case mcpSandboxedBadge
+    case mcpUnwrappedBadge
+    case mcpIneligibleBadge
+    case mcpEmptyTitle
+    case mcpEmptySubtitle
+    case mcpWrappedToastFormat
+    case mcpUnwrappedToastFormat
+    case mcpOriginalCommandLabel
+    case mcpSectionInspectorTitle
+
+    case menuBarShimGuardLabel
+    case menuBarSentinelLabel
+    case menuBarStatusOn
+    case menuBarStatusOff
+    case menuBarAlertsCountFormat
+
+    // Baseline & Table Column Keys
+    case sidebarGroupMonitor
+    case sidebarGroupEngine
+    case sidebarGroupSystem
+    case sidebarScoreIndexLabel
+    case sidebarGatewayToggleLabel
+    case sidebarSentinelToggleLabel
+    case actionSwitchToNight
+    case actionSwitchToDay
+    case baselineExplainTitle
+    case baselineExplainBody
+    case colStatus
+    case colName
+    case colCategory
+    case colVersion
+    case colSignature
+    case colSize
+    case colPath
+    case colClient
+    case colType
+    case colProtection
+    case colTime
+    case colDecision
+
+    // Spatial Flow Top Bar & Floating Dock
+    case topScorePrefix
+    case topScoreGuarding
+    case topScoreCaution
+    case topScoreRisk
+    case topScoreIdle
+    case topScanningStatus
+    case topLastScannedFormat
+    case topSearchTooltip
+    case topPrefsTooltip
+    case dockFullScan
+    case dockScanning
+    case dockScanComplete
+    case scanCompletedToastFormat
+    case scanCompletedClearToastFormat
+    case dockTakeBaseline
+    case dockQuarantineVault
+
+    // Spatial Flow Main Chain & Bypass Nodes
+    case flowNode01Tag
+    case flowNode01Title
+    case flowNode01TerminalChip
+    case flowNode01MetricLabel
+    case flowNode01CountFormat
+    case flowNode01PortsFormat
+
+    case flowNode02Tag
+    case flowNode02Title
+    case flowNode02Subtitle
+    case flowNode02OnModeA
+    case flowNode02OnModeB
+    case flowNode02Paused
+    case flowNode02RecordedFormat
+    case flowNode02BlockedFormat
+    case flowNode02ClearPill
+
+    case flowNode03Tag
+    case flowNode03Title
+    case flowNode03Subtitle
+    case flowNode03PendingCleanupFormat
+    case flowNode03HealthyPill
+    case flowNode03SandboxProtected
+    case flowNode03SandboxUnwrappedFormat
+
+    case flowNode04Tag
+    case flowNode04Title
+    case flowNode04Subtitle
+    case flowNode04IsolatedFooter
+    case flowNode04AlertFooterFormat
+
+    case flowBypassBaselineTitle
+    case flowBypassBaselineNoSnapshot
+    case flowBypassBaselineStampFormat
+    case flowBypassBaselineExplain
+    case flowBypassBaselineCompareLabel
+    case flowBypassBaselineAddedFormat
+    case flowBypassBaselineModifiedFormat
+
+    case flowBypassSentinelTitle
+    case flowBypassSentinelGuarding
+    case flowBypassSentinelSilenced
+    case flowBypassSentinelAlertPillFormat
+    case flowBypassSentinelSubtitle
+    case flowBypassSentinelCanaryLabel
+    case flowBypassSentinelCanaryIntact
+    case flowBypassSentinelCanaryTriggered
+    case flowBypassSentinelCanaryOff
+
+    // Focused Node Overlays (Node 01/02, 03, 04, Bypass)
+    case overlayEscClose
+    case focusGatewayTitle
+    case focusGatewayTabGateway
+    case focusGatewayTabLedger
+    case focusGatewayTabNetwork
+    case focusGatewaySearchPlaceholder
+    case focusGatewayModeAInline
+    case focusGatewayModeBInline
+    case focusGatewaySimulateBtn
+    case focusGatewayFooterNote
+    case focusGatewayExportLedger
+    case focusGatewayRefreshStatus
+    case focusGatewayLedgerExportedToast
+
+    case focusAssetsTitle
+    case focusAssetsTabMCP
+    case focusAssetsTabSoftware
+    case focusAssetsTabPersistence
+    case focusAssetsSearchPlaceholder
+    case focusAssetsWrapOne
+    case focusAssetsSandboxedTag
+    case focusAssetsCheckPolicy
+    case focusAssetsWrapAllBtn
+    case focusAssetsWrappingAllBtn
+    case focusAssetsAllWrappedToast
+    case focusAssetsFooterSafeTip
+
+    case focusVaultTitle
+    case focusVaultTabCredentials
+    case focusVaultTabProtectedPaths
+    case focusVaultTabSSH
+    case focusVaultRecheckBtn
+    case focusVaultManagePathsBtn
+    case focusVaultFooterPrivacyNote
+
+    case focusBypassTitle
+    case focusBypassTabBaseline
+    case focusBypassTabSentinel
+    case focusBypassTabSeatbelt
+    case focusBypassLiveListening
+    case focusBypassTakeNewBaseline
+    case focusBypassQuickRuleTest
+    case focusBypassRunRuleTest
+
+    // Auxiliary Modals (Preferences, Search, Cleanup/Vault, Menu Bar)
+    case prefsTitle
+    case prefsAppearanceTitle
+    case prefsLanguageTitle
+    case prefsInterceptModeTitle
+    case prefsModeACardTitle
+    case prefsModeACardDesc
+    case prefsModeBCardTitle
+    case prefsModeBCardDesc
+    case prefsResidentSection
+    case prefsKeepMenuBarIcon
+    case prefsHideDockIcon
+
+    case searchModalPlaceholder
+    case searchGroupMCP
+    case searchGroupVault
+    case searchGroupLedger
+    case searchGroupPersistence
+    case searchJumpNode02
+    case searchJumpNode03
+    case searchJumpNode04
+    case searchJumpBypass
+    case searchEmptyPrompt
+    case searchNoResult
+
+    case cleanupModalCombinedTitle
+    case cleanupApplyWithBackupBtn
+    case cleanupQuarantinedListTitle
+    case cleanupRestoreOneClick
+    case cleanupPendingCountFormat
+
+    case menuBarAllClearSubtitle
+    case menuBarCriticalSubtitleFormat
+    case menuBarModeASubtitle
+    case menuBarModeBSubtitle
+    case menuBarLowPowerRunning
+    case menuBarOpenCanvas
+    case menuBarHideWindow
+    case menuBarHideDockIcon
+    case menuBarShowDockIcon
+    case menuBarToggleDockIcon
+    case menuBarQuitFull
+    case dockHiddenToast
+    case dockShownToast
+}
+
+enum L10n {
+    static func string(_ key: L10nKey, lang: AppLanguage) -> String {
+        lang.isZh ? zhHansTable[key]! : enTable[key]!
+    }
+
+    static func string(_ key: L10nKey, code: String) -> String {
+        let lang: AppLanguage = code.lowercased().hasPrefix("zh") ? .zhHans : .en
+        return string(key, lang: lang)
+    }
+
+    static func severity(_ level: RiskLevel, lang: AppLanguage) -> String {
+        switch level {
+        case .critical: return string(.severityCritical, lang: lang)
+        case .high: return string(.severityHigh, lang: lang)
+        case .medium: return string(.severityMedium, lang: lang)
+        case .low: return string(.severityLow, lang: lang)
+        case .info: return string(.severityInfo, lang: lang)
+        }
+    }
+
+    static func credentialStatus(_ status: String, lang: AppLanguage) -> String {
+        switch status.lowercased() {
+        case "pass": return string(.statusPass, lang: lang)
+        case "warn": return string(.statusWarn, lang: lang)
+        case "fail": return string(.statusFail, lang: lang)
+        case "manual_verify": return string(.statusManualVerify, lang: lang)
+        default: return status
+        }
+    }
+
+    static func persistenceCategory(_ category: String, lang: AppLanguage) -> String {
+        switch category {
+        case "user_launch_agent": return string(.catUserLaunchAgent, lang: lang)
+        case "system_launch_agent": return string(.catSystemLaunchAgent, lang: lang)
+        case "launch_daemon": return string(.catLaunchDaemon, lang: lang)
+        case "cron": return string(.catCron, lang: lang)
+        case "shell_rc": return string(.catShellRC, lang: lang)
+        case "listening_port": return string(.catListeningPort, lang: lang)
+        case "network_process": return string(.catNetworkProcess, lang: lang)
+        default: return category
+        }
+    }
+
+    static func softwareEcosystem(_ eco: String, lang: AppLanguage) -> String {
+        switch eco {
+        case "macos_app": return string(.ecoMacOSApp, lang: lang)
+        case "homebrew_formula": return string(.ecoHomebrewFormula, lang: lang)
+        case "homebrew_cask": return string(.ecoHomebrewCask, lang: lang)
+        case "npm_global": return string(.ecoNPMGlobal, lang: lang)
+        case "npx_cache": return string(.ecoNPXCache, lang: lang)
+        case "uv_tool": return string(.ecoUVTool, lang: lang)
+        case "pipx": return string(.ecoPipx, lang: lang)
+        case "local_bin": return string(.ecoLocalBin, lang: lang)
+        default: return eco
+        }
+    }
+
+    static func aiClient(_ client: String, lang: AppLanguage) -> String {
+        switch client {
+        case "antigravity": return string(.clientAntigravity, lang: lang)
+        case "claude": return string(.clientClaude, lang: lang)
+        case "cursor": return string(.clientCursor, lang: lang)
+        case "codex": return string(.clientCodex, lang: lang)
+        case "windsurf": return string(.clientWindsurf, lang: lang)
+        case "agents_shared": return string(.clientAgentsShared, lang: lang)
+        default: return client
+        }
+    }
+
+    static func aiAssetType(_ type: String, lang: AppLanguage) -> String {
+        switch type {
+        case "mcp_server": return string(.aiTypeMCPServer, lang: lang)
+        case "skill": return string(.aiTypeSkill, lang: lang)
+        case "plugin": return string(.aiTypePlugin, lang: lang)
+        case "hook": return string(.aiTypeHook, lang: lang)
+        case "sidecar": return string(.aiTypeSidecar, lang: lang)
+        default: return type
+        }
+    }
+
+    static func credentialCategory(_ category: String, lang: AppLanguage) -> String {
+        switch category {
+        case "1password": return string(.credCat1Password, lang: lang)
+        case "mcp_secret": return string(.credCatMCPSecret, lang: lang)
+        case "shell_secret": return string(.credCatShellSecret, lang: lang)
+        case "ssh_key": return string(.credCatSSHKey, lang: lang)
+        case "env_file": return string(.credCatEnvFile, lang: lang)
+        default: return category
+        }
+    }
+
+    static func diffChangeType(_ changeType: String, lang: AppLanguage) -> String {
+        switch changeType {
+        case "added": return string(.baselineAdded, lang: lang)
+        case "modified": return string(.baselineModified, lang: lang)
+        case "removed": return string(.baselineRemoved, lang: lang)
+        default: return changeType
+        }
+    }
+
+    static func dimensionTitle(_ key: String, lang: AppLanguage) -> String {
+        switch key {
+        case "latent_risk": return string(.dimLatentRisk, lang: lang)
+        case "software_sprawl": return string(.dimSoftwareSprawl, lang: lang)
+        case "ai_supply_chain": return string(.dimAISupplyChain, lang: lang)
+        case "ai_shadow_assets": return string(.dimAIShadowAssets, lang: lang)
+        case "credential_safety": return string(.dimCredentialSafety, lang: lang)
+        default: return key
+        }
+    }
+
+    static func dimensionDescription(_ key: String, lang: AppLanguage) -> String {
+        switch key {
+        case "latent_risk": return string(.dimLatentRiskDesc, lang: lang)
+        case "software_sprawl": return string(.dimSoftwareSprawlDesc, lang: lang)
+        case "ai_supply_chain": return string(.dimAISupplyChainDesc, lang: lang)
+        case "ai_shadow_assets": return string(.dimAIShadowAssetsDesc, lang: lang)
+        case "credential_safety": return string(.dimCredentialSafetyDesc, lang: lang)
+        default: return ""
+        }
+    }
+
+    static func ledgerDecision(_ decision: String, lang: AppLanguage) -> String {
+        switch decision {
+        case "allowed": return string(.ledgerDecisionAllowed, lang: lang)
+        case "approved_by_user": return string(.ledgerDecisionApproved, lang: lang)
+        case "denied_by_user": return string(.ledgerDecisionDenied, lang: lang)
+        case "blocked_policy": return string(.ledgerDecisionBlockedPolicy, lang: lang)
+        case "blocked_timeout": return string(.ledgerDecisionBlockedTimeout, lang: lang)
+        default: return decision
+        }
+    }
+
+    static func cleanupOperation(_ op: String, lang: AppLanguage) -> String {
+        switch op {
+        case "quarantine_move": return string(.cleanupOpQuarantineMove, lang: lang)
+        case "edit_config": return string(.cleanupOpEditConfig, lang: lang)
+        case "uninstall_cmd": return string(.cleanupOpUninstallCmd, lang: lang)
+        default: return op
+        }
+    }
+
+    static func cleanupAction(_ action: String, lang: AppLanguage) -> String {
+        switch action {
+        case "remove_asset": return string(.cleanupActionRemoveAsset, lang: lang)
+        case "purge_npx_cache": return string(.cleanupActionPurgeNpx, lang: lang)
+        default: return action
+        }
+    }
+
+    static func sentinelChangeType(_ changeType: String, lang: AppLanguage) -> String {
+        switch changeType {
+        case "added": return string(.sentinelChangeAdded, lang: lang)
+        case "modified": return string(.sentinelChangeModified, lang: lang)
+        case "removed": return string(.sentinelChangeRemoved, lang: lang)
+        case "canary_triggered": return string(.sentinelChangeCanary, lang: lang)
+        default: return changeType
+        }
+    }
+
+    static func sentinelCategory(_ category: String, lang: AppLanguage) -> String {
+        switch category {
+        case "launch_agent": return string(.sentinelCatLaunchAgent, lang: lang)
+        case "launch_daemon": return string(.sentinelCatLaunchDaemon, lang: lang)
+        case "shell_rc": return string(.sentinelCatShellRC, lang: lang)
+        case "mcp_config": return string(.sentinelCatMCPConfig, lang: lang)
+        case "ssh_config": return string(.sentinelCatSSHConfig, lang: lang)
+        case "canary": return string(.sentinelCatCanary, lang: lang)
+        default: return category
+        }
+    }
+
+    static let zhHansTable: [L10nKey: String] = [
+        .appName: "RiskControl",
+        .appSubtitle: "macOS 终端与 AI 资产安全控制台",
+        .navOverview: "安全总览",
+        .navPersistence: "潜伏风险",
+        .navSoftware: "软件与依赖",
+        .navAIAssets: "AI 资产台账",
+        .navCredentials: "凭据防线",
+        .navGateway: "拦截与台账",
+        .navSandbox: "沙箱与哨兵",
+        .navSettings: "策略与设置",
+        .sidebarScoreLabel: "当前安全评分",
+        .sidebarLastScanNever: "尚未执行扫描",
+
+        .actionScanNow: "全局扫描",
+        .actionScanning: "全局扫描中…",
+        .actionSaveBaseline: "拍下安全快照",
+        .actionRefresh: "刷新报告",
+        .actionShowInspector: "显示检查器",
+        .actionHideInspector: "隐藏检查器",
+        .actionCopyPath: "复制路径",
+        .actionCopied: "已复制",
+        .actionRevealInFinder: "在访达中显示",
+        .actionCopyEvidence: "复制脱敏证据",
+        .actionOpenMainWindow: "打开主画布",
+        .actionQuit: "彻底退出 RiskControl",
+        .actionAddPath: "添加保护路径",
+        .actionBrowseFolder: "选择路径…",
+        .actionSavePolicy: "保存拦截策略",
+        .actionOpenFullDiskAccess: "授权完全磁盘访问",
+
+        .languageLabel: "界面语言",
+        .languageSystem: "跟随系统",
+        .languageZhHans: "简体中文",
+        .languageEn: "English",
+        .appearanceLabel: "外观主题",
+        .appearanceSystem: "跟随系统",
+        .appearanceLight: "日间模式",
+        .appearanceDark: "夜间模式",
+
+        .severityAll: "全部级别",
+        .severityCritical: "严重",
+        .severityHigh: "高危",
+        .severityMedium: "中危",
+        .severityLow: "低危",
+        .severityInfo: "提示",
+
+        .statusAll: "全部状态",
+        .statusPass: "通过",
+        .statusWarn: "告警",
+        .statusFail: "失败",
+        .statusManualVerify: "需人工核验",
+
+        .overviewTitle: "安全态势总览",
+        .securityScoreTitle: "综合安全评分",
+        .scoreGradeHealthy: "防护良好",
+        .scoreGradeCaution: "存在隐患",
+        .scoreGradeRisk: "亟需处置",
+        .hostMetadataLabel: "终端环境",
+        .scanDurationLabel: "扫描耗时",
+        .dimensionBreakdownTitle: "五维风险评估",
+        .dimLatentRisk: "潜伏持久化风险",
+        .dimLatentRiskDesc: "LaunchAgent、LaunchDaemon、Cron、Shell 与监听端口",
+        .dimSoftwareSprawl: "软件膨胀度",
+        .dimSoftwareSprawlDesc: "系统应用、Homebrew 与全局包管理残留",
+        .dimAISupplyChain: "AI 供应链风险",
+        .dimAISupplyChainDesc: "未锁定版本的 npx、uv 与 MCP 动态执行链",
+        .dimAIShadowAssets: "AI 影子资产",
+        .dimAIShadowAssetsDesc: "多客户端沉淀的 MCP、Skill、Plugin、Hook 与 Sidecar",
+        .dimCredentialSafety: "凭据防线稳固度",
+        .dimCredentialSafetyDesc: "1Password 托管、SSH 权限及明文密钥暴露",
+        .baselineSectionTitle: "安全快照变更对比",
+        .baselineNoBaseline: "尚未拍下安全快照，拍下后可自动追踪新增、变更与移除项。",
+        .baselineLatestLabel: "对比快照",
+        .baselineAdded: "新增",
+        .baselineModified: "变更",
+        .baselineRemoved: "移除",
+        .baselineHistoryCount: "已存快照数量",
+        .baselineSavedToast: "已拍下当前安全快照",
+        .priorityFindingsTitle: "优先处置风险发现",
+        .warningsSectionTitle: "扫描器提示与权限告警",
+        .searchPlaceholderFindings: "搜索风险标题、路径或处置建议…",
+
+        .persistenceTitle: "潜伏风险与自启动项",
+        .persistenceSubtitle: "监控后台常驻进程、登录自启动配置与异常网络监听",
+        .searchPlaceholderPersistence: "搜索名称、路径、命令或签名方…",
+        .catAll: "全部分类",
+        .catUserLaunchAgent: "用户级 LaunchAgent",
+        .catSystemLaunchAgent: "系统级 LaunchAgent",
+        .catLaunchDaemon: "系统级 LaunchDaemon",
+        .catCron: "Cron 定时任务",
+        .catShellRC: "Shell 启动脚本",
+        .catListeningPort: "本地监听端口",
+        .catNetworkProcess: "活跃网络进程",
+        .badgeSigned: "已签名",
+        .badgeUnsigned: "未签名",
+        .badgeRunAtLoad: "加载即运行",
+
+        .softwareTitle: "全域软件与影子依赖",
+        .softwareSubtitle: "盘点系统应用、Homebrew、npm、npx、uv 与本地二进制资产",
+        .searchPlaceholderSoftware: "搜索软件名称、版本或安装路径…",
+        .ecoAll: "全部生态",
+        .ecoMacOSApp: "macOS 应用",
+        .ecoHomebrewFormula: "Homebrew 命令行包",
+        .ecoHomebrewCask: "Homebrew 桌面应用",
+        .ecoNPMGlobal: "npm 全局包",
+        .ecoNPXCache: "npx 缓存",
+        .ecoUVTool: "uv 工具",
+        .ecoPipx: "pipx 工具",
+        .ecoLocalBin: "本地可执行文件",
+        .filterInstallHookOnly: "含安装脚本",
+        .filterStaleOnly: "长期未更新",
+        .badgeInstallHook: "含安装钩子",
+        .badgeStale: "超期未更新",
+        .badgeNoSignature: "未检测到签名",
+
+        .aiAssetsTitle: "AI 客户端专属资产台账",
+        .aiAssetsSubtitle: "统一纳管 MCP 服务、Skill、Plugin、Hook 与 Sidecar 配置",
+        .searchPlaceholderAI: "搜索资产名称、客户端、命令或环境变量键名…",
+        .clientAll: "全部客户端",
+        .clientAntigravity: "Antigravity",
+        .clientClaude: "Claude",
+        .clientCursor: "Cursor",
+        .clientCodex: "Codex",
+        .clientWindsurf: "Windsurf",
+        .clientAgentsShared: "共享 Agent 目录",
+        .aiTypeAll: "全部资产类型",
+        .aiTypeMCPServer: "MCP 服务",
+        .aiTypeSkill: "Skill 技能",
+        .aiTypePlugin: "Plugin 插件",
+        .aiTypeHook: "Hook 钩子",
+        .aiTypeSidecar: "Sidecar 任务",
+        .badgeUnpinned: "未锁定版本",
+        .labelEnvVarCount: "环境变量键",
+
+        .credentialsTitle: "1Password 与凭据防线",
+        .credentialsSubtitle: "检查密钥托管合规性、SSH 权限及配置文件脱敏状态",
+        .searchPlaceholderCredentials: "搜索检查项标题、路径或脱敏详情…",
+        .credCatAll: "全部防线",
+        .credCat1Password: "1Password 托管",
+        .credCatMCPSecret: "MCP 明文凭据",
+        .credCatShellSecret: "Shell 环境变量密钥",
+        .credCatSSHKey: "SSH 密钥权限",
+        .credCatEnvFile: "环境配置文件",
+
+        .settingsTitle: "策略配置与系统设置",
+        .settingsSubtitle: "管理界面语言、外观主题、AI 拦截策略与敏感目录保护",
+        .settingsGeneralSection: "常规显示设置",
+        .settingsInterceptionSection: "AI 安装与命令拦截模式",
+        .settingsModeALabel: "模式 A · 自动记录并拦截高危",
+        .settingsModeADesc: "低风险静默放行并留痕，高危行为即时阻断。",
+        .settingsModeBLabel: "模式 B · 所有 AI 安装均弹窗审批",
+        .settingsModeBDesc: "每次 npx、pip 或 mcp 安装均需手动确认。",
+        .settingsRecordAllAI: "记录全部 AI 资产变更日志",
+        .settingsPromptHighRisk: "检测到高危行为时立即提示拦截",
+        .settingsProtectedPathsSection: "受保护的敏感保险库路径",
+        .settingsProtectedPathsDesc: "AI 工具或未授权进程访问以下路径时将被重点审计与阻断：",
+        .settingsNewPathPlaceholder: "输入需要保护的目录或文件路径，例如 ~/.gnupg",
+        .settingsPermissionsSection: "macOS 系统隐私权限",
+        .settingsFullDiskAccessDesc: "为全面检查 Safari 数据库、系统级 LaunchDaemon 与受保护目录，请授予完全磁盘访问权限。",
+        .settingsPolicySavedToast: "策略配置已保存到本地引擎",
+
+        .inspectorTitle: "详情检查器",
+        .inspectorEmptyTitle: "未选择检查项",
+        .inspectorEmptySubtitle: "点击任意风险发现、自启动项、软件、AI 资产或凭据检查项即可查看完整上下文。",
+        .inspectorSummaryLabel: "风险说明",
+        .inspectorPathLabel: "文件路径",
+        .inspectorCommandLabel: "执行命令",
+        .inspectorArgsLabel: "启动参数",
+        .inspectorTransportLabel: "传输协议",
+        .inspectorEnvKeysLabel: "声明的环境变量键名",
+        .inspectorHashLabel: "SHA-256 摘要",
+        .inspectorSignatureLabel: "代码签名与启动属性",
+        .inspectorProcessLabel: "进程与监听地址",
+        .inspectorEvidenceLabel: "脱敏证据详情",
+        .inspectorRemediationLabel: "修复与加固建议",
+        .inspectorMetadataLabel: "资产属性",
+        .inspectorScannerLabel: "扫描模块",
+        .inspectorCategoryLabel: "分类标签",
+        .inspectorClientLabel: "所属客户端",
+        .inspectorEcosystemLabel: "软件生态",
+        .inspectorVersionLabel: "版本号",
+        .inspectorSizeLabel: "占用体积",
+        .inspectorModifiedLabel: "最近修改",
+
+        .emptyNoReportTitle: "正在等待扫描数据",
+        .emptyNoReportSubtitle: "点击下方“全局扫描”以对本机终端、启动项与 AI 资产进行全面检测。",
+        .emptyNoMatchesTitle: "没有符合筛选条件的记录",
+        .emptyNoMatchesSubtitle: "请尝试清空搜索关键词或切换筛选标签。",
+        .emptyAllClearTitle: "未发现异常风险项",
+        .emptyAllClearSubtitle: "当前维度状态良好，未检测到需要立即处置的问题。",
+        .errorBannerTitle: "操作未能完成",
+        .menuBarScoreFormat: "安全指数 %d",
+        .menuBarCriticalCountFormat: "严重风险 %d 项",
+        .menuBarHighCountFormat: "高危风险 %d 项",
+        .menuBarLastScanFormat: "上次扫描：%@",
+
+        .gatewayTitle: "拦截网关与审计台账",
+        .gatewaySubtitle: "管理 CLI 保护垫片、模拟风险判定并审计 AI 安装记录",
+        .shimCardTitle: "CLI 拦截保护垫片",
+        .shimCardSubtitle: "通过受管 PATH 垫片拦截 npm、npx、uv、pipx 与 Homebrew 安装调用",
+        .shimEnabledBadge: "已启用",
+        .shimDisabledBadge: "未启用",
+        .shimEnableAction: "启用保护垫片",
+        .shimDisableAction: "停用保护垫片",
+        .shimModeLabel: "当前模式",
+        .shimModeA: "模式 A",
+        .shimModeB: "模式 B",
+        .shimShellRCPathLabel: "Shell 配置文件",
+        .shimDirLabel: "垫片目录",
+        .shimManagedToolsLabel: "受管工具链",
+        .shimEnabledToast: "CLI 保护垫片已启用",
+        .shimDisabledToast: "CLI 保护垫片已停用",
+
+        .simCardTitle: "交互式拦截判定模拟器",
+        .simCardSubtitle: "输入测试命令以预览风险评级、拦截原因与模式 A/B 处置结论",
+        .simPlaceholder: "输入命令，例如 npx -y reqeusts",
+        .simCallerAIToggle: "模拟 AI 调用上下文",
+        .simRunAction: "模拟评估",
+        .simRunningAction: "评估中…",
+        .simVerdictInstallOp: "安装操作",
+        .simVerdictNonInstall: "非安装命令",
+        .simVerdictWouldPrompt: "将弹窗确认",
+        .simVerdictAutoAllow: "直接放行",
+        .simVerdictWouldRecord: "写入台账",
+        .simVerdictNoRecord: "不写入台账",
+        .simPackagesLabel: "解析出的依赖包",
+        .simReasonsLabel: "风险判定依据",
+        .simGlobalFlag: "全局安装",
+
+        .ledgerCardTitle: "AI 安装审计台账",
+        .ledgerCardSubtitle: "记录所有被保护垫片捕获的命令行安装请求、进程链与审批结果",
+        .searchPlaceholderLedger: "搜索工具、包名、命令、AI 客户端或路径…",
+        .ledgerFilterAll: "全部记录",
+        .ledgerDecisionAllowed: "已记录放行",
+        .ledgerDecisionApproved: "用户已批准",
+        .ledgerDecisionDenied: "已拦截拒绝",
+        .ledgerDecisionBlockedPolicy: "已拦截高危",
+        .ledgerDecisionBlockedTimeout: "超时阻断",
+        .ledgerClearAction: "清空台账",
+        .ledgerClearedToast: "审计台账已清空",
+        .ledgerEmptyTitle: "暂无安装审计记录",
+        .ledgerEmptySubtitle: "启用保护垫片后，AI 客户端或终端发起的包安装请求将实时记录于此。",
+        .ledgerCallerAI: "AI 调用",
+        .ledgerCallerHuman: "终端",
+        .ledgerRolledBackBadge: "已回滚",
+        .inspectorDecisionLabel: "处置结论",
+        .inspectorToolLabel: "执行工具",
+        .inspectorCallerLabel: "调用来源",
+        .inspectorWorkingDirLabel: "工作目录",
+        .inspectorProcessChainLabel: "调用进程链",
+        .inspectorPackagesLabel: "涉及软件包",
+        .inspectorReasonsLabel: "风险依据",
+        .inspectorExitCodeLabel: "退出码",
+        .inspectorTimestampLabel: "发生时间",
+
+        .actionPreviewCleanup: "安全清理预览",
+        .actionPurgeNpxCache: "清理全部 npx 缓存",
+        .actionQuarantineBackups: "隔离备份箱",
+        .actionApplyCleanup: "执行安全清理",
+        .actionApplyingCleanup: "正在清理…",
+        .actionRestoreBackup: "一键原样恢复",
+        .actionClose: "关闭",
+        .actionCancel: "取消",
+        .cleanupSheetTitle: "安全清理预览",
+        .cleanupActionRemoveAsset: "移除单个资产",
+        .cleanupActionPurgeNpx: "清理 npx 缓存",
+        .cleanupOpQuarantineMove: "移入隔离区",
+        .cleanupOpEditConfig: "安全编辑配置",
+        .cleanupOpUninstallCmd: "包管理器卸载",
+        .cleanupReclaimableLabel: "预计释放空间",
+        .cleanupItemCountLabel: "待清理项目",
+        .cleanupRestorableBadge: "支持隔离备份恢复",
+        .cleanupNonRestorableBadge: "不可逆操作",
+        .cleanupNotesLabel: "清理说明与注意事项",
+        .cleanupNoItemsTitle: "未检测到可清理项目",
+        .cleanupNoItemsSubtitle: "当前目标不存在可清理的缓存或配置条目。",
+        .cleanupCompletedToast: "安全清理已完成并存入隔离备份箱",
+        .cleanupBackupIdLabel: "隔离备份编号",
+        .backupsSheetTitle: "隔离备份箱",
+        .backupsSheetSubtitle: "所有清理操作均自动存入隔离备份箱，支持随时原样还原",
+        .backupsEmptyTitle: "暂无隔离备份记录",
+        .backupsEmptySubtitle: "执行安全清理后生成的隔离快照将显示在这里。",
+        .backupRestoredBadge: "已恢复",
+        .backupRestoredToast: "备份已原样恢复",
+        .backupItemCountFormat: "%d 个项目",
+
+        .sandboxTitle: "内核沙箱与后台哨兵",
+        .sandboxSubtitle: "配置 Seatbelt 内核级访问围栏、MCP 服务隔离包装与持久化哨兵实时监控",
+        .sentinelCardTitle: "后台守护哨兵与 Canary 诱饵",
+        .sentinelCardSubtitle: "通过 LaunchAgent 持续巡检持久化配置与敏感目录哈希变化，捕获静默篡改",
+        .sentinelEnabledBadge: "守护中",
+        .sentinelDisabledBadge: "已静默",
+        .sentinelRunningBadge: "运行中",
+        .sentinelStoppedBadge: "未运行",
+        .sentinelEnableAction: "启用后台哨兵",
+        .sentinelDisableAction: "停用后台哨兵",
+        .sentinelCheckNowAction: "立即巡检",
+        .sentinelCheckingAction: "巡检中…",
+        .sentinelCanaryToggle: "Canary 蜜罐陷阱",
+        .sentinelCanaryPathLabel: "Canary 诱饵路径",
+        .sentinelWatchedCountLabel: "受监控目标",
+        .sentinelAlertCountLabel: "累计告警",
+        .sentinelLastCheckLabel: "上次巡检",
+        .sentinelLastCheckNever: "尚未巡检",
+        .sentinelIntervalFormat: "每 %d 秒",
+        .sentinelLaunchAgentLabel: "LaunchAgent 路径",
+        .sentinelEnabledToast: "后台哨兵已开启守护",
+        .sentinelDisabledToast: "后台哨兵已切换为静默",
+        .sentinelCanaryEnabledToast: "Canary 诱饵文件已部署",
+        .sentinelCanaryDisabledToast: "Canary 诱饵防线已停用",
+        .sentinelCheckCleanToast: "巡检完成，未发现文件篡改",
+        .sentinelCheckAlertsToastFormat: "巡检完成，新捕获 %d 条异常告警",
+
+        .sentinelAlertsTitle: "哨兵实时告警",
+        .sentinelAlertsSubtitle: "核查变更前后的 SHA-256 哈希、受影响路径与处置建议",
+        .sentinelAlertsClearAction: "清空告警",
+        .sentinelAlertsClearedToast: "哨兵告警已清空",
+        .sentinelAlertsEmptyTitle: "暂无哨兵告警",
+        .sentinelAlertsEmptySubtitle: "受监控的 LaunchAgent、Shell 脚本、SSH 公钥与 MCP 配置当前均与安全快照保持一致。",
+        .sentinelChangeAdded: "+新增",
+        .sentinelChangeModified: "~变更",
+        .sentinelChangeRemoved: "-移除",
+        .sentinelChangeCanary: "蜜罐告警",
+        .sentinelCatLaunchAgent: "LaunchAgent",
+        .sentinelCatLaunchDaemon: "LaunchDaemon",
+        .sentinelCatShellRC: "Shell 脚本",
+        .sentinelCatMCPConfig: "MCP 配置",
+        .sentinelCatSSHConfig: "SSH 配置",
+        .sentinelCatCanary: "Canary 诱饵",
+        .inspectorChangeTypeLabel: "变更类型",
+        .inspectorOldHashLabel: "变更前 SHA-256",
+        .inspectorNewHashLabel: "变更后 SHA-256",
+
+        .sandboxCardTitle: "Seatbelt 内核沙箱围栏",
+        .sandboxCardSubtitle: "为高风险 AI 进程与 MCP 服务生成 macOS SBPL 内核策略并即时验证路径与网络边界",
+        .sandboxPresetLabel: "沙箱预设",
+        .sandboxPresetStandard: "标准防护",
+        .sandboxPresetStrict: "严格隔离",
+        .sandboxNetLabel: "网络模式",
+        .sandboxNetOutbound: "允许出站",
+        .sandboxNetLoopback: "仅本地回环",
+        .sandboxNetNone: "完全断网",
+        .sandboxWorkDirLabel: "授权工作区",
+        .sandboxWorkDirPlaceholder: "可选工作区路径，例如 ~/Projects/demo",
+        .sandboxRefreshProfileAction: "生成策略",
+        .sandboxVerifierTitle: "Seatbelt 规则测试器",
+        .sandboxOpFileRead: "读取文件",
+        .sandboxOpFileWrite: "写入文件",
+        .sandboxOpNetwork: "网络访问",
+        .sandboxTargetPlaceholder: "输入路径或主机名，例如 ~/.ssh/id_ed25519",
+        .sandboxCheckAction: "测试规则",
+        .sandboxCheckingAction: "测试中…",
+        .sandboxVerdictAllowed: "ALLOW · 规则允许放行",
+        .sandboxVerdictDenied: "DENY · 内核沙箱已阻断访问",
+        .sandboxMatchedRuleLabel: "命中 SBPL 规则",
+        .sandboxSBPLViewerTitle: "查看生成的 SBPL 策略脚本",
+        .sandboxCopySBPLAction: "复制 SBPL",
+        .sandboxDeniedPathsLabel: "受阻断敏感路径",
+        .sandboxWritableDirsLabel: "可写入目录",
+
+        .mcpProtectionTitle: "MCP 内核沙箱保护",
+        .mcpProtectionSubtitle: "一键将 stdio MCP 服务包装为 Seatbelt 沙箱执行，或随时无损还原原始命令",
+        .mcpWrapAction: "套上沙箱",
+        .mcpUnwrapAction: "解除包装",
+        .mcpSandboxedBadge: "已沙箱",
+        .mcpUnwrappedBadge: "未沙箱",
+        .mcpIneligibleBadge: "不支持包装",
+        .mcpEmptyTitle: "未检测到 MCP 服务",
+        .mcpEmptySubtitle: "请先执行全局扫描或在 AI 客户端中配置 stdio MCP 服务。",
+        .mcpWrappedToastFormat: "已为 %@ 套上 Seatbelt 内核沙箱",
+        .mcpUnwrappedToastFormat: "已还原 %@ 的原始启动配置",
+        .mcpOriginalCommandLabel: "原始命令",
+        .mcpSectionInspectorTitle: "Seatbelt 内核沙箱状态",
+
+        .menuBarShimGuardLabel: "AI 安装拦截闸口",
+        .menuBarSentinelLabel: "后台实时哨兵 & 蜜罐",
+        .menuBarStatusOn: "已开启",
+        .menuBarStatusOff: "已暂停",
+        .menuBarAlertsCountFormat: "%d 告警",
+
+        .sidebarGroupMonitor: "态势监控",
+        .sidebarGroupEngine: "主动防御",
+        .sidebarGroupSystem: "系统",
+        .sidebarScoreIndexLabel: "安全指数",
+        .sidebarGatewayToggleLabel: "AI 安装拦截闸口",
+        .sidebarSentinelToggleLabel: "后台哨兵 & 蜜罐",
+        .actionSwitchToNight: "切换至夜间模式",
+        .actionSwitchToDay: "切换至日间模式",
+        .baselineExplainTitle: "什么是安全快照？",
+        .baselineExplainBody: "在你确认电脑处于干净安全状态时拍下一份系统状态快照；之后每次体检都会与该快照自动比对，立即标出任何新增项或异常篡改。",
+        .colStatus: "状态",
+        .colName: "名称",
+        .colCategory: "分类",
+        .colVersion: "版本",
+        .colSignature: "签名",
+        .colSize: "体积",
+        .colPath: "路径",
+        .colClient: "客户端",
+        .colType: "类型",
+        .colProtection: "防护",
+        .colTime: "时间",
+        .colDecision: "处置",
+
+        .topScorePrefix: "安全指数",
+        .topScoreGuarding: "守护中",
+        .topScoreCaution: "需关注",
+        .topScoreRisk: "有风险",
+        .topScoreIdle: "待扫描",
+        .topScanningStatus: "正在全局扫描…",
+        .topLastScannedFormat: "更新于 %@",
+        .topSearchTooltip: "全局搜索",
+        .topPrefsTooltip: "系统偏好设置",
+        .dockFullScan: "全局扫描",
+        .dockScanning: "全局扫描中…",
+        .dockScanComplete: "扫描完成",
+        .scanCompletedToastFormat: "全局扫描完成 · 安全指数 %d · 耗时 %.1fs · 发现 %d 项待关注",
+        .scanCompletedClearToastFormat: "全局扫描完成 · 安全指数 %d · 耗时 %.1fs · 未发现风险项",
+        .dockTakeBaseline: "拍下安全快照",
+        .dockQuarantineVault: "隔离备份箱",
+
+        .flowNode01Tag: "01 · 入口感知",
+        .flowNode01Title: "AI 与终端入口",
+        .flowNode01TerminalChip: "终端",
+        .flowNode01MetricLabel: "今日指令流",
+        .flowNode01CountFormat: "%d 次",
+        .flowNode01PortsFormat: "%d 个监听端口",
+
+        .flowNode02Tag: "02 · 核心闸口",
+        .flowNode02Title: "AI 安装拦截闸口",
+        .flowNode02Subtitle: "自动审查依赖安装与高危脚本执行请求",
+        .flowNode02OnModeA: "ON · 模式 A",
+        .flowNode02OnModeB: "ON · 模式 B",
+        .flowNode02Paused: "已暂停",
+        .flowNode02RecordedFormat: "已记录 %d 次安装",
+        .flowNode02BlockedFormat: "拦截 %d 次高危",
+        .flowNode02ClearPill: "运行平稳",
+
+        .flowNode03Tag: "03 · 资产沙箱",
+        .flowNode03Title: "系统与 AI 资产 · 沙箱",
+        .flowNode03Subtitle: "本地应用、影子缓存与 MCP 插件隔离运行",
+        .flowNode03PendingCleanupFormat: "%d 项待清理",
+        .flowNode03HealthyPill: "状态良好",
+        .flowNode03SandboxProtected: "Seatbelt 沙箱已守护",
+        .flowNode03SandboxUnwrappedFormat: "%d 个 MCP 待套箱",
+
+        .flowNode04Tag: "04 · 终端金库",
+        .flowNode04Title: "1Password 与核心金库",
+        .flowNode04Subtitle: "凭证与私钥访问需经独立生物识别授权",
+        .flowNode04IsolatedFooter: "1Password · 钥匙串 · SSH 已隔离保护",
+        .flowNode04AlertFooterFormat: "发现 %d 项凭据风险待核查",
+
+        .flowBypassBaselineTitle: "系统安全快照",
+        .flowBypassBaselineNoSnapshot: "尚未拍快照",
+        .flowBypassBaselineStampFormat: "%@ 快照",
+        .flowBypassBaselineExplain: "记录确认安全时的系统状态，自动对比后续新增与篡改",
+        .flowBypassBaselineCompareLabel: "较上次快照：",
+        .flowBypassBaselineAddedFormat: "+%d 新增",
+        .flowBypassBaselineModifiedFormat: "%d 篡改",
+
+        .flowBypassSentinelTitle: "后台哨兵 & 蜜罐",
+        .flowBypassSentinelGuarding: "守护中",
+        .flowBypassSentinelSilenced: "已静默",
+        .flowBypassSentinelAlertPillFormat: "%d 条告警",
+        .flowBypassSentinelSubtitle: "实时监测启动项、脚本与 Canary 蜜罐",
+        .flowBypassSentinelCanaryLabel: "诱饵文件状态",
+        .flowBypassSentinelCanaryIntact: "完整未触发",
+        .flowBypassSentinelCanaryTriggered: "蜜罐告警触发",
+        .flowBypassSentinelCanaryOff: "诱饵未部署",
+
+        .overlayEscClose: "Esc 关闭",
+        .focusGatewayTitle: "节点 01 & 02 · AI 入口感知与安装拦截闸口",
+        .focusGatewayTabGateway: "拦截网关与演练",
+        .focusGatewayTabLedger: "AI 安装溯源台账",
+        .focusGatewayTabNetwork: "入口与网络监听",
+        .focusGatewaySearchPlaceholder: "搜索包名、进程链或端口…",
+        .focusGatewayModeAInline: "模式 A · 自动记录并拦截高危",
+        .focusGatewayModeBInline: "模式 B · 全部弹窗审批",
+        .focusGatewaySimulateBtn: "模拟评估",
+        .focusGatewayFooterNote: "所有拦截记录与安装快照均本地留存，支持随时追溯与导出",
+        .focusGatewayExportLedger: "导出台账",
+        .focusGatewayRefreshStatus: "刷新网关状态",
+        .focusGatewayLedgerExportedToast: "审计台账已导出",
+
+        .focusAssetsTitle: "AI 资产与内核沙箱",
+        .focusAssetsTabMCP: "MCP 服务",
+        .focusAssetsTabSoftware: "影子缓存与软件",
+        .focusAssetsTabPersistence: "潜伏启动项",
+        .focusAssetsSearchPlaceholder: "搜索服务名、软件或路径…",
+        .focusAssetsWrapOne: "套上沙箱",
+        .focusAssetsSandboxedTag: "已沙箱",
+        .focusAssetsCheckPolicy: "查看策略",
+        .focusAssetsWrapAllBtn: "一键全部套上沙箱",
+        .focusAssetsWrappingAllBtn: "正在批量套箱…",
+        .focusAssetsAllWrappedToast: "已完成全部可用 MCP 服务的沙箱保护",
+        .focusAssetsFooterSafeTip: "所有清理操作均自动存入隔离备份箱，支持随时原样还原",
+
+        .focusVaultTitle: "节点 04 · 1Password 与核心凭据金库",
+        .focusVaultTabCredentials: "1Password 与密钥体检",
+        .focusVaultTabProtectedPaths: "受保护金库禁区",
+        .focusVaultTabSSH: "SSH 私钥卫生",
+        .focusVaultRecheckBtn: "重新核验凭据",
+        .focusVaultManagePathsBtn: "管理金库保护路径",
+        .focusVaultFooterPrivacyNote: "RiskControl 仅校验文件权限与配置结构，绝不读取或上传任何真实密码与私钥内容",
+
+        .focusBypassTitle: "旁路闭环 · 系统安全快照 & 后台哨兵 · Canary 蜜罐",
+        .focusBypassTabBaseline: "安全快照对比",
+        .focusBypassTabSentinel: "哨兵告警 & Canary 蜜罐",
+        .focusBypassTabSeatbelt: "Seatbelt 规则测试器",
+        .focusBypassLiveListening: "实时监听中",
+        .focusBypassTakeNewBaseline: "拍下新快照",
+        .focusBypassQuickRuleTest: "Seatbelt 沙箱规则快速测试",
+        .focusBypassRunRuleTest: "测试规则",
+
+        .prefsTitle: "系统偏好设置",
+        .prefsAppearanceTitle: "外观主题",
+        .prefsLanguageTitle: "界面语言",
+        .prefsInterceptModeTitle: "AI 安装与命令拦截模式",
+        .prefsModeACardTitle: "模式 A · 自动记录并拦截高危",
+        .prefsModeACardDesc: "低风险静默放行并留痕，高危行为即时阻断。",
+        .prefsModeBCardTitle: "模式 B · 所有 AI 安装均弹窗审批",
+        .prefsModeBCardDesc: "每次 npx、pip 或 mcp 安装均需手动确认。",
+        .prefsResidentSection: "常驻与程序坞设置",
+        .prefsKeepMenuBarIcon: "保留顶部菜单栏图标",
+        .prefsHideDockIcon: "隐藏 Dock 图标，仅菜单栏轻量常驻",
+
+        .searchModalPlaceholder: "搜索 MCP、软件、凭据、快照或安装记录…",
+        .searchGroupMCP: "MCP 服务与沙箱",
+        .searchGroupVault: "核心凭据金库体检",
+        .searchGroupLedger: "AI 安装溯源台账",
+        .searchGroupPersistence: "潜伏启动项与安全快照",
+        .searchJumpNode02: "跳转节点 02",
+        .searchJumpNode03: "跳转节点 03",
+        .searchJumpNode04: "跳转节点 04",
+        .searchJumpBypass: "查看快照对比",
+        .searchEmptyPrompt: "键入名称、路径、客户端或端口即可直达对应节点",
+        .searchNoResult: "未找到匹配的安全条目",
+
+        .cleanupModalCombinedTitle: "安全清理预览 & 隔离备份箱",
+        .cleanupApplyWithBackupBtn: "备份并执行清理",
+        .cleanupQuarantinedListTitle: "已隔离备份记录",
+        .cleanupRestoreOneClick: "一键原样恢复",
+        .cleanupPendingCountFormat: "待清理 %d 项",
+
+        .menuBarAllClearSubtitle: "全链路快照比对正常 · 无未决高危",
+        .menuBarCriticalSubtitleFormat: "发现 %d 项严重风险待处置",
+        .menuBarModeASubtitle: "ON · 模式 A",
+        .menuBarModeBSubtitle: "ON · 模式 B",
+        .menuBarLowPowerRunning: "ON · 低功耗运行",
+        .menuBarOpenCanvas: "打开主画布",
+        .menuBarHideWindow: "隐藏主窗口",
+        .menuBarHideDockIcon: "隐藏 Dock 图标",
+        .menuBarShowDockIcon: "显示 Dock 图标",
+        .menuBarToggleDockIcon: "隐藏 / 显示 Dock 图标",
+        .menuBarQuitFull: "彻底退出 RiskControl",
+        .dockHiddenToast: "已隐藏 Dock 图标，可在顶部菜单栏继续使用",
+        .dockShownToast: "已恢复显示 Dock 图标"
+    ]
+
+    static let enTable: [L10nKey: String] = [
+        .appName: "RiskControl",
+        .appSubtitle: "macOS Endpoint & AI Security Console",
+        .navOverview: "Overview",
+        .navPersistence: "Persistence",
+        .navSoftware: "Software & Packages",
+        .navAIAssets: "AI Assets",
+        .navCredentials: "Credentials",
+        .navGateway: "Gateway & Ledger",
+        .navSandbox: "Sandbox & Sentinel",
+        .navSettings: "Policy & Settings",
+        .sidebarScoreLabel: "Security Score",
+        .sidebarLastScanNever: "Not scanned yet",
+
+        .actionScanNow: "Global Scan",
+        .actionScanning: "Scanning…",
+        .actionSaveBaseline: "Take Snapshot",
+        .actionRefresh: "Refresh",
+        .actionShowInspector: "Show Inspector",
+        .actionHideInspector: "Hide Inspector",
+        .actionCopyPath: "Copy Path",
+        .actionCopied: "Copied",
+        .actionRevealInFinder: "Reveal in Finder",
+        .actionCopyEvidence: "Copy Masked Evidence",
+        .actionOpenMainWindow: "Open Main Canvas",
+        .actionQuit: "Quit RiskControl",
+        .actionAddPath: "Add Protected Path",
+        .actionBrowseFolder: "Browse…",
+        .actionSavePolicy: "Save Policy",
+        .actionOpenFullDiskAccess: "Full Disk Access",
+
+        .languageLabel: "Language",
+        .languageSystem: "System Default",
+        .languageZhHans: "Simplified Chinese",
+        .languageEn: "English",
+        .appearanceLabel: "Appearance",
+        .appearanceSystem: "System",
+        .appearanceLight: "Day Mode",
+        .appearanceDark: "Night Mode",
+
+        .severityAll: "All Severities",
+        .severityCritical: "Critical",
+        .severityHigh: "High",
+        .severityMedium: "Medium",
+        .severityLow: "Low",
+        .severityInfo: "Info",
+
+        .statusAll: "All Statuses",
+        .statusPass: "Pass",
+        .statusWarn: "Warning",
+        .statusFail: "Fail",
+        .statusManualVerify: "Manual Verify",
+
+        .overviewTitle: "Security Overview",
+        .securityScoreTitle: "Overall Security Score",
+        .scoreGradeHealthy: "Guarding",
+        .scoreGradeCaution: "Needs Review",
+        .scoreGradeRisk: "At Risk",
+        .hostMetadataLabel: "Endpoint",
+        .scanDurationLabel: "Scan Duration",
+        .dimensionBreakdownTitle: "Five-Dimension Risk Posture",
+        .dimLatentRisk: "Latent Persistence",
+        .dimLatentRiskDesc: "LaunchAgents, LaunchDaemons, Cron jobs, Shell RC, and listening ports",
+        .dimSoftwareSprawl: "Software Sprawl",
+        .dimSoftwareSprawlDesc: "macOS apps, Homebrew packages, and global runtime managers",
+        .dimAISupplyChain: "AI Supply Chain",
+        .dimAISupplyChainDesc: "Unpinned npx, uv, and dynamic MCP execution chains",
+        .dimAIShadowAssets: "AI Shadow Assets",
+        .dimAIShadowAssetsDesc: "MCP servers, Skills, Plugins, Hooks, and Sidecars across clients",
+        .dimCredentialSafety: "Credential Safety",
+        .dimCredentialSafetyDesc: "1Password custody, SSH permissions, and plaintext secret checks",
+        .baselineSectionTitle: "Snapshot Diff",
+        .baselineNoBaseline: "No security snapshot taken yet. Take a snapshot to track added, modified, and removed items.",
+        .baselineLatestLabel: "Snapshot",
+        .baselineAdded: "Added",
+        .baselineModified: "Modified",
+        .baselineRemoved: "Removed",
+        .baselineHistoryCount: "Saved Snapshots",
+        .baselineSavedToast: "Security snapshot saved",
+        .priorityFindingsTitle: "Priority Findings",
+        .warningsSectionTitle: "Scanner & Permission Warnings",
+        .searchPlaceholderFindings: "Search finding title, path, or remediation…",
+
+        .persistenceTitle: "Persistence & Auto-Start",
+        .persistenceSubtitle: "Audit background daemons, login items, shell hooks, and listening sockets",
+        .searchPlaceholderPersistence: "Search name, path, command, or signer…",
+        .catAll: "All Categories",
+        .catUserLaunchAgent: "User LaunchAgent",
+        .catSystemLaunchAgent: "System LaunchAgent",
+        .catLaunchDaemon: "LaunchDaemon",
+        .catCron: "Cron Job",
+        .catShellRC: "Shell RC",
+        .catListeningPort: "Listening Port",
+        .catNetworkProcess: "Network Process",
+        .badgeSigned: "Signed",
+        .badgeUnsigned: "Unsigned",
+        .badgeRunAtLoad: "RunAtLoad",
+
+        .softwareTitle: "Software & Shadow Packages",
+        .softwareSubtitle: "Inventory macOS apps, Homebrew, npm, npx, uv, pipx, and local binaries",
+        .searchPlaceholderSoftware: "Search software name, version, or path…",
+        .ecoAll: "All Ecosystems",
+        .ecoMacOSApp: "macOS App",
+        .ecoHomebrewFormula: "Homebrew Formula",
+        .ecoHomebrewCask: "Homebrew Cask",
+        .ecoNPMGlobal: "npm Global",
+        .ecoNPXCache: "npx Cache",
+        .ecoUVTool: "uv Tool",
+        .ecoPipx: "pipx Tool",
+        .ecoLocalBin: "Local Binary",
+        .filterInstallHookOnly: "Has Install Hook",
+        .filterStaleOnly: "Stale Only",
+        .badgeInstallHook: "Install Hook",
+        .badgeStale: "Stale",
+        .badgeNoSignature: "Unsigned",
+
+        .aiAssetsTitle: "AI Client Asset Inventory",
+        .aiAssetsSubtitle: "Unified governance for MCP servers, Skills, Plugins, Hooks, and Sidecars",
+        .searchPlaceholderAI: "Search asset name, client, command, or env key…",
+        .clientAll: "All Clients",
+        .clientAntigravity: "Antigravity",
+        .clientClaude: "Claude",
+        .clientCursor: "Cursor",
+        .clientCodex: "Codex",
+        .clientWindsurf: "Windsurf",
+        .clientAgentsShared: "Shared Agents",
+        .aiTypeAll: "All Types",
+        .aiTypeMCPServer: "MCP Server",
+        .aiTypeSkill: "Skill",
+        .aiTypePlugin: "Plugin",
+        .aiTypeHook: "Hook",
+        .aiTypeSidecar: "Sidecar",
+        .badgeUnpinned: "Unpinned",
+        .labelEnvVarCount: "Env Keys",
+
+        .credentialsTitle: "1Password & Credential Guard",
+        .credentialsSubtitle: "Verify secret vault custody, SSH key permissions, and masked configs",
+        .searchPlaceholderCredentials: "Search check title, path, or masked detail…",
+        .credCatAll: "All Checks",
+        .credCat1Password: "1Password",
+        .credCatMCPSecret: "MCP Secrets",
+        .credCatShellSecret: "Shell Secrets",
+        .credCatSSHKey: "SSH Keys",
+        .credCatEnvFile: "Env Files",
+
+        .settingsTitle: "Policy & Settings",
+        .settingsSubtitle: "Configure language, appearance, AI interception, and protected paths",
+        .settingsGeneralSection: "General Preferences",
+        .settingsInterceptionSection: "AI Install & Command Interception",
+        .settingsModeALabel: "Mode A · Auto-log & Block High-Risk",
+        .settingsModeADesc: "Allow low-risk silently with logging; block high-risk immediately.",
+        .settingsModeBLabel: "Mode B · Prompt All AI Installs",
+        .settingsModeBDesc: "Require manual approval for every npx, pip, or mcp install.",
+        .settingsRecordAllAI: "Record all AI asset changes",
+        .settingsPromptHighRisk: "Prompt on high-risk actions",
+        .settingsProtectedPathsSection: "Protected Vault Paths",
+        .settingsProtectedPathsDesc: "Access to these sensitive directories by AI tools or untrusted processes is audited and guarded:",
+        .settingsNewPathPlaceholder: "Enter a directory or file path, e.g. ~/.gnupg",
+        .settingsPermissionsSection: "macOS Privacy Permissions",
+        .settingsFullDiskAccessDesc: "Grant Full Disk Access to inspect Safari databases, system LaunchDaemons, and protected directories.",
+        .settingsPolicySavedToast: "Policy saved to engine",
+
+        .inspectorTitle: "Inspector",
+        .inspectorEmptyTitle: "No Item Selected",
+        .inspectorEmptySubtitle: "Select any item to inspect full details and remediation.",
+        .inspectorSummaryLabel: "Summary",
+        .inspectorPathLabel: "File Path",
+        .inspectorCommandLabel: "Command",
+        .inspectorArgsLabel: "Arguments",
+        .inspectorTransportLabel: "Transport",
+        .inspectorEnvKeysLabel: "Declared Environment Keys",
+        .inspectorHashLabel: "SHA-256 Digest",
+        .inspectorSignatureLabel: "Code Signature & Launch Flags",
+        .inspectorProcessLabel: "Process & Socket",
+        .inspectorEvidenceLabel: "Masked Evidence",
+        .inspectorRemediationLabel: "Remediation",
+        .inspectorMetadataLabel: "Metadata",
+        .inspectorScannerLabel: "Scanner",
+        .inspectorCategoryLabel: "Category",
+        .inspectorClientLabel: "Client",
+        .inspectorEcosystemLabel: "Ecosystem",
+        .inspectorVersionLabel: "Version",
+        .inspectorSizeLabel: "Size",
+        .inspectorModifiedLabel: "Last Modified",
+
+        .emptyNoReportTitle: "Awaiting Scan Report",
+        .emptyNoReportSubtitle: "Click Global Scan below to audit macOS persistence, software sprawl, AI assets, and vault safety.",
+        .emptyNoMatchesTitle: "No Matching Items",
+        .emptyNoMatchesSubtitle: "Try clearing the search query or switching filter pills.",
+        .emptyAllClearTitle: "All Clear",
+        .emptyAllClearSubtitle: "No issues detected in this view.",
+        .errorBannerTitle: "Action Failed",
+        .menuBarScoreFormat: "Score %d",
+        .menuBarCriticalCountFormat: "Critical: %d",
+        .menuBarHighCountFormat: "High: %d",
+        .menuBarLastScanFormat: "Last scan: %@",
+
+        .gatewayTitle: "Gateway & Audit Ledger",
+        .gatewaySubtitle: "Manage CLI guard shims, simulate risk evaluations, and audit AI install events",
+        .shimCardTitle: "CLI Guard Shims",
+        .shimCardSubtitle: "Intercept npm, npx, uv, pipx, and Homebrew invocations via managed PATH shims",
+        .shimEnabledBadge: "Enabled",
+        .shimDisabledBadge: "Disabled",
+        .shimEnableAction: "Enable Shim Guard",
+        .shimDisableAction: "Disable Shim Guard",
+        .shimModeLabel: "Active Mode",
+        .shimModeA: "Mode A",
+        .shimModeB: "Mode B",
+        .shimShellRCPathLabel: "Shell RC Path",
+        .shimDirLabel: "Shim Directory",
+        .shimManagedToolsLabel: "Managed Tools",
+        .shimEnabledToast: "CLI shim guard enabled",
+        .shimDisabledToast: "CLI shim guard disabled",
+
+        .simCardTitle: "Interactive Interception Simulator",
+        .simCardSubtitle: "Enter a sample command to preview risk scoring, reasons, and Mode A/B verdict",
+        .simPlaceholder: "Enter command, e.g. npx -y reqeusts",
+        .simCallerAIToggle: "Simulate AI caller context",
+        .simRunAction: "Simulate",
+        .simRunningAction: "Simulating…",
+        .simVerdictInstallOp: "Install Operation",
+        .simVerdictNonInstall: "Non-Install Command",
+        .simVerdictWouldPrompt: "Would Prompt User",
+        .simVerdictAutoAllow: "Auto-Allow",
+        .simVerdictWouldRecord: "Recorded to Ledger",
+        .simVerdictNoRecord: "Not Recorded",
+        .simPackagesLabel: "Detected Packages",
+        .simReasonsLabel: "Risk Reasons",
+        .simGlobalFlag: "Global Install",
+
+        .ledgerCardTitle: "AI Install Audit Ledger",
+        .ledgerCardSubtitle: "Audit package install requests, process chains, and approval verdicts captured by shims",
+        .searchPlaceholderLedger: "Search tool, package, command, AI agent, or path…",
+        .ledgerFilterAll: "All",
+        .ledgerDecisionAllowed: "Allowed",
+        .ledgerDecisionApproved: "Approved by User",
+        .ledgerDecisionDenied: "Denied by User",
+        .ledgerDecisionBlockedPolicy: "Blocked High-Risk",
+        .ledgerDecisionBlockedTimeout: "Blocked on Timeout",
+        .ledgerClearAction: "Clear Ledger",
+        .ledgerClearedToast: "Audit ledger cleared",
+        .ledgerEmptyTitle: "No Install Events Yet",
+        .ledgerEmptySubtitle: "Once guard shims are enabled, package install events from AI agents or terminals appear here.",
+        .ledgerCallerAI: "AI Caller",
+        .ledgerCallerHuman: "Terminal",
+        .ledgerRolledBackBadge: "Rolled Back",
+        .inspectorDecisionLabel: "Decision",
+        .inspectorToolLabel: "Tool",
+        .inspectorCallerLabel: "Caller",
+        .inspectorWorkingDirLabel: "Working Directory",
+        .inspectorProcessChainLabel: "Process Chain",
+        .inspectorPackagesLabel: "Packages",
+        .inspectorReasonsLabel: "Risk Reasons",
+        .inspectorExitCodeLabel: "Exit Code",
+        .inspectorTimestampLabel: "Timestamp",
+
+        .actionPreviewCleanup: "Preview Cleanup",
+        .actionPurgeNpxCache: "Purge npx Caches",
+        .actionQuarantineBackups: "Quarantine Vault",
+        .actionApplyCleanup: "Apply Safe Cleanup",
+        .actionApplyingCleanup: "Cleaning…",
+        .actionRestoreBackup: "Restore",
+        .actionClose: "Close",
+        .actionCancel: "Cancel",
+        .cleanupSheetTitle: "Safe Cleanup Preview",
+        .cleanupActionRemoveAsset: "Remove Asset",
+        .cleanupActionPurgeNpx: "Purge npx Cache",
+        .cleanupOpQuarantineMove: "Quarantine Move",
+        .cleanupOpEditConfig: "Edit Config",
+        .cleanupOpUninstallCmd: "Uninstall Command",
+        .cleanupReclaimableLabel: "Estimated Reclaimable",
+        .cleanupItemCountLabel: "Items to Clean",
+        .cleanupRestorableBadge: "Restorable Backup",
+        .cleanupNonRestorableBadge: "Non-Restorable",
+        .cleanupNotesLabel: "Cleanup Notes",
+        .cleanupNoItemsTitle: "No Cleanable Items Found",
+        .cleanupNoItemsSubtitle: "No matching cache directories or configuration entries were found.",
+        .cleanupCompletedToast: "Safe cleanup completed and backed up",
+        .cleanupBackupIdLabel: "Backup ID",
+        .backupsSheetTitle: "Quarantine Vault",
+        .backupsSheetSubtitle: "All cleanup actions are automatically stored in the Quarantine Vault for instant restore",
+        .backupsEmptyTitle: "No Quarantine Backups",
+        .backupsEmptySubtitle: "Snapshots created before safe cleanup actions will appear here.",
+        .backupRestoredBadge: "Restored",
+        .backupRestoredToast: "Backup restored successfully",
+        .backupItemCountFormat: "%d items",
+
+        .sandboxTitle: "Sandbox & Sentinel",
+        .sandboxSubtitle: "Configure Seatbelt kernel isolation fences, MCP server wrapping, and background sentinel monitoring",
+        .sentinelCardTitle: "Background Sentinel & Canary Tripwire",
+        .sentinelCardSubtitle: "Continuously monitor persistence entries and sensitive files via LaunchAgent to detect silent tampering",
+        .sentinelEnabledBadge: "Guarding",
+        .sentinelDisabledBadge: "Silenced",
+        .sentinelRunningBadge: "Running",
+        .sentinelStoppedBadge: "Stopped",
+        .sentinelEnableAction: "Enable Sentinel",
+        .sentinelDisableAction: "Disable Sentinel",
+        .sentinelCheckNowAction: "Check Now",
+        .sentinelCheckingAction: "Checking…",
+        .sentinelCanaryToggle: "Canary Tripwire",
+        .sentinelCanaryPathLabel: "Canary File Path",
+        .sentinelWatchedCountLabel: "Watched Targets",
+        .sentinelAlertCountLabel: "Alerts",
+        .sentinelLastCheckLabel: "Last Check",
+        .sentinelLastCheckNever: "Never",
+        .sentinelIntervalFormat: "Every %ds",
+        .sentinelLaunchAgentLabel: "LaunchAgent Path",
+        .sentinelEnabledToast: "Background sentinel enabled",
+        .sentinelDisabledToast: "Background sentinel silenced",
+        .sentinelCanaryEnabledToast: "Canary tripwire deployed",
+        .sentinelCanaryDisabledToast: "Canary tripwire disabled",
+        .sentinelCheckCleanToast: "Check complete, no tampering detected",
+        .sentinelCheckAlertsToastFormat: "Check complete, %d new alert(s) detected",
+
+        .sentinelAlertsTitle: "Sentinel Alerts",
+        .sentinelAlertsSubtitle: "Inspect before/after SHA-256 hashes, affected path, and remediation",
+        .sentinelAlertsClearAction: "Clear Alerts",
+        .sentinelAlertsClearedToast: "Sentinel alerts cleared",
+        .sentinelAlertsEmptyTitle: "No Sentinel Alerts",
+        .sentinelAlertsEmptySubtitle: "All watched LaunchAgents, Shell RC files, SSH keys, and MCP configs match snapshot hashes.",
+        .sentinelChangeAdded: "+Added",
+        .sentinelChangeModified: "~Modified",
+        .sentinelChangeRemoved: "-Removed",
+        .sentinelChangeCanary: "Canary Alert",
+        .sentinelCatLaunchAgent: "LaunchAgent",
+        .sentinelCatLaunchDaemon: "LaunchDaemon",
+        .sentinelCatShellRC: "Shell RC",
+        .sentinelCatMCPConfig: "MCP Config",
+        .sentinelCatSSHConfig: "SSH Config",
+        .sentinelCatCanary: "Canary",
+        .inspectorChangeTypeLabel: "Change Type",
+        .inspectorOldHashLabel: "Previous SHA-256",
+        .inspectorNewHashLabel: "Current SHA-256",
+
+        .sandboxCardTitle: "Seatbelt Kernel Sandbox Fence",
+        .sandboxCardSubtitle: "Generate macOS SBPL kernel policies for AI processes and MCP servers and verify path/network rules",
+        .sandboxPresetLabel: "Preset",
+        .sandboxPresetStandard: "Standard",
+        .sandboxPresetStrict: "Strict",
+        .sandboxNetLabel: "Network",
+        .sandboxNetOutbound: "Outbound",
+        .sandboxNetLoopback: "Loopback",
+        .sandboxNetNone: "None",
+        .sandboxWorkDirLabel: "Workspace Dir",
+        .sandboxWorkDirPlaceholder: "Optional workspace path, e.g. ~/Projects/demo",
+        .sandboxRefreshProfileAction: "Refresh SBPL",
+        .sandboxVerifierTitle: "Sandbox Rule Verifier",
+        .sandboxOpFileRead: "File Read",
+        .sandboxOpFileWrite: "File Write",
+        .sandboxOpNetwork: "Network",
+        .sandboxTargetPlaceholder: "Enter path or host, e.g. ~/.ssh/id_ed25519",
+        .sandboxCheckAction: "Test Rule",
+        .sandboxCheckingAction: "Testing…",
+        .sandboxVerdictAllowed: "ALLOW · Rule Permits Access",
+        .sandboxVerdictDenied: "DENY · Kernel Sandbox Blocked",
+        .sandboxMatchedRuleLabel: "Matched SBPL Rule",
+        .sandboxSBPLViewerTitle: "View Generated SBPL Profile",
+        .sandboxCopySBPLAction: "Copy SBPL",
+        .sandboxDeniedPathsLabel: "Denied Sensitive Paths",
+        .sandboxWritableDirsLabel: "Writable Directories",
+
+        .mcpProtectionTitle: "MCP Sandbox Protection",
+        .mcpProtectionSubtitle: "Wrap stdio MCP servers inside Seatbelt sandbox execution in one click, or restore anytime",
+        .mcpWrapAction: "Wrap Sandbox",
+        .mcpUnwrapAction: "Unwrap",
+        .mcpSandboxedBadge: "Sandboxed",
+        .mcpUnwrappedBadge: "Unwrapped",
+        .mcpIneligibleBadge: "Not Eligible",
+        .mcpEmptyTitle: "No MCP Servers Found",
+        .mcpEmptySubtitle: "Run a full scan or configure stdio MCP servers in your AI clients first.",
+        .mcpWrappedToastFormat: "Wrapped %@ in Seatbelt sandbox",
+        .mcpUnwrappedToastFormat: "Restored original config for %@",
+        .mcpOriginalCommandLabel: "Original Command",
+        .mcpSectionInspectorTitle: "Seatbelt Kernel Sandbox",
+
+        .menuBarShimGuardLabel: "AI Install Gateway",
+        .menuBarSentinelLabel: "Sentinel & Canary",
+        .menuBarStatusOn: "On",
+        .menuBarStatusOff: "Off",
+        .menuBarAlertsCountFormat: "%d alerts",
+
+        .sidebarGroupMonitor: "MONITOR",
+        .sidebarGroupEngine: "ENGINE",
+        .sidebarGroupSystem: "SYSTEM",
+        .sidebarScoreIndexLabel: "Security Index",
+        .sidebarGatewayToggleLabel: "AI Install Gateway",
+        .sidebarSentinelToggleLabel: "Sentinel & Canary",
+        .actionSwitchToNight: "Switch to Night Mode",
+        .actionSwitchToDay: "Switch to Day Mode",
+        .baselineExplainTitle: "What is a Security Snapshot?",
+        .baselineExplainBody: "A point-in-time record taken when your Mac is clean and trusted, used to automatically spot any future additions or tampering.",
+        .colStatus: "Status",
+        .colName: "Name",
+        .colCategory: "Category",
+        .colVersion: "Version",
+        .colSignature: "Signature",
+        .colSize: "Size",
+        .colPath: "Path",
+        .colClient: "Client",
+        .colType: "Type",
+        .colProtection: "Protection",
+        .colTime: "Time",
+        .colDecision: "Decision",
+
+        .topScorePrefix: "Score",
+        .topScoreGuarding: "Guarding",
+        .topScoreCaution: "Review",
+        .topScoreRisk: "At Risk",
+        .topScoreIdle: "Idle",
+        .topScanningStatus: "Scanning system…",
+        .topLastScannedFormat: "Updated %@",
+        .topSearchTooltip: "Spotlight Search",
+        .topPrefsTooltip: "Preferences",
+        .dockFullScan: "Global Scan",
+        .dockScanning: "Scanning…",
+        .dockScanComplete: "Scan Complete",
+        .scanCompletedToastFormat: "Global scan complete · Score %d · %.1fs · %d findings",
+        .scanCompletedClearToastFormat: "Global scan complete · Score %d · %.1fs · All clear",
+        .dockTakeBaseline: "Take Snapshot",
+        .dockQuarantineVault: "Quarantine Vault",
+
+        .flowNode01Tag: "01 · Entry",
+        .flowNode01Title: "AI & Terminal Entry",
+        .flowNode01TerminalChip: "Terminal",
+        .flowNode01MetricLabel: "Activity Flow",
+        .flowNode01CountFormat: "%d events",
+        .flowNode01PortsFormat: "%d listening ports",
+
+        .flowNode02Tag: "02 · Core Gateway",
+        .flowNode02Title: "AI Install Gateway",
+        .flowNode02Subtitle: "Audits dependency installs and risky script invocations",
+        .flowNode02OnModeA: "ON · Mode A",
+        .flowNode02OnModeB: "ON · Mode B",
+        .flowNode02Paused: "Paused",
+        .flowNode02RecordedFormat: "%d installs logged",
+        .flowNode02BlockedFormat: "%d blocked",
+        .flowNode02ClearPill: "All clear",
+
+        .flowNode03Tag: "03 · Assets & Sandbox",
+        .flowNode03Title: "System & AI Assets · Sandbox",
+        .flowNode03Subtitle: "Local apps, shadow caches, and sandboxed MCP plugins",
+        .flowNode03PendingCleanupFormat: "%d to clean",
+        .flowNode03HealthyPill: "Healthy",
+        .flowNode03SandboxProtected: "Seatbelt Sandbox Active",
+        .flowNode03SandboxUnwrappedFormat: "%d MCP unwrapped",
+
+        .flowNode04Tag: "04 · Endpoint Vault",
+        .flowNode04Title: "1Password & Core Vault",
+        .flowNode04Subtitle: "Secrets and private keys require biometric authorization",
+        .flowNode04IsolatedFooter: "1Password · Keychain · SSH Isolated",
+        .flowNode04AlertFooterFormat: "%d credential risks need review",
+
+        .flowBypassBaselineTitle: "Security Snapshot",
+        .flowBypassBaselineNoSnapshot: "No snapshot",
+        .flowBypassBaselineStampFormat: "%@ snap",
+        .flowBypassBaselineExplain: "Records a trusted system state to automatically compare every future addition or change",
+        .flowBypassBaselineCompareLabel: "Since snapshot:",
+        .flowBypassBaselineAddedFormat: "+%d added",
+        .flowBypassBaselineModifiedFormat: "%d modified",
+
+        .flowBypassSentinelTitle: "Sentinel & Canary",
+        .flowBypassSentinelGuarding: "Guarding",
+        .flowBypassSentinelSilenced: "Silenced",
+        .flowBypassSentinelAlertPillFormat: "%d alerts",
+        .flowBypassSentinelSubtitle: "Watches startup items, scripts, and Canary tripwires",
+        .flowBypassSentinelCanaryLabel: "Canary file status",
+        .flowBypassSentinelCanaryIntact: "Intact & Untouched",
+        .flowBypassSentinelCanaryTriggered: "Tripwire Triggered",
+        .flowBypassSentinelCanaryOff: "Canary Disabled",
+
+        .overlayEscClose: "Esc Close",
+        .focusGatewayTitle: "Nodes 01 & 02 · AI Entry & Install Gateway",
+        .focusGatewayTabGateway: "Gateway & Simulator",
+        .focusGatewayTabLedger: "Install Audit Ledger",
+        .focusGatewayTabNetwork: "Entry & Listening",
+        .focusGatewaySearchPlaceholder: "Search package, process chain, or port…",
+        .focusGatewayModeAInline: "Mode A · Auto-log & Block High-Risk",
+        .focusGatewayModeBInline: "Mode B · Prompt Every Install",
+        .focusGatewaySimulateBtn: "Simulate",
+        .focusGatewayFooterNote: "All install records and snapshots remain encrypted locally for audit and export",
+        .focusGatewayExportLedger: "Export Ledger",
+        .focusGatewayRefreshStatus: "Refresh Gateway",
+        .focusGatewayLedgerExportedToast: "Audit ledger exported",
+
+        .focusAssetsTitle: "AI Assets & Kernel Sandbox",
+        .focusAssetsTabMCP: "MCP Services",
+        .focusAssetsTabSoftware: "Software & Caches",
+        .focusAssetsTabPersistence: "Persistence",
+        .focusAssetsSearchPlaceholder: "Search service, software, or path…",
+        .focusAssetsWrapOne: "Wrap Sandbox",
+        .focusAssetsSandboxedTag: "Sandboxed",
+        .focusAssetsCheckPolicy: "View Policy",
+        .focusAssetsWrapAllBtn: "Wrap All in Sandbox",
+        .focusAssetsWrappingAllBtn: "Wrapping All…",
+        .focusAssetsAllWrappedToast: "Wrapped all eligible MCP services in sandbox",
+        .focusAssetsFooterSafeTip: "All cleanup actions are stored in the Quarantine Vault for one-click restore",
+
+        .focusVaultTitle: "Node 04 · 1Password & Core Vault",
+        .focusVaultTabCredentials: "1Password & Secrets",
+        .focusVaultTabProtectedPaths: "Protected Vault Paths",
+        .focusVaultTabSSH: "SSH Key Hygiene",
+        .focusVaultRecheckBtn: "Re-verify Vault",
+        .focusVaultManagePathsBtn: "Manage Vault Paths",
+        .focusVaultFooterPrivacyNote: "RiskControl checks file permissions and structure only — never reads or uploads secret values",
+
+        .focusBypassTitle: "Bypass Loop · Security Snapshot & Sentinel · Canary",
+        .focusBypassTabBaseline: "Snapshot Diff",
+        .focusBypassTabSentinel: "Sentinel & Canary",
+        .focusBypassTabSeatbelt: "Seatbelt Verifier",
+        .focusBypassLiveListening: "Live Listening",
+        .focusBypassTakeNewBaseline: "Take New Snapshot",
+        .focusBypassQuickRuleTest: "Quick Seatbelt Rule Check",
+        .focusBypassRunRuleTest: "Test Rule",
+
+        .prefsTitle: "Preferences",
+        .prefsAppearanceTitle: "Appearance",
+        .prefsLanguageTitle: "Language",
+        .prefsInterceptModeTitle: "AI Install & Command Interception Mode",
+        .prefsModeACardTitle: "Mode A · Auto-log & Block High-Risk",
+        .prefsModeACardDesc: "Allow low-risk silently with logging; block high-risk immediately.",
+        .prefsModeBCardTitle: "Mode B · Prompt All AI Installs",
+        .prefsModeBCardDesc: "Require manual approval for every npx, pip, or mcp install.",
+        .prefsResidentSection: "Menu Bar & Dock Residency",
+        .prefsKeepMenuBarIcon: "Keep Menu Bar Icon",
+        .prefsHideDockIcon: "Hide Dock Icon, Menu Bar Only",
+
+        .searchModalPlaceholder: "Search MCPs, software, secrets, snapshots, or ledger…",
+        .searchGroupMCP: "MCP Services & Sandbox",
+        .searchGroupVault: "Core Vault Checks",
+        .searchGroupLedger: "AI Install Ledger",
+        .searchGroupPersistence: "Persistence & Snapshots",
+        .searchJumpNode02: "Open Node 02",
+        .searchJumpNode03: "Open Node 03",
+        .searchJumpNode04: "Open Node 04",
+        .searchJumpBypass: "View Snapshot Diff",
+        .searchEmptyPrompt: "Type a name, path, client, or port to jump straight to that node",
+        .searchNoResult: "No matching assets or logs found",
+
+        .cleanupModalCombinedTitle: "Safe Cleanup Preview & Quarantine Vault",
+        .cleanupApplyWithBackupBtn: "Backup & Clean",
+        .cleanupQuarantinedListTitle: "Quarantined Backups",
+        .cleanupRestoreOneClick: "One-Click Restore",
+        .cleanupPendingCountFormat: "%d pending",
+
+        .menuBarAllClearSubtitle: "All flow links healthy · No unresolved criticals",
+        .menuBarCriticalSubtitleFormat: "%d critical risks need attention",
+        .menuBarModeASubtitle: "ON · Mode A",
+        .menuBarModeBSubtitle: "ON · Mode B",
+        .menuBarLowPowerRunning: "ON · Low-Power Active",
+        .menuBarOpenCanvas: "Open Main Canvas",
+        .menuBarHideWindow: "Hide Main Window",
+        .menuBarHideDockIcon: "Hide Dock Icon",
+        .menuBarShowDockIcon: "Show Dock Icon",
+        .menuBarToggleDockIcon: "Show / Hide Dock Icon",
+        .menuBarQuitFull: "Quit RiskControl",
+        .dockHiddenToast: "Dock icon hidden — RiskControl remains active in Menu Bar",
+        .dockShownToast: "Dock icon restored"
+    ]
+}
