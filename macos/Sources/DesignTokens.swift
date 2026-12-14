@@ -394,21 +394,24 @@ struct WarmIconButtonStyle: ButtonStyle {
         let hoverFill: Color
         let size: CGFloat
 
+        @Environment(\.isEnabled) private var isEnabled
         @State private var isHovering = false
 
         var body: some View {
+            let activeHover = isHovering && isEnabled
             configuration.label
-                .foregroundStyle(isHovering ? hoverForeground : normalForeground)
+                .foregroundStyle(activeHover ? hoverForeground : normalForeground)
                 .frame(width: size, height: size)
                 .background(
                     Circle()
-                        .fill(isHovering ? hoverFill : Color.clear)
+                        .fill(activeHover ? hoverFill : Color.clear)
                 )
                 .overlay(
                     Circle()
-                        .strokeBorder(isHovering ? hoverForeground.opacity(0.28) : Color.clear, lineWidth: 0.75)
+                        .strokeBorder(activeHover ? hoverForeground.opacity(0.28) : Color.clear, lineWidth: 0.75)
                 )
-                .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
+                .opacity(isEnabled ? 1.0 : 0.42)
+                .scaleEffect((configuration.isPressed && isEnabled) ? 0.92 : 1.0)
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.15), value: isHovering)
@@ -539,9 +542,11 @@ struct WarmCapsuleButtonStyle: ButtonStyle {
         let horizontalPadding: CGFloat
         let verticalPadding: CGFloat
 
+        @Environment(\.isEnabled) private var isEnabled
         @State private var isHovering = false
 
         var body: some View {
+            let activeHover = isHovering && isEnabled
             configuration.label
                 .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(foreground)
@@ -549,10 +554,11 @@ struct WarmCapsuleButtonStyle: ButtonStyle {
                 .padding(.vertical, verticalPadding)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(isHovering ? hoverFill : fill)
-                        .shadow(color: fill.opacity(0.24), radius: 8, x: 0, y: 4)
+                        .fill(activeHover ? hoverFill : fill)
+                        .shadow(color: fill.opacity(isEnabled ? 0.24 : 0.0), radius: 8, x: 0, y: 4)
                 )
-                .scaleEffect(configuration.isPressed ? 0.965 : 1.0)
+                .opacity(isEnabled ? 1.0 : 0.42)
+                .scaleEffect((configuration.isPressed && isEnabled) ? 0.965 : 1.0)
                 .contentShape(Capsule(style: .continuous))
                 .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.16), value: isHovering)
@@ -587,23 +593,26 @@ struct WarmSecondaryButtonStyle: ButtonStyle {
         let horizontalPadding: CGFloat
         let verticalPadding: CGFloat
 
+        @Environment(\.isEnabled) private var isEnabled
         @State private var isHovering = false
 
         var body: some View {
+            let activeHover = isHovering && isEnabled
             configuration.label
                 .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                .foregroundStyle(isHovering ? RCColor.accent : foreground)
+                .foregroundStyle(activeHover ? RCColor.accent : foreground)
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, verticalPadding)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(isHovering ? RCColor.accentSurface : fill)
+                        .fill(activeHover ? RCColor.accentSurface : fill)
                 )
                 .overlay(
                     Capsule(style: .continuous)
-                        .strokeBorder(isHovering ? RCColor.accent.opacity(0.35) : RCColor.hairline, lineWidth: 0.85)
+                        .strokeBorder(activeHover ? RCColor.accent.opacity(0.35) : RCColor.hairline, lineWidth: 0.85)
                 )
-                .scaleEffect(configuration.isPressed ? 0.965 : 1.0)
+                .opacity(isEnabled ? 1.0 : 0.42)
+                .scaleEffect((configuration.isPressed && isEnabled) ? 0.965 : 1.0)
                 .contentShape(Capsule(style: .continuous))
                 .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
                 .animation(.easeOut(duration: 0.16), value: isHovering)

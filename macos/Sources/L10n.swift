@@ -557,6 +557,7 @@ enum L10nKey: String, CaseIterable {
     case focusGatewaySimulateBtn
     case focusGatewayFooterNote
     case focusGatewayExportLedger
+    case focusGatewayExportEmptyHint
     case focusGatewayRefreshStatus
     case focusGatewayLedgerExportedToast
     case focusGatewayProtectedToolsLabel
@@ -1357,6 +1358,7 @@ enum L10n {
         .focusGatewaySimulateBtn: "测试拦截效果",
         .focusGatewayFooterNote: "所有拦截记录与安装快照均本地留存，支持随时追溯与导出",
         .focusGatewayExportLedger: "导出记录",
+        .focusGatewayExportEmptyHint: "暂无安装拦截记录可导出",
         .focusGatewayRefreshStatus: "刷新状态",
         .focusGatewayLedgerExportedToast: "安装拦截记录已导出",
         .focusGatewayProtectedToolsLabel: "受保护命令",
@@ -1982,6 +1984,7 @@ enum L10n {
         .focusGatewaySimulateBtn: "Test Policy",
         .focusGatewayFooterNote: "All install records and snapshots remain encrypted locally for audit and export",
         .focusGatewayExportLedger: "Export Log",
+        .focusGatewayExportEmptyHint: "No install records to export yet",
         .focusGatewayRefreshStatus: "Refresh Status",
         .focusGatewayLedgerExportedToast: "Install log exported",
         .focusGatewayProtectedToolsLabel: "Protected tools",

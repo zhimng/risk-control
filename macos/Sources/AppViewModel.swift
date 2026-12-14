@@ -987,18 +987,39 @@ final class AppViewModel: ObservableObject {
     }
 
     func exportLedgerJSON() {
+        guard !ledgerEvents.isEmpty else {
+            showToast(t(.focusGatewayExportEmptyHint))
+            return
+        }
+
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
         panel.nameFieldStringValue = "riskcontrol-install-ledger.json"
 
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let data = try JSONEncoder.riskControlEncoder.encode(ledgerEvents)
-            try data.write(to: url, options: .atomic)
-            showToast(t(.focusGatewayLedgerExportedToast))
-        } catch {
-            self.errorMessage = error.localizedDescription
+        let events = ledgerEvents
+        let writeExport: (URL) -> Void = { [weak self] url in
+            guard let self else { return }
+            do {
+                let data = try JSONEncoder.riskControlEncoder.encode(events)
+                try data.write(to: url, options: .atomic)
+                self.showToast(self.t(.focusGatewayLedgerExportedToast))
+            } catch {
+                self.errorMessage = error.localizedDescription
+            }
+        }
+
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let url = panel.url else { return }
+                Task { @MainActor in
+                    writeExport(url)
+                }
+            }
+        } else {
+            NSApp.activate(ignoringOtherApps: true)
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            writeExport(url)
         }
     }
 

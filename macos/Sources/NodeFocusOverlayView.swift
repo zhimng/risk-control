@@ -487,14 +487,18 @@ struct NodeFocusOverlayView: View {
                     Task { await viewModel.scanNow() }
                 } label: {
                     HStack(spacing: 6) {
-                        if viewModel.isScanning {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(.white)
-                        } else {
-                            Image(systemName: "dot.radiowaves.left.and.right")
-                                .font(.system(size: 12, weight: .semibold))
+                        ZStack {
+                            if viewModel.isScanning {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .scaleEffect(0.75)
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: "dot.radiowaves.left.and.right")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
                         }
+                        .frame(width: 14, height: 14)
                         Text(viewModel.isScanning ? viewModel.t(.actionScanning) : viewModel.t(.actionScanNow))
                             .lineLimit(1)
                     }
@@ -503,6 +507,8 @@ struct NodeFocusOverlayView: View {
                 .disabled(viewModel.isScanning)
 
             case .gateway:
+                let isRefreshingGateway = viewModel.isLoadingShim || viewModel.isLoadingLedger
+
                 Text(viewModel.t(.focusGatewayFooterNote))
                     .font(RCTypography.caption)
                     .foregroundStyle(RCColor.textSecondary)
@@ -522,16 +528,25 @@ struct NodeFocusOverlayView: View {
                 }
                 .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 14, verticalPadding: 7))
                 .disabled(viewModel.ledgerEvents.isEmpty)
+                .help(viewModel.ledgerEvents.isEmpty ? viewModel.t(.focusGatewayExportEmptyHint) : viewModel.t(.focusGatewayExportLedger))
 
                 Button {
+                    guard !isRefreshingGateway else { return }
                     Task { await viewModel.refreshGatewayData() }
                 } label: {
                     HStack(spacing: 6) {
-                        if viewModel.isLoadingShim || viewModel.isLoadingLedger {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(.white)
+                        ZStack {
+                            if isRefreshingGateway {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .scaleEffect(0.75)
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: "arrow.clockwise")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
                         }
+                        .frame(width: 14, height: 14)
                         Text(viewModel.t(.focusGatewayRefreshStatus))
                             .lineLimit(1)
                     }
@@ -567,21 +582,24 @@ struct NodeFocusOverlayView: View {
                     Task { await viewModel.wrapAllUnwrappedMCPs() }
                 } label: {
                     HStack(spacing: 6) {
-                        if viewModel.isWrappingAllMCPs {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(.white)
-                        } else {
-                            Image(systemName: "lock.shield")
-                                .font(.system(size: 12, weight: .semibold))
+                        ZStack {
+                            if viewModel.isWrappingAllMCPs {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .scaleEffect(0.75)
+                                    .tint(.white)
+                            } else {
+                                Image(systemName: "lock.shield")
+                                    .font(.system(size: 12, weight: .semibold))
+                            }
                         }
+                        .frame(width: 14, height: 14)
                         Text(viewModel.isWrappingAllMCPs ? viewModel.t(.focusAssetsWrappingAllBtn) : viewModel.t(.focusAssetsWrapAllBtn))
                             .lineLimit(1)
                     }
                 }
                 .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
                 .disabled(viewModel.eligibleUnwrappedMCPCount == 0 || viewModel.isWrappingAllMCPs)
-                .opacity((viewModel.eligibleUnwrappedMCPCount == 0 && !viewModel.isWrappingAllMCPs) ? 0.52 : 1.0)
 
             case .vault:
                 Text(viewModel.t(.focusVaultFooterPrivacyNote))
