@@ -47,7 +47,23 @@ struct MainWindowView: View {
                 .allowsHitTesting(!viewModel.hasActiveOverlay)
                 .animation(.easeOut(duration: 0.22), value: viewModel.hasActiveOverlay)
 
-                // Floating Toast & Error Banner
+                // Centered Dimmed Backdrop + Active Floating Overlay
+                if viewModel.hasActiveOverlay {
+                    RCColor.overlayBackdrop
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .zIndex(10)
+                        .onTapGesture {
+                            viewModel.dismissOverlays()
+                        }
+
+                    activeOverlayContent(windowSize: windowGeo.size)
+                        .padding(isCompact ? 16 : 32)
+                        .transition(.scale(scale: 0.95).combined(with: .opacity))
+                        .zIndex(20)
+                }
+
+                // Floating Toast & Error Banner (always above overlays)
                 VStack(spacing: 8) {
                     if let errorMessage = viewModel.errorMessage {
                         errorBanner(errorMessage)
@@ -64,21 +80,7 @@ struct MainWindowView: View {
                 .allowsHitTesting(viewModel.errorMessage != nil)
                 .animation(.spring(response: 0.3, dampingFraction: 0.85), value: viewModel.toastMessage)
                 .animation(.spring(response: 0.3, dampingFraction: 0.85), value: viewModel.errorMessage)
-
-                // Centered Dimmed Backdrop + Active Floating Overlay
-                if viewModel.hasActiveOverlay {
-                    RCColor.overlayBackdrop
-                        .ignoresSafeArea()
-                        .transition(.opacity)
-                        .onTapGesture {
-                            viewModel.dismissOverlays()
-                        }
-
-                    activeOverlayContent(windowSize: windowGeo.size)
-                        .padding(isCompact ? 16 : 32)
-                        .transition(.scale(scale: 0.95).combined(with: .opacity))
-                        .zIndex(20)
-                }
+                .zIndex(50)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
