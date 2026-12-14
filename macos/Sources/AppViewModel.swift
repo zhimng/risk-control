@@ -18,10 +18,12 @@ enum FlowNodeID: String, CaseIterable, Identifiable, Hashable {
 }
 
 enum FocusedNode: String, Identifiable, Hashable {
-    case gatewayEntry
+    case entry
+    case gateway
     case assetsSandbox
     case vault
-    case baselineSentinel
+    case snapshot
+    case sentinel
 
     var id: String { rawValue }
 }
@@ -29,7 +31,6 @@ enum FocusedNode: String, Identifiable, Hashable {
 enum GatewayFocusTab: String, CaseIterable, Identifiable, Hashable {
     case gateway
     case ledger
-    case network
 
     var id: String { rawValue }
 }
@@ -51,7 +52,6 @@ enum VaultFocusTab: String, CaseIterable, Identifiable, Hashable {
 }
 
 enum BypassFocusTab: String, CaseIterable, Identifiable, Hashable {
-    case baseline
     case sentinel
     case seatbelt
 
@@ -165,7 +165,7 @@ final class AppViewModel: ObservableObject {
     @Published var gatewayTab: GatewayFocusTab = .gateway
     @Published var assetsTab: AssetsFocusTab = .mcp
     @Published var vaultTab: VaultFocusTab = .credentials
-    @Published var bypassTab: BypassFocusTab = .baseline
+    @Published var bypassTab: BypassFocusTab = .sentinel
 
     @Published var isSearchPresented: Bool = false
     @Published var globalSearchText: String = ""
@@ -304,11 +304,10 @@ final class AppViewModel: ObservableObject {
     func openFlowNode(_ flowNode: FlowNodeID) {
         switch flowNode {
         case .entry:
-            gatewayTab = .network
-            openNode(.gatewayEntry)
+            openNode(.entry)
         case .gateway:
             gatewayTab = .gateway
-            openNode(.gatewayEntry)
+            openNode(.gateway)
         case .assets:
             assetsTab = .mcp
             openNode(.assetsSandbox)
@@ -316,11 +315,10 @@ final class AppViewModel: ObservableObject {
             vaultTab = .credentials
             openNode(.vault)
         case .baseline:
-            bypassTab = .baseline
-            openNode(.baselineSentinel)
+            openNode(.snapshot)
         case .sentinel:
             bypassTab = .sentinel
-            openNode(.baselineSentinel)
+            openNode(.sentinel)
         }
     }
 
@@ -641,7 +639,7 @@ final class AppViewModel: ObservableObject {
                 subtitle: ev.processChain ?? ev.tool,
                 badgeText: L10n.ledgerDecision(ev.decision, lang: appLanguage),
                 isWarning: isBlocked || ev.riskLevel <= .high,
-                targetNode: .gatewayEntry,
+                targetNode: .gateway,
                 gatewayTab: .ledger,
                 assetsTab: nil,
                 vaultTab: nil,
@@ -649,7 +647,7 @@ final class AppViewModel: ObservableObject {
             ))
         }
 
-        // 4. Persistence & Baseline Drift (Node 03 / Bypass)
+        // 4. Persistence & Snapshot Diff (Node 03 / Snapshot)
         for diff in (report?.baselineDiff.entries ?? []) where matches(diff.name, diff.path, diff.detail, diff.domain) {
             hits.append(GlobalSearchHit(
                 id: "diff-\(diff.id)-\(diff.changeType)",
@@ -658,11 +656,11 @@ final class AppViewModel: ObservableObject {
                 subtitle: diff.detail ?? diff.domain,
                 badgeText: L10n.diffChangeType(diff.changeType, lang: appLanguage),
                 isWarning: diff.changeType == "added" || diff.changeType == "modified",
-                targetNode: .baselineSentinel,
+                targetNode: .snapshot,
                 gatewayTab: nil,
                 assetsTab: nil,
                 vaultTab: nil,
-                bypassTab: .baseline
+                bypassTab: nil
             ))
         }
         for item in (report?.persistenceItems ?? []) where matches(item.name, item.path, item.command, item.category) {

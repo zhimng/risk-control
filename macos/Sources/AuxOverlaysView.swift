@@ -129,7 +129,7 @@ struct SpotlightSearchOverlayView: View {
 
             quickJumpPill(viewModel.t(.searchJumpNode02)) {
                 viewModel.gatewayTab = .gateway
-                viewModel.openNode(.gatewayEntry)
+                viewModel.openNode(.gateway)
             }
             quickJumpPill(viewModel.t(.searchJumpNode03)) {
                 viewModel.assetsTab = .mcp
@@ -140,8 +140,7 @@ struct SpotlightSearchOverlayView: View {
                 viewModel.openNode(.vault)
             }
             quickJumpPill(viewModel.t(.searchJumpBypass)) {
-                viewModel.bypassTab = .baseline
-                viewModel.openNode(.baselineSentinel)
+                viewModel.openNode(.snapshot)
             }
         }
         .padding(.horizontal, 20)
@@ -228,10 +227,12 @@ struct SpotlightSearchOverlayView: View {
 
     private func jumpLabel(for hit: GlobalSearchHit) -> String {
         switch hit.targetNode {
-        case .gatewayEntry: return viewModel.t(.searchJumpNode02)
+        case .entry: return viewModel.t(.searchJumpNode01)
+        case .gateway: return viewModel.t(.searchJumpNode02)
         case .assetsSandbox: return viewModel.t(.searchJumpNode03)
         case .vault: return viewModel.t(.searchJumpNode04)
-        case .baselineSentinel: return viewModel.t(.searchJumpBypass)
+        case .snapshot: return viewModel.t(.searchJumpBypass)
+        case .sentinel: return viewModel.t(.searchJumpSentinel)
         }
     }
 

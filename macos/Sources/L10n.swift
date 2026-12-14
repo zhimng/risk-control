@@ -530,8 +530,11 @@ enum L10nKey: String, CaseIterable {
     case flowBypassSentinelCanaryTriggered
     case flowBypassSentinelCanaryOff
 
-    // Focused Node Overlays (Node 01/02, 03, 04, Bypass)
+    // Focused Node Overlays (Node 01, 02, 03, 04, Snapshot, Sentinel)
     case overlayEscClose
+    case focusEntryTitle
+    case focusEntrySearchPlaceholder
+    case focusEntryFooterNote
     case focusGatewayTitle
     case focusGatewayTabGateway
     case focusGatewayTabLedger
@@ -567,6 +570,9 @@ enum L10nKey: String, CaseIterable {
     case focusVaultFooterPrivacyNote
 
     case focusBypassTitle
+    case focusSnapshotTitle
+    case focusSnapshotSearchPlaceholder
+    case focusSentinelTitle
     case focusBypassTabBaseline
     case focusBypassTabSentinel
     case focusBypassTabSeatbelt
@@ -574,6 +580,8 @@ enum L10nKey: String, CaseIterable {
     case focusBypassTakeNewBaseline
     case focusBypassQuickRuleTest
     case focusBypassRunRuleTest
+    case searchJumpNode01
+    case searchJumpSentinel
 
     // Auxiliary Modals (Preferences, Search, Cleanup/Vault, Menu Bar)
     case prefsTitle
@@ -1264,7 +1272,10 @@ enum L10n {
         .flowBypassSentinelCanaryOff: "诱饵未部署",
 
         .overlayEscClose: "Esc 关闭",
-        .focusGatewayTitle: "节点 01 & 02 · AI 入口感知与安装拦截闸口",
+        .focusEntryTitle: "节点 01 · AI 与终端入口",
+        .focusEntrySearchPlaceholder: "搜索进程名、端口或路径…",
+        .focusEntryFooterNote: "实时汇总本机已安装的 AI 客户端与活跃网络监听端口",
+        .focusGatewayTitle: "节点 02 · AI 安装拦截闸口",
         .focusGatewayTabGateway: "拦截网关与演练",
         .focusGatewayTabLedger: "AI 安装溯源台账",
         .focusGatewayTabNetwork: "入口与网络监听",
@@ -1299,6 +1310,9 @@ enum L10n {
         .focusVaultFooterPrivacyNote: "RiskControl 仅校验文件权限与配置结构，绝不读取或上传任何真实密码与私钥内容",
 
         .focusBypassTitle: "旁路闭环 · 系统安全快照 & 后台哨兵 · Canary 蜜罐",
+        .focusSnapshotTitle: "系统安全快照",
+        .focusSnapshotSearchPlaceholder: "搜索快照变更项或路径…",
+        .focusSentinelTitle: "后台哨兵 & 蜜罐",
         .focusBypassTabBaseline: "安全快照对比",
         .focusBypassTabSentinel: "哨兵告警 & Canary 蜜罐",
         .focusBypassTabSeatbelt: "Seatbelt 规则测试器",
@@ -1324,10 +1338,12 @@ enum L10n {
         .searchGroupVault: "核心凭据金库体检",
         .searchGroupLedger: "AI 安装溯源台账",
         .searchGroupPersistence: "潜伏启动项与安全快照",
+        .searchJumpNode01: "跳转节点 01",
         .searchJumpNode02: "跳转节点 02",
         .searchJumpNode03: "跳转节点 03",
         .searchJumpNode04: "跳转节点 04",
         .searchJumpBypass: "查看快照对比",
+        .searchJumpSentinel: "查看哨兵告警",
         .searchEmptyPrompt: "键入名称、路径、客户端或端口即可直达对应节点",
         .searchNoResult: "未找到匹配的安全条目",
 
@@ -1823,7 +1839,10 @@ enum L10n {
         .flowBypassSentinelCanaryOff: "Canary Disabled",
 
         .overlayEscClose: "Esc Close",
-        .focusGatewayTitle: "Nodes 01 & 02 · AI Entry & Install Gateway",
+        .focusEntryTitle: "Node 01 · AI & Terminal Entry",
+        .focusEntrySearchPlaceholder: "Search process, port, or path…",
+        .focusEntryFooterNote: "Live view of detected AI clients and active local listening ports",
+        .focusGatewayTitle: "Node 02 · AI Install Gateway",
         .focusGatewayTabGateway: "Gateway & Simulator",
         .focusGatewayTabLedger: "Install Audit Ledger",
         .focusGatewayTabNetwork: "Entry & Listening",
@@ -1858,6 +1877,9 @@ enum L10n {
         .focusVaultFooterPrivacyNote: "RiskControl checks file permissions and structure only — never reads or uploads secret values",
 
         .focusBypassTitle: "Bypass Loop · Security Snapshot & Sentinel · Canary",
+        .focusSnapshotTitle: "Security Snapshot",
+        .focusSnapshotSearchPlaceholder: "Search snapshot changes or paths…",
+        .focusSentinelTitle: "Sentinel & Canary",
         .focusBypassTabBaseline: "Snapshot Diff",
         .focusBypassTabSentinel: "Sentinel & Canary",
         .focusBypassTabSeatbelt: "Seatbelt Verifier",
@@ -1883,10 +1905,12 @@ enum L10n {
         .searchGroupVault: "Core Vault Checks",
         .searchGroupLedger: "AI Install Ledger",
         .searchGroupPersistence: "Persistence & Snapshots",
+        .searchJumpNode01: "Open Node 01",
         .searchJumpNode02: "Open Node 02",
         .searchJumpNode03: "Open Node 03",
         .searchJumpNode04: "Open Node 04",
         .searchJumpBypass: "View Snapshot Diff",
+        .searchJumpSentinel: "Open Sentinel",
         .searchEmptyPrompt: "Type a name, path, client, or port to jump straight to that node",
         .searchNoResult: "No matching assets or logs found",
 

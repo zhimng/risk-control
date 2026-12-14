@@ -23,14 +23,18 @@ struct NodeFocusOverlayView: View {
 
             Group {
                 switch node {
-                case .gatewayEntry:
+                case .entry:
+                    entryContent
+                case .gateway:
                     gatewayContent
                 case .assetsSandbox:
                     assetsContent
                 case .vault:
                     vaultContent
-                case .baselineSentinel:
-                    bypassContent
+                case .snapshot:
+                    baselineComparisonContent
+                case .sentinel:
+                    sentinelContent
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,7 +84,9 @@ struct NodeFocusOverlayView: View {
     @ViewBuilder
     private var headerLeadingBadge: some View {
         switch node {
-        case .gatewayEntry:
+        case .entry:
+            iconBadge("terminal", tint: RCColor.accent, surface: RCColor.accentSurface, circular: false)
+        case .gateway:
             BreathingStatusDot(
                 color: viewModel.shimIsEnabled ? RCColor.accent : RCColor.textTertiary,
                 size: 8.5,
@@ -95,7 +101,9 @@ struct NodeFocusOverlayView: View {
                 surface: viewModel.vaultIsHealthy ? RCColor.accentSurface : RCColor.criticalSurface,
                 circular: true
             )
-        case .baselineSentinel:
+        case .snapshot:
+            iconBadge("camera.viewfinder", tint: RCColor.flowParticle, surface: RCColor.mediumSurface, circular: false)
+        case .sentinel:
             iconBadge(
                 "checkmark.shield",
                 tint: viewModel.canaryState == .triggered ? RCColor.criticalText : RCColor.accent,
@@ -128,17 +136,27 @@ struct NodeFocusOverlayView: View {
 
     private var headerTitle: String {
         switch node {
-        case .gatewayEntry: return viewModel.t(.focusGatewayTitle)
+        case .entry: return viewModel.t(.focusEntryTitle)
+        case .gateway: return viewModel.t(.focusGatewayTitle)
         case .assetsSandbox: return viewModel.t(.focusAssetsTitle)
         case .vault: return viewModel.t(.focusVaultTitle)
-        case .baselineSentinel: return viewModel.t(.focusBypassTitle)
+        case .snapshot: return viewModel.t(.focusSnapshotTitle)
+        case .sentinel: return viewModel.t(.focusSentinelTitle)
         }
     }
 
     @ViewBuilder
     private var headerPosturePills: some View {
         switch node {
-        case .gatewayEntry:
+        case .entry:
+            FlowStatusPill(
+                text: String(format: viewModel.t(.flowNode01PortsFormat), viewModel.listeningPortsCount),
+                icon: "network",
+                tint: RCColor.flowParticle,
+                surface: RCColor.mediumSurface
+            )
+
+        case .gateway:
             let on = viewModel.shimIsEnabled
             let label = on
                 ? (viewModel.shimModeDisplay == "B" ? viewModel.t(.flowNode02OnModeB) : viewModel.t(.flowNode02OnModeA))
@@ -197,7 +215,20 @@ struct NodeFocusOverlayView: View {
                 )
             }
 
-        case .baselineSentinel:
+        case .snapshot:
+            let hasSnap = viewModel.hasBaselineSnapshot
+            let stampText = hasSnap
+                ? String(format: viewModel.t(.flowBypassBaselineStampFormat), viewModel.latestBaselineTimestampText)
+                : viewModel.t(.flowBypassBaselineNoSnapshot)
+            FlowStatusPill(
+                text: stampText,
+                dotColor: hasSnap ? RCColor.healthy : RCColor.textTertiary,
+                breathingDot: false,
+                tint: hasSnap ? RCColor.healthy : RCColor.textSecondary,
+                surface: hasSnap ? RCColor.healthySurface : RCColor.surfaceSecondary
+            )
+
+        case .sentinel:
             let live = viewModel.sentinelIsEnabled
             let triggered = viewModel.canaryState == .triggered
             FlowStatusPill(
@@ -217,12 +248,20 @@ struct NodeFocusOverlayView: View {
     private var overlaySubHeader: some View {
         HStack(spacing: 12) {
             switch node {
-            case .gatewayEntry:
+            case .entry:
+                HStack(spacing: 6) {
+                    ForEach(viewModel.detectedAIClientChips, id: \.self) { chip in
+                        TagPill(text: chip, tint: RCColor.accent, surface: RCColor.accentSurface)
+                    }
+                }
+                Spacer(minLength: 8)
+                searchField(placeholder: viewModel.t(.focusEntrySearchPlaceholder))
+
+            case .gateway:
                 WarmSegmentedControl(
                     options: [
                         WarmSegmentedOption(id: GatewayFocusTab.gateway, label: viewModel.t(.focusGatewayTabGateway)),
-                        WarmSegmentedOption(id: .ledger, label: viewModel.t(.focusGatewayTabLedger), count: viewModel.ledgerEvents.count),
-                        WarmSegmentedOption(id: .network, label: viewModel.t(.focusGatewayTabNetwork), count: networkItems.count)
+                        WarmSegmentedOption(id: .ledger, label: viewModel.t(.focusGatewayTabLedger), count: viewModel.ledgerEvents.count)
                     ],
                     selection: $viewModel.gatewayTab,
                     compact: true
@@ -272,12 +311,23 @@ struct NodeFocusOverlayView: View {
                 .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 13, verticalPadding: 6))
                 .disabled(viewModel.isScanning)
 
-            case .baselineSentinel:
+            case .snapshot:
+                HStack(spacing: 8) {
+                    TagPill(
+                        text: "\(viewModel.t(.baselineHistoryCount)): \(viewModel.baselines.count)",
+                        icon: "camera.viewfinder",
+                        tint: RCColor.textSecondary,
+                        surface: RCColor.surfaceSecondary
+                    )
+                }
+                Spacer(minLength: 8)
+                searchField(placeholder: viewModel.t(.focusSnapshotSearchPlaceholder))
+
+            case .sentinel:
                 WarmSegmentedControl(
                     options: [
-                        WarmSegmentedOption(id: BypassFocusTab.baseline, label: viewModel.t(.focusBypassTabBaseline)),
                         WarmSegmentedOption(
-                            id: .sentinel,
+                            id: BypassFocusTab.sentinel,
                             label: viewModel.t(.focusBypassTabSentinel),
                             count: viewModel.sentinelAlertCount > 0 ? viewModel.sentinelAlertCount : nil
                         ),
@@ -402,7 +452,34 @@ struct NodeFocusOverlayView: View {
     private var overlayFooter: some View {
         HStack(spacing: 12) {
             switch node {
-            case .gatewayEntry:
+            case .entry:
+                Text(viewModel.t(.focusEntryFooterNote))
+                    .font(RCTypography.caption)
+                    .foregroundStyle(RCColor.textSecondary)
+                    .lineLimit(2)
+
+                Spacer(minLength: 8)
+
+                Button {
+                    Task { await viewModel.scanNow() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if viewModel.isScanning {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.white)
+                        } else {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 12, weight: .semibold))
+                        }
+                        Text(viewModel.isScanning ? viewModel.t(.actionScanning) : viewModel.t(.actionScanNow))
+                            .lineLimit(1)
+                    }
+                }
+                .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
+                .disabled(viewModel.isScanning)
+
+            case .gateway:
                 Text(viewModel.t(.focusGatewayFooterNote))
                     .font(RCTypography.caption)
                     .foregroundStyle(RCColor.textSecondary)
@@ -503,7 +580,28 @@ struct NodeFocusOverlayView: View {
                 }
                 .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
 
-            case .baselineSentinel:
+            case .snapshot:
+                Text(viewModel.t(.flowBypassBaselineExplain))
+                    .font(RCTypography.caption)
+                    .foregroundStyle(RCColor.textSecondary)
+                    .lineLimit(2)
+
+                Spacer(minLength: 8)
+
+                Button {
+                    Task { await viewModel.saveBaseline() }
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 12, weight: .semibold))
+                        Text(viewModel.t(.focusBypassTakeNewBaseline))
+                            .lineLimit(1)
+                    }
+                }
+                .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
+                .disabled(viewModel.isScanning || viewModel.report == nil)
+
+            case .sentinel:
                 quickRuleTestStrip
             }
         }
@@ -512,7 +610,31 @@ struct NodeFocusOverlayView: View {
         .background(RCColor.toolbarSurface.opacity(0.65))
     }
 
-    // MARK: - Node 01 & 02: Gateway & Entry
+    // MARK: - Node 01: AI & Terminal Entry
+
+    private var entryContent: some View {
+        VStack(spacing: 0) {
+            if networkItems.isEmpty {
+                EmptyStateView(
+                    icon: "network",
+                    title: viewModel.t(.emptyAllClearTitle),
+                    subtitle: viewModel.t(.emptyAllClearSubtitle)
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(networkItems) { item in
+                            persistenceListRow(item)
+                            hairline
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Node 02: AI Install Gateway
 
     @ViewBuilder
     private var gatewayContent: some View {
@@ -529,8 +651,6 @@ struct NodeFocusOverlayView: View {
                 hairline
                 ledgerPreviewList(events: filteredLedgerEvents, allowExpand: true)
             }
-        case .network:
-            networkListeningContent
         }
     }
 
@@ -1138,7 +1258,7 @@ struct NodeFocusOverlayView: View {
             } else if isWrapped {
                 Button {
                     viewModel.bypassTab = .seatbelt
-                    viewModel.openNode(.baselineSentinel)
+                    viewModel.openNode(.sentinel)
                 } label: {
                     Text(viewModel.t(.focusAssetsCheckPolicy))
                         .font(.system(size: 11.5, weight: .medium, design: .rounded))
@@ -1714,13 +1834,11 @@ struct NodeFocusOverlayView: View {
         }
     }
 
-    // MARK: - Bypass Loop: Baseline, Sentinel & Seatbelt
+    // MARK: - Sentinel & Canary / Seatbelt
 
     @ViewBuilder
-    private var bypassContent: some View {
+    private var sentinelContent: some View {
         switch viewModel.bypassTab {
-        case .baseline:
-            baselineComparisonContent
         case .sentinel:
             sentinelAlertsContent
         case .seatbelt:
