@@ -49,7 +49,7 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key>
-    <string>zh-Hans</string>
+    <string>en</string>
     <key>CFBundleDisplayName</key>
     <string>RiskControl</string>
     <key>CFBundleExecutable</key>
@@ -62,8 +62,8 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <string>6.0</string>
     <key>CFBundleLocalizations</key>
     <array>
-        <string>zh-Hans</string>
         <string>en</string>
+        <string>zh-Hans</string>
     </array>
     <key>CFBundleName</key>
     <string>RiskControl</string>

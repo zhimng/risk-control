@@ -709,11 +709,6 @@ final class AppViewModel: ObservableObject {
         do {
             let loadedPolicy = try await client.fetchPolicy()
             self.policy = loadedPolicy
-            if UserDefaults.standard.string(forKey: Self.languageDefaultsKey) == nil,
-               let policyLang = loadedPolicy.language,
-               let mapped = AppLanguage(rawValue: policyLang) {
-                self.appLanguage = mapped
-            }
         } catch {
             self.errorMessage = error.localizedDescription
         }

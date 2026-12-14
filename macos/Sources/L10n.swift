@@ -23,7 +23,7 @@ enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
                     return "en"
                 }
             }
-            return "zh-Hans"
+            return "en"
         }
     }
 
