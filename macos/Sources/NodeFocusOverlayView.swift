@@ -110,10 +110,11 @@ struct NodeFocusOverlayView: View {
         case .entry:
             iconBadge("terminal", tint: RCColor.accent, surface: RCColor.accentSurface, circular: false)
         case .gateway:
-            BreathingStatusDot(
-                color: viewModel.shimIsEnabled ? RCColor.accent : RCColor.textTertiary,
-                size: 8.5,
-                isBreathing: viewModel.shimIsEnabled
+            iconBadge(
+                "shield",
+                tint: viewModel.shimIsEnabled ? RCColor.accent : RCColor.textTertiary,
+                surface: viewModel.shimIsEnabled ? RCColor.accentSurface : RCColor.surfaceSecondary,
+                circular: false
             )
         case .assetsSandbox:
             iconBadge("shippingbox", tint: RCColor.accent, surface: RCColor.accentSurface, circular: false)

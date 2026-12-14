@@ -1333,7 +1333,7 @@ enum L10n {
         .flowBypassSentinelCanaryOff: "诱饵未部署",
 
         .overlayEscClose: "Esc 关闭",
-        .focusEntryTitle: "节点 01 · AI 与终端入口",
+        .focusEntryTitle: "AI 与终端入口",
         .focusEntrySearchPlaceholder: "搜索进程名、端口或路径…",
         .focusEntryFooterNote: "实时汇总本机已安装的 AI 客户端与活跃网络监听端口",
         .focusEntrySigGuideTitle: "为什么部分程序（如 Homebrew 工具）会显示未签名？",
@@ -1348,7 +1348,7 @@ enum L10n {
         .focusEntrySigWorryBody: "位于 /opt/homebrew 且主动安装的知名工具通常安全；陌生路径或 0.0.0.0 监听需警惕。",
         .focusEntrySigActionTitle: "建议如何处理",
         .focusEntrySigActionBody: "点右侧文件夹图标核对路径；确认无需使用时及时停用卸载，并拍下安全快照。",
-        .focusGatewayTitle: "节点 02 · AI 安装拦截",
+        .focusGatewayTitle: "AI 安装拦截",
         .focusGatewayTabGateway: "拦截防护",
         .focusGatewayTabLedger: "安装拦截记录",
         .focusGatewayTabNetwork: "入口与网络监听",
@@ -1380,7 +1380,7 @@ enum L10n {
         .focusGatewaySimCallerAI: "AI 助手",
         .focusGatewaySimCallerTerminal: "手动终端",
 
-        .focusAssetsTitle: "AI 资产与内核沙箱",
+        .focusAssetsTitle: "系统与 AI 资产 · 沙箱",
         .focusAssetsTabMCP: "MCP 服务",
         .focusAssetsTabSoftware: "影子缓存与软件",
         .focusAssetsTabPersistence: "潜伏启动项",
@@ -1393,7 +1393,7 @@ enum L10n {
         .focusAssetsAllWrappedToast: "已完成全部可用 MCP 服务的沙箱保护",
         .focusAssetsFooterSafeTip: "所有清理操作均自动存入隔离备份箱，支持随时原样还原",
 
-        .focusVaultTitle: "节点 04 · 1Password 与核心凭据金库",
+        .focusVaultTitle: "1Password 与核心金库",
         .focusVaultTabCredentials: "1Password 与密钥体检",
         .focusVaultTabProtectedPaths: "受保护金库禁区",
         .focusVaultTabSSH: "SSH 私钥卫生",
@@ -1959,7 +1959,7 @@ enum L10n {
         .flowBypassSentinelCanaryOff: "Canary Disabled",
 
         .overlayEscClose: "Esc Close",
-        .focusEntryTitle: "Node 01 · AI & Terminal Entry",
+        .focusEntryTitle: "AI & Terminal Entry",
         .focusEntrySearchPlaceholder: "Search process, port, or path…",
         .focusEntryFooterNote: "Live view of detected AI clients and active local listening ports",
         .focusEntrySigGuideTitle: "Why do some tools like Homebrew binaries show as unsigned?",
@@ -1974,7 +1974,7 @@ enum L10n {
         .focusEntrySigWorryBody: "Known tools in /opt/homebrew that you installed yourself are typically safe; investigate unknown paths or 0.0.0.0 listeners.",
         .focusEntrySigActionTitle: "Recommended Action",
         .focusEntrySigActionBody: "Click the folder icon to verify the binary path; stop or uninstall anything unrecognized, then take a security snapshot.",
-        .focusGatewayTitle: "Node 02 · AI Install Guard",
+        .focusGatewayTitle: "AI Install Guard",
         .focusGatewayTabGateway: "Guard",
         .focusGatewayTabLedger: "Install Log",
         .focusGatewayTabNetwork: "Entry & Listening",
@@ -2006,7 +2006,7 @@ enum L10n {
         .focusGatewaySimCallerAI: "AI Agent",
         .focusGatewaySimCallerTerminal: "Manual Terminal",
 
-        .focusAssetsTitle: "AI Assets & Kernel Sandbox",
+        .focusAssetsTitle: "System & AI Assets · Sandbox",
         .focusAssetsTabMCP: "MCP Services",
         .focusAssetsTabSoftware: "Software & Caches",
         .focusAssetsTabPersistence: "Persistence",
@@ -2019,7 +2019,7 @@ enum L10n {
         .focusAssetsAllWrappedToast: "Wrapped all eligible MCP services in sandbox",
         .focusAssetsFooterSafeTip: "All cleanup actions are stored in the Quarantine Vault for one-click restore",
 
-        .focusVaultTitle: "Node 04 · 1Password & Core Vault",
+        .focusVaultTitle: "1Password & Core Vault",
         .focusVaultTabCredentials: "1Password & Secrets",
         .focusVaultTabProtectedPaths: "Protected Vault Paths",
         .focusVaultTabSSH: "SSH Key Hygiene",
