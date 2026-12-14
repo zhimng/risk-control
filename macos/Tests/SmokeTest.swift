@@ -52,6 +52,9 @@ struct SmokeTest {
             if zh.contains("垫片") || zh.contains("闸口") || zh.contains("台账") {
                 fail("zh-Hans string still contains awkward jargon ('垫片'/'闸口'/'台账') for \(key.rawValue): \(zh)")
             }
+            if zh.contains("套箱") || zh.contains("套上沙箱") || zh.contains("影子缓存") || zh.contains("潜伏启动项") || zh.contains("Skill 技能") || zh.contains("Plugin 插件") {
+                fail("zh-Hans string still contains deprecated Node 03 jargon/tautology for \(key.rawValue): \(zh)")
+            }
             if containsCJK(en) {
                 fail("en string contains CJK characters for \(key.rawValue): \(en)")
             }
@@ -113,8 +116,22 @@ struct SmokeTest {
                 fail("Expected non-empty Node 02 guide/control L10n string for \(key.rawValue)")
             }
         }
+        let assetsGuideAndFilterKeys: [L10nKey] = [
+            .focusAssetsGuideTitle, .focusAssetsGuideSummary,
+            .focusAssetsGuideHowTitle, .focusAssetsGuideHowBody,
+            .focusAssetsGuideImpactTitle, .focusAssetsGuideImpactBody,
+            .focusAssetsGuideScopeTitle, .focusAssetsGuideScopeBody,
+            .focusAssetsGuideRestoreTitle, .focusAssetsGuideRestoreBody,
+            .focusAssetsFilterAll, .focusAssetsFilterUnisolated,
+            .focusAssetsFilterIsolated, .focusAssetsFilterOther
+        ]
+        for key in assetsGuideAndFilterKeys {
+            if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {
+                fail("Expected non-empty Node 03 guide/filter L10n string for \(key.rawValue)")
+            }
+        }
 
-        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, Node 01 filter/detail, Node 02 de-jargon/guide, and Dock/MenuBar assertions).")
+        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, Node 01 filter/detail, Node 02 de-jargon/guide, Node 03 isolation/guide/filter, and Dock/MenuBar assertions).")
     }
 
     private static func resolveSourcesDir() -> URL {

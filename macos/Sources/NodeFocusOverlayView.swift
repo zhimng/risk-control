@@ -20,6 +20,13 @@ struct NodeFocusOverlayView: View {
         var id: String { rawValue }
     }
 
+    private enum MCPFilterMode: String, CaseIterable {
+        case all
+        case unisolated
+        case isolated
+        case other
+    }
+
     @ObservedObject var viewModel: AppViewModel
     let node: FocusedNode
 
@@ -29,11 +36,13 @@ struct NodeFocusOverlayView: View {
     @State private var expandedPersistenceId: String? = nil
     @State private var isSignatureGuideExpanded: Bool = false
     @State private var isGatewayGuideExpanded: Bool = false
+    @State private var showAssetsGuide: Bool = false
     @State private var isGatewaySimulatorExpanded: Bool = false
     @State private var isSBPLViewerExpanded: Bool = true
     @State private var copiedSBPL: Bool = false
     @State private var entryFilter: EntryTrustFilter = .all
     @State private var entrySort: EntrySortOption = .risk
+    @State private var mcpFilter: MCPFilterMode = .all
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
@@ -1535,6 +1544,11 @@ struct NodeFocusOverlayView: View {
         switch viewModel.assetsTab {
         case .mcp:
             VStack(spacing: 0) {
+                assetsGuideBanner
+                    .padding(.horizontal, 24)
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
+                hairline
                 mcpBatchStrip
                 hairline
                 mcpListContent
@@ -1550,28 +1564,123 @@ struct NodeFocusOverlayView: View {
         }
     }
 
-    private var mcpBatchStrip: some View {
-        HStack(spacing: 10) {
-            FlowStatusPill(
-                text: "\(viewModel.t(.mcpSandboxedBadge)): \(viewModel.sandboxedMCPCount)",
-                dotColor: RCColor.healthy,
-                tint: RCColor.healthy,
-                surface: RCColor.healthySurface
-            )
+    private var assetsGuideBanner: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "lock.shield")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(RCColor.accent)
 
-            FlowStatusPill(
-                text: "\(viewModel.t(.mcpUnwrappedBadge)): \(viewModel.eligibleUnwrappedMCPCount)",
-                dotColor: viewModel.eligibleUnwrappedMCPCount > 0 ? RCColor.highText : RCColor.textTertiary,
-                tint: viewModel.eligibleUnwrappedMCPCount > 0 ? RCColor.highText : RCColor.textSecondary,
-                surface: viewModel.eligibleUnwrappedMCPCount > 0 ? RCColor.highSurface : RCColor.surfaceSecondary
-            )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(viewModel.t(.focusAssetsGuideTitle))
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+
+                    if !showAssetsGuide {
+                        Text(viewModel.t(.focusAssetsGuideSummary))
+                            .font(RCTypography.caption)
+                            .foregroundStyle(RCColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        showAssetsGuide.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(showAssetsGuide ? viewModel.t(.focusEntrySigGuideCollapse) : viewModel.t(.focusEntrySigGuideExpand))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                        Image(systemName: showAssetsGuide ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                }
+                .buttonStyle(.warmPlain)
+            }
+
+            if showAssetsGuide {
+                Rectangle()
+                    .fill(RCColor.accent.opacity(0.14))
+                    .frame(height: 0.75)
+                    .padding(.vertical, 10)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusAssetsGuideHowTitle),
+                            body: viewModel.t(.focusAssetsGuideHowBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusAssetsGuideImpactTitle),
+                            body: viewModel.t(.focusAssetsGuideImpactBody)
+                        )
+                    }
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusAssetsGuideScopeTitle),
+                            body: viewModel.t(.focusAssetsGuideScopeBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusAssetsGuideRestoreTitle),
+                            body: viewModel.t(.focusAssetsGuideRestoreBody)
+                        )
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.accentSurface.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.accent.opacity(0.18), lineWidth: 0.85)
+        )
+    }
+
+    private var mcpBatchStrip: some View {
+        let baseRows = mcpDisplayRows
+        let totalCount = baseRows.count
+        let unisolatedCount = baseRows.filter { matchesMCPFilter($0, filter: .unisolated) }.count
+        let isolatedCount = baseRows.filter { matchesMCPFilter($0, filter: .isolated) }.count
+        let otherCount = baseRows.filter { matchesMCPFilter($0, filter: .other) }.count
+
+        let filterOptions: [(filter: MCPFilterMode, label: String, count: Int)] = [
+            (.all, viewModel.t(.focusAssetsFilterAll), totalCount),
+            (.unisolated, viewModel.t(.focusAssetsFilterUnisolated), unisolatedCount),
+            (.isolated, viewModel.t(.focusAssetsFilterIsolated), isolatedCount),
+            (.other, viewModel.t(.focusAssetsFilterOther), otherCount)
+        ]
+
+        return HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(filterOptions, id: \.filter) { opt in
+                        mcpFilterPill(filter: opt.filter, label: opt.label, count: opt.count)
+                    }
+                }
+            }
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 4) {
+            HStack(spacing: 6) {
                 Text(viewModel.t(.sandboxPresetLabel))
                     .font(RCTypography.caption)
                     .foregroundStyle(RCColor.textSecondary)
+                    .lineLimit(1)
+                    .fixedSize()
 
                 WarmSegmentedControl(
                     options: [
@@ -1584,18 +1693,57 @@ struct NodeFocusOverlayView: View {
             }
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 10)
-        .background(RCColor.canvasBackground.opacity(0.4))
+        .padding(.vertical, 9)
+        .background(RCColor.canvasBackground.opacity(0.35))
+    }
+
+    private func mcpFilterPill(filter: MCPFilterMode, label: String, count: Int) -> some View {
+        let isSelected = mcpFilter == filter
+        let fg: Color = isSelected ? .white : RCColor.textSecondary
+        let bg: Color = isSelected ? RCColor.accent : RCColor.surfaceSecondary
+        let stroke: Color = isSelected ? RCColor.accent : RCColor.hairline
+
+        return Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                mcpFilter = filter
+            }
+        } label: {
+            Text("\(label) (\(count))")
+                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .foregroundStyle(fg)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(bg))
+                .overlay(Capsule(style: .continuous).strokeBorder(stroke, lineWidth: 0.75))
+        }
+        .buttonStyle(.warmPlain)
+        .pointerOnHover()
+    }
+
+    private func matchesMCPFilter(_ row: MCPDisplayRow, filter: MCPFilterMode) -> Bool {
+        switch filter {
+        case .all:
+            return true
+        case .unisolated:
+            return row.wrapStatus?.eligible == true && row.wrapStatus?.isWrapped == false
+        case .isolated:
+            return row.wrapStatus?.isWrapped == true
+        case .other:
+            return row.wrapStatus == nil || row.wrapStatus?.eligible == false
+        }
     }
 
     @ViewBuilder
     private var mcpListContent: some View {
-        let rows = mcpDisplayRows
+        let baseRows = mcpDisplayRows
+        let rows = baseRows.filter { matchesMCPFilter($0, filter: mcpFilter) }
         if rows.isEmpty {
+            let isFilteredEmpty = !baseRows.isEmpty || !searchQuery.isEmpty
             EmptyStateView(
                 icon: "shippingbox",
-                title: viewModel.overlaySearchText.isEmpty ? viewModel.t(.mcpEmptyTitle) : viewModel.t(.emptyNoMatchesTitle),
-                subtitle: viewModel.overlaySearchText.isEmpty ? viewModel.t(.mcpEmptySubtitle) : viewModel.t(.emptyNoMatchesSubtitle)
+                title: isFilteredEmpty ? viewModel.t(.emptyNoMatchesTitle) : viewModel.t(.mcpEmptyTitle),
+                subtitle: isFilteredEmpty ? viewModel.t(.emptyNoMatchesSubtitle) : viewModel.t(.mcpEmptySubtitle)
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -1694,7 +1842,7 @@ struct NodeFocusOverlayView: View {
                         }
                     }
                     .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 11, verticalPadding: 5.5))
-                    .disabled(viewModel.wrappingAssetId != nil)
+                    .disabledWithCursor(viewModel.wrappingAssetId != nil)
                 } else {
                     Button {
                         Task { await viewModel.wrapMCPSandbox(assetId: row.id, name: row.name) }
@@ -1713,7 +1861,7 @@ struct NodeFocusOverlayView: View {
                     .background(Capsule(style: .continuous).fill(RCColor.accentSurface))
                     .overlay(Capsule(style: .continuous).strokeBorder(RCColor.accent.opacity(0.30), lineWidth: 0.8))
                     .buttonStyle(.warmPlain)
-                    .disabled(viewModel.wrappingAssetId != nil)
+                    .disabledWithCursor(viewModel.wrappingAssetId != nil)
                 }
             }
 
