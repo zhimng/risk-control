@@ -504,7 +504,7 @@ struct NodeFocusOverlayView: View {
                     }
                 }
                 .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
-                .disabled(viewModel.isScanning)
+                .disabledWithCursor(viewModel.isScanning)
 
             case .gateway:
                 let isRefreshingGateway = viewModel.isLoadingShim || viewModel.isLoadingLedger
@@ -527,7 +527,7 @@ struct NodeFocusOverlayView: View {
                     viewModel.exportLedgerJSON()
                 }
                 .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 14, verticalPadding: 7))
-                .disabled(viewModel.ledgerEvents.isEmpty)
+                .disabledWithCursor(viewModel.ledgerEvents.isEmpty)
                 .help(viewModel.ledgerEvents.isEmpty ? viewModel.t(.focusGatewayExportEmptyHint) : viewModel.t(.focusGatewayExportLedger))
 
                 Button {
@@ -599,7 +599,7 @@ struct NodeFocusOverlayView: View {
                     }
                 }
                 .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
-                .disabled(viewModel.eligibleUnwrappedMCPCount == 0 || viewModel.isWrappingAllMCPs)
+                .disabledWithCursor(viewModel.eligibleUnwrappedMCPCount == 0 || viewModel.isWrappingAllMCPs)
 
             case .vault:
                 Text(viewModel.t(.focusVaultFooterPrivacyNote))
@@ -640,7 +640,7 @@ struct NodeFocusOverlayView: View {
                     }
                 }
                 .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 16, verticalPadding: 7.5))
-                .disabled(viewModel.isScanning || viewModel.report == nil)
+                .disabledWithCursor(viewModel.isScanning || viewModel.report == nil)
 
             case .sentinel:
                 quickRuleTestStrip
@@ -1182,7 +1182,7 @@ struct NodeFocusOverlayView: View {
                             }
                         }
                         .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 13, verticalPadding: 6.5))
-                        .disabled(viewModel.isSimulating || viewModel.simulatorCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabledWithCursor(viewModel.isSimulating || viewModel.simulatorCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
 
                     if let eval = viewModel.simulatorEval {
@@ -2458,7 +2458,7 @@ struct NodeFocusOverlayView: View {
                         addProtectedPath()
                     }
                     .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 14, verticalPadding: 7))
-                    .disabled(newProtectedPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isSavingPolicy)
+                    .disabledWithCursor(newProtectedPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || viewModel.isSavingPolicy)
                 }
             }
             .padding(.horizontal, 24)
@@ -2762,7 +2762,7 @@ struct NodeFocusOverlayView: View {
                     Task { await viewModel.clearSentinelAlerts() }
                 }
                 .buttonStyle(WarmSecondaryButtonStyle(foreground: RCColor.criticalText, horizontalPadding: 12, verticalPadding: 6))
-                .disabled(viewModel.sentinelAlerts.isEmpty)
+                .disabledWithCursor(viewModel.sentinelAlerts.isEmpty)
             }
             .padding(.horizontal, 24)
             .padding(.top, 14)
@@ -3149,7 +3149,7 @@ struct NodeFocusOverlayView: View {
                 }
             }
             .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 14, verticalPadding: 6.5))
-            .disabled(viewModel.isCheckingSandbox || viewModel.sandboxCheckTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabledWithCursor(viewModel.isCheckingSandbox || viewModel.sandboxCheckTarget.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
             if let verdict = viewModel.sandboxCheckResult {
                 let fg = verdict.allowed ? RCColor.healthy : RCColor.criticalText

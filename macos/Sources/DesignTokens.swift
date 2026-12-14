@@ -297,25 +297,102 @@ extension View {
     func pointerOnHover(enabled: Bool = true) -> some View {
         modifier(PointerOnHoverModifier(enabled: enabled))
     }
+
+    /// Disables the view and presents macOS's native `not-allowed` (`🚫`) cursor on hover.
+    func disabledWithCursor(_ isDisabled: Bool) -> some View {
+        modifier(DisabledNotAllowedModifier(isDisabled: isDisabled))
+    }
 }
 
-// MARK: - Native Pointing-Hand Hover Cursor Coordinator
+// MARK: - Native Hover & Not-Allowed Cursor Coordinator
 
 @MainActor
 private enum PointerCursorCoordinator {
-    private static var activeTokens = Set<UUID>()
+    private static var pointerTokens = Set<UUID>()
+    private static var notAllowedTokens = Set<UUID>()
 
     static func setHovering(_ hovering: Bool, token: UUID) {
         if hovering {
-            let inserted = activeTokens.insert(token).inserted
-            if inserted || NSCursor.current != NSCursor.pointingHand {
+            pointerTokens.insert(token)
+        } else {
+            pointerTokens.remove(token)
+        }
+        syncCursor()
+    }
+
+    static func setNotAllowed(_ active: Bool, token: UUID) {
+        if active {
+            notAllowedTokens.insert(token)
+        } else {
+            notAllowedTokens.remove(token)
+        }
+        syncCursor()
+    }
+
+    private static func syncCursor() {
+        if !notAllowedTokens.isEmpty {
+            if NSCursor.current != NSCursor.operationNotAllowed {
+                NSCursor.operationNotAllowed.set()
+            }
+        } else if !pointerTokens.isEmpty {
+            if NSCursor.current != NSCursor.pointingHand {
                 NSCursor.pointingHand.set()
             }
         } else {
-            let removed = activeTokens.remove(token) != nil
-            if removed && activeTokens.isEmpty {
+            if NSCursor.current != NSCursor.arrow {
                 NSCursor.arrow.set()
             }
+        }
+    }
+}
+
+private struct DisabledNotAllowedModifier: ViewModifier {
+    let isDisabled: Bool
+    @State private var token = UUID()
+
+    @available(macOS 15.0, *)
+    @MainActor
+    private static let notAllowedPointerStyle: PointerStyle = {
+        let cursor = NSCursor.operationNotAllowed
+        let image = cursor.image
+        let size = image.size
+        let hotSpot = UnitPoint(
+            x: size.width > 0 ? cursor.hotSpot.x / size.width : 0.5,
+            y: size.height > 0 ? cursor.hotSpot.y / size.height : 0.5
+        )
+        return .image(Image(nsImage: image), hotSpot: hotSpot)
+    }()
+
+    func body(content: Content) -> some View {
+        content
+            .disabled(isDisabled)
+            .overlay {
+                if isDisabled {
+                    notAllowedSensor
+                }
+            }
+            .onChange(of: isDisabled) { _, disabled in
+                if !disabled {
+                    PointerCursorCoordinator.setNotAllowed(false, token: token)
+                }
+            }
+            .onDisappear {
+                PointerCursorCoordinator.setNotAllowed(false, token: token)
+            }
+    }
+
+    @ViewBuilder
+    private var notAllowedSensor: some View {
+        let sensor = Color.clear
+            .contentShape(Rectangle())
+            .onHover { hovering in
+                PointerCursorCoordinator.setNotAllowed(hovering && isDisabled, token: token)
+            }
+
+        if #available(macOS 15.0, *) {
+            sensor.pointerStyle(Self.notAllowedPointerStyle)
+        } else {
+            sensor
         }
     }
 }
@@ -400,7 +477,7 @@ struct WarmIconButtonStyle: ButtonStyle {
         var body: some View {
             let activeHover = isHovering && isEnabled
             configuration.label
-                .foregroundStyle(activeHover ? hoverForeground : normalForeground)
+                .foregroundStyle(isEnabled ? (activeHover ? hoverForeground : normalForeground) : RCColor.textTertiary)
                 .frame(width: size, height: size)
                 .background(
                     Circle()
@@ -410,7 +487,7 @@ struct WarmIconButtonStyle: ButtonStyle {
                     Circle()
                         .strokeBorder(activeHover ? hoverForeground.opacity(0.28) : Color.clear, lineWidth: 0.75)
                 )
-                .opacity(isEnabled ? 1.0 : 0.42)
+                .opacity(isEnabled ? 1.0 : 0.45)
                 .scaleEffect((configuration.isPressed && isEnabled) ? 0.92 : 1.0)
                 .contentShape(Circle())
                 .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
@@ -557,7 +634,8 @@ struct WarmCapsuleButtonStyle: ButtonStyle {
                         .fill(activeHover ? hoverFill : fill)
                         .shadow(color: fill.opacity(isEnabled ? 0.24 : 0.0), radius: 8, x: 0, y: 4)
                 )
-                .opacity(isEnabled ? 1.0 : 0.42)
+                .saturation(isEnabled ? 1.0 : 0.25)
+                .opacity(isEnabled ? 1.0 : 0.45)
                 .scaleEffect((configuration.isPressed && isEnabled) ? 0.965 : 1.0)
                 .contentShape(Capsule(style: .continuous))
                 .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
@@ -600,18 +678,21 @@ struct WarmSecondaryButtonStyle: ButtonStyle {
             let activeHover = isHovering && isEnabled
             configuration.label
                 .font(.system(size: 12.5, weight: .medium, design: .rounded))
-                .foregroundStyle(activeHover ? RCColor.accent : foreground)
+                .foregroundStyle(isEnabled ? (activeHover ? RCColor.accent : foreground) : RCColor.textTertiary)
                 .padding(.horizontal, horizontalPadding)
                 .padding(.vertical, verticalPadding)
                 .background(
                     Capsule(style: .continuous)
-                        .fill(activeHover ? RCColor.accentSurface : fill)
+                        .fill(isEnabled ? (activeHover ? RCColor.accentSurface : fill) : fill.opacity(0.35))
                 )
                 .overlay(
                     Capsule(style: .continuous)
-                        .strokeBorder(activeHover ? RCColor.accent.opacity(0.35) : RCColor.hairline, lineWidth: 0.85)
+                        .strokeBorder(
+                            isEnabled ? (activeHover ? RCColor.accent.opacity(0.35) : RCColor.hairline) : RCColor.hairline.opacity(0.55),
+                            lineWidth: 0.85
+                        )
                 )
-                .opacity(isEnabled ? 1.0 : 0.42)
+                .opacity(isEnabled ? 1.0 : 0.58)
                 .scaleEffect((configuration.isPressed && isEnabled) ? 0.965 : 1.0)
                 .contentShape(Capsule(style: .continuous))
                 .animation(.easeOut(duration: 0.16), value: configuration.isPressed)
@@ -983,7 +1064,7 @@ struct PathActionRow: View {
                         .font(RCTypography.caption)
                 }
                 .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 12, verticalPadding: 5))
-                .disabled(!fileExists)
+                .disabledWithCursor(!fileExists)
             }
         }
     }
