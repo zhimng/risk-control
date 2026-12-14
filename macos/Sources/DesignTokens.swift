@@ -371,6 +371,55 @@ extension ButtonStyle where Self == WarmPlainButtonStyle {
     static var warmPlain: WarmPlainButtonStyle { WarmPlainButtonStyle() }
 }
 
+struct WarmIconButtonStyle: ButtonStyle {
+    var normalForeground: Color = RCColor.textSecondary
+    var hoverForeground: Color = RCColor.accent
+    var hoverFill: Color = RCColor.accentSurface
+    var size: CGFloat = 28
+
+    func makeBody(configuration: Configuration) -> some View {
+        WarmIconButtonBody(
+            configuration: configuration,
+            normalForeground: normalForeground,
+            hoverForeground: hoverForeground,
+            hoverFill: hoverFill,
+            size: size
+        )
+    }
+
+    private struct WarmIconButtonBody: View {
+        let configuration: Configuration
+        let normalForeground: Color
+        let hoverForeground: Color
+        let hoverFill: Color
+        let size: CGFloat
+
+        @State private var isHovering = false
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(isHovering ? hoverForeground : normalForeground)
+                .frame(width: size, height: size)
+                .background(
+                    Circle()
+                        .fill(isHovering ? hoverFill : Color.clear)
+                )
+                .overlay(
+                    Circle()
+                        .strokeBorder(isHovering ? hoverForeground.opacity(0.28) : Color.clear, lineWidth: 0.75)
+                )
+                .scaleEffect(configuration.isPressed ? 0.92 : 1.0)
+                .contentShape(Circle())
+                .animation(.easeOut(duration: 0.15), value: configuration.isPressed)
+                .animation(.easeOut(duration: 0.15), value: isHovering)
+                .onHover { hovering in
+                    isHovering = hovering
+                }
+                .pointerOnHover()
+        }
+    }
+}
+
 // MARK: - Spatial Tactile Reusable Components
 
 struct BreathingStatusDot: View {

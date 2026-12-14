@@ -1542,10 +1542,8 @@ struct NodeFocusOverlayView: View {
                 } label: {
                     Image(systemName: "folder")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(RCColor.textSecondary)
-                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.warmPlain)
+                .buttonStyle(WarmIconButtonStyle())
                 .help(viewModel.t(.actionRevealInFinder))
             }
         }
@@ -1730,10 +1728,8 @@ struct NodeFocusOverlayView: View {
                 } label: {
                     Image(systemName: "folder")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(RCColor.textSecondary)
-                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.warmPlain)
+                .buttonStyle(WarmIconButtonStyle())
                 .help(viewModel.t(.actionRevealInFinder))
             }
         }
@@ -1906,10 +1902,8 @@ struct NodeFocusOverlayView: View {
                     } label: {
                         Image(systemName: "folder")
                             .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(RCColor.textSecondary)
-                            .frame(width: 28, height: 28)
                     }
-                    .buttonStyle(.warmPlain)
+                    .buttonStyle(WarmIconButtonStyle())
                     .help(viewModel.t(.actionRevealInFinder))
                 }
             }
@@ -2203,10 +2197,8 @@ struct NodeFocusOverlayView: View {
                 } label: {
                     Image(systemName: "folder")
                         .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(RCColor.textSecondary)
-                        .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.warmPlain)
+                .buttonStyle(WarmIconButtonStyle())
                 .help(viewModel.t(.actionRevealInFinder))
             } else {
                 Button {
@@ -2290,10 +2282,8 @@ struct NodeFocusOverlayView: View {
                             } label: {
                                 Image(systemName: "folder")
                                     .font(.system(size: 12, weight: .medium))
-                                    .foregroundStyle(RCColor.textSecondary)
-                                    .frame(width: 28, height: 28)
                             }
-                            .buttonStyle(.warmPlain)
+                            .buttonStyle(WarmIconButtonStyle())
                             .help(viewModel.t(.actionRevealInFinder))
 
                             Button {
