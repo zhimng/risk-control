@@ -8,8 +8,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let viewModel = AppViewModel()
 
     private var statusItem: NSStatusItem?
-    private let statusPopover = NSPopover()
+    private var statusPanel: StatusMenuPanel?
     private var statusHostingController: NSHostingController<MenuBarView>?
+    private var globalDismissMonitor: Any?
+    private var localDismissMonitor: Any?
     private var hasSyncedStatus = false
     private var lastStatusVisible = true
     private var lastStatusScore: Int? = nil
@@ -48,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        removePopoverDismissMonitors()
         if let monitor = keyMonitor {
             NSEvent.removeMonitor(monitor)
             keyMonitor = nil
@@ -210,7 +213,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    // MARK: - Native NSStatusItem + NSPopover (Zero SwiftUI MenuBarExtra Scene Loop)
+    // MARK: - Native NSStatusItem + Left-Aligned Floating Panel
 
     private func setupStatusBarItem() {
         guard statusItem == nil else { return }
@@ -224,8 +227,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             button.target = self
             button.action = #selector(toggleStatusPopover(_:))
         }
-        statusPopover.behavior = .transient
-        statusPopover.animates = true
         statusItem = item
     }
 
@@ -243,11 +244,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func toggleStatusPopover(_ sender: Any?) {
-        if statusPopover.isShown {
+        if statusPanel?.isVisible == true {
             closePopover()
             return
         }
-        guard let button = statusItem?.button else { return }
+        guard let button = statusItem?.button,
+              let buttonWindow = button.window else { return }
+
         if statusHostingController == nil {
             let root = MenuBarView(
                 viewModel: viewModel,
@@ -257,14 +260,84 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
             statusHostingController = NSHostingController(rootView: root)
         }
-        statusPopover.contentViewController = statusHostingController
-        statusPopover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        statusPopover.contentViewController?.view.window?.makeKey()
+        guard let hosting = statusHostingController else { return }
+
+        let panel: StatusMenuPanel
+        if let existing = statusPanel {
+            panel = existing
+        } else {
+            let created = StatusMenuPanel(
+                contentRect: NSRect(x: 0, y: 0, width: 300, height: 320),
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            created.isOpaque = false
+            created.backgroundColor = .clear
+            created.hasShadow = true
+            created.level = .statusBar
+            created.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+            created.isMovable = false
+            created.hidesOnDeactivate = false
+            created.isReleasedWhenClosed = false
+            created.contentViewController = hosting
+            statusPanel = created
+            panel = created
+        }
+
+        hosting.view.layoutSubtreeIfNeeded()
+        let fitted = hosting.view.fittingSize
+        let panelWidth: CGFloat = max(300, fitted.width)
+        let panelHeight: CGFloat = max(220, fitted.height)
+
+        let buttonRectInWindow = button.convert(button.bounds, to: nil)
+        let buttonScreenRect = buttonWindow.convertToScreen(buttonRectInWindow)
+
+        var originX = buttonScreenRect.minX
+        if let screen = buttonWindow.screen ?? NSScreen.main {
+            let visible = screen.visibleFrame
+            originX = min(originX, visible.maxX - panelWidth - 8)
+            originX = max(originX, visible.minX + 8)
+        }
+        let originY = buttonScreenRect.minY - panelHeight - 6
+
+        panel.setFrame(NSRect(x: originX, y: originY, width: panelWidth, height: panelHeight), display: true)
+        panel.makeKeyAndOrderFront(nil)
+        button.highlight(true)
+        installPopoverDismissMonitors()
     }
 
     func closePopover() {
-        if statusPopover.isShown {
-            statusPopover.performClose(nil)
+        removePopoverDismissMonitors()
+        statusPanel?.orderOut(nil)
+        statusItem?.button?.highlight(false)
+    }
+
+    private func installPopoverDismissMonitors() {
+        removePopoverDismissMonitors()
+        globalDismissMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in
+                self?.closePopover()
+            }
+        }
+        localDismissMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            guard let self, let panel = self.statusPanel, panel.isVisible else { return event }
+            if event.window === panel || event.window === self.statusItem?.button?.window {
+                return event
+            }
+            self.closePopover()
+            return event
+        }
+    }
+
+    private func removePopoverDismissMonitors() {
+        if let monitor = globalDismissMonitor {
+            NSEvent.removeMonitor(monitor)
+            globalDismissMonitor = nil
+        }
+        if let monitor = localDismissMonitor {
+            NSEvent.removeMonitor(monitor)
+            localDismissMonitor = nil
         }
     }
 
@@ -274,13 +347,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard keyMonitor == nil else { return }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self else { return event }
-            if event.keyCode == 53 && self.viewModel.hasActiveOverlay {
-                self.viewModel.dismissOverlays()
-                return nil
+            if event.keyCode == 53 {
+                if self.statusPanel?.isVisible == true {
+                    self.closePopover()
+                    return nil
+                }
+                if self.viewModel.hasActiveOverlay {
+                    self.viewModel.dismissOverlays()
+                    return nil
+                }
             }
             return event
         }
     }
+}
+
+private final class StatusMenuPanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
 }
 
 // MARK: - One-Shot AppKit Window Hook (Runs Outside AttributeGraph Updates)

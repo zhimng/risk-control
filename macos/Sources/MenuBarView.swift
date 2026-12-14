@@ -154,7 +154,15 @@ struct MenuBarView: View {
         }
         .padding(16)
         .frame(width: 300)
-        .background(RCColor.surfacePrimary)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(RCColor.surfacePrimary)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(RCColor.borderSubtle, lineWidth: 1)
+        )
     }
 
     private func statusWord(for score: Int) -> String {
