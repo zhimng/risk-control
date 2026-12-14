@@ -28,22 +28,31 @@
       "screenshotPath": ".stitch/designs/day-flow.png"
     },
     {
-      "id": "bce210844b4b47a08d3fc67a22933eb8",
-      "slug": "night-node-focus",
-      "title": "RiskControl 暗夜炭火 — 聚焦节点工作面板 (Night Mode)",
-      "theme": "night",
+      "id": "224a1ab7a2f34b62b54fc167c5aafef2",
+      "slug": "entry-focus",
+      "title": "RiskControl 暖陶晨曦 — 节点 01 · AI 与终端入口 (Day Mode)",
+      "theme": "day",
       "deviceType": "DESKTOP",
-      "htmlPath": ".stitch/designs/night-node-focus.html",
-      "screenshotPath": ".stitch/designs/night-node-focus.png"
+      "htmlPath": ".stitch/designs/entry-focus.html",
+      "screenshotPath": ".stitch/designs/entry-focus.png"
     },
     {
       "id": "98ef528fa72e4c1e8335fcf078f7be56",
       "slug": "gateway-focus",
-      "title": "RiskControl 暖陶晨曦 — 节点 01 & 02 拦截闸口工作面板 (Day Mode)",
+      "title": "RiskControl 暖陶晨曦 — 节点 02 · AI 安装拦截闸口 (Day Mode)",
       "theme": "day",
       "deviceType": "DESKTOP",
       "htmlPath": ".stitch/designs/gateway-focus.html",
       "screenshotPath": ".stitch/designs/gateway-focus.png"
+    },
+    {
+      "id": "bce210844b4b47a08d3fc67a22933eb8",
+      "slug": "night-node-focus",
+      "title": "RiskControl 暗夜炭火 — 节点 03 · AI 资产与内核沙箱 (Night Mode)",
+      "theme": "night",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/night-node-focus.html",
+      "screenshotPath": ".stitch/designs/night-node-focus.png"
     },
     {
       "id": "390087015d604a8d8d27f9787a2592c2",
@@ -55,13 +64,22 @@
       "screenshotPath": ".stitch/designs/vault-focus.png"
     },
     {
-      "id": "e8750b5bae4d4e7ba50879d20825ff48",
-      "slug": "baseline-sentinel-focus",
-      "title": "RiskControl 暗夜炭火 — 旁路闭环 · 安全基线快照 & 后台哨兵 (Night Mode)",
+      "id": "d5b57eebd8544780b451a7dfaabcdd55",
+      "slug": "snapshot-focus",
+      "title": "RiskControl 暗夜炭火 — 系统安全快照 (Night Mode)",
       "theme": "night",
       "deviceType": "DESKTOP",
-      "htmlPath": ".stitch/designs/baseline-sentinel-focus.html",
-      "screenshotPath": ".stitch/designs/baseline-sentinel-focus.png"
+      "htmlPath": ".stitch/designs/snapshot-focus.html",
+      "screenshotPath": ".stitch/designs/snapshot-focus.png"
+    },
+    {
+      "id": "e8750b5bae4d4e7ba50879d20825ff48",
+      "slug": "sentinel-focus",
+      "title": "RiskControl 暗夜炭火 — 后台哨兵 & 蜜罐 (Night Mode)",
+      "theme": "night",
+      "deviceType": "DESKTOP",
+      "htmlPath": ".stitch/designs/sentinel-focus.html",
+      "screenshotPath": ".stitch/designs/sentinel-focus.png"
     },
     {
       "id": "cc0a0d82a68d4221bdbfc24d66f6363b",

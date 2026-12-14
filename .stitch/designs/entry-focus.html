@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — 节点 01 · AI 与终端入口</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#C85A32",
+            "background-light": "#f8f6f6",
+            "background-dark": "#1f1613",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --oat-paper: #FAF7F2;
+      --warm-ivory: #FFFDF9;
+      --deep-espresso: #2B211A;
+      --warm-walnut: #6E5A4B;
+      --cinnamon-linen: #A38E7D;
+      --terracotta: #C85A32;
+      --terracotta-hover: #AD4722;
+      --terracotta-tint: rgba(200, 90, 50, 0.10);
+      --caramel-gold: #D98A2B;
+      --warm-ginger: #B7791F;
+      --warm-cream: #FEF7E4;
+      --sage-green: #2F7D57;
+      --mint-cream: #ECF7F0;
+      --sand-hairline: rgba(120, 90, 60, 0.12);
+      --warm-shadow: 0 24px 64px -12px rgba(95, 65, 35, 0.14), 0 8px 24px -6px rgba(95, 65, 35, 0.06);
+      --frosted-glass: rgba(255, 252, 246, 0.82);
+    }
+
+    body {
+      background-color: var(--oat-paper);
+      color: var(--deep-espresso);
+      font-family: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: 0.015em;
+      overflow: hidden;
+    }
+
+    .dot-matrix-canvas {
+      background-color: var(--oat-paper);
+      background-image: radial-gradient(rgba(130, 100, 70, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .font-mono-soft {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .frosted-bar {
+      background-color: var(--frosted-glass);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 4px 20px rgba(95, 65, 35, 0.06);
+    }
+
+    .modal-surface {
+      background-color: var(--warm-ivory);
+      border: 1px solid var(--sand-hairline);
+      box-shadow: var(--warm-shadow);
+    }
+
+    .hairline-divider {
+      border-color: var(--sand-hairline);
+    }
+
+    .text-espresso {
+      color: var(--deep-espresso);
+    }
+
+    .text-walnut {
+      color: var(--warm-walnut);
+    }
+
+    .text-cinnamon {
+      color: var(--cinnamon-linen);
+    }
+
+    .bg-terracotta-tint {
+      background-color: var(--terracotta-tint);
+    }
+
+    .badge-healthy {
+      background-color: var(--mint-cream);
+      color: var(--sage-green);
+    }
+
+    .badge-medium {
+      background-color: var(--warm-cream);
+      color: var(--warm-ginger);
+    }
+
+    .btn-primary-terracotta {
+      background-color: var(--terracotta);
+      color: #FFFDF9;
+      transition: background-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .btn-primary-terracotta:hover {
+      background-color: var(--terracotta-hover);
+    }
+
+    .btn-primary-terracotta:active {
+      transform: scale(0.97);
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-full relative select-none">
+<!-- Background Spatial Security Flow Canvas (Softly Dimmed & Subtly Blurred) -->
+<div class="fixed inset-0 dot-matrix-canvas pointer-events-none">
+<!-- Subtle Ambient Warm Glow -->
+<div class="absolute top-1/3 left-1/4 w-96 h-96 rounded-full bg-primary/5 blur-3xl"></div>
+<div class="absolute bottom-1/4 right-1/4 w-80 h-80 rounded-full bg-amber-500/5 blur-3xl"></div>
+<!-- Simulated Dimmed Flow Nodes in Background -->
+<div class="w-full h-full flex items-center justify-center opacity-40 blur-[2px] scale-[0.98]">
+<div class="flex items-center gap-12">
+<div class="w-56 h-32 rounded-xl modal-surface p-4"></div>
+<div class="w-16 h-0.5 bg-primary/30"></div>
+<div class="w-56 h-32 rounded-xl modal-surface p-4"></div>
+<div class="w-16 h-0.5 bg-primary/30"></div>
+<div class="w-56 h-32 rounded-xl modal-surface p-4"></div>
+</div>
+</div>
+</div>
+<!-- Top Frosted Capsule Bar (Dimmed behind modal) -->
+<header class="fixed top-4 left-6 right-6 z-20 flex items-center justify-between px-5 py-2.5 rounded-full frosted-bar opacity-75 blur-[0.5px] pointer-events-none">
+<div class="flex items-center gap-4">
+<!-- macOS Traffic Lights -->
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-[#EC6A5E]"></span>
+<span class="w-3 h-3 rounded-full bg-[#F4BF4F]"></span>
+<span class="w-3 h-3 rounded-full bg-[#61C554]"></span>
+</div>
+<!-- Crisp Vertical Hairline Divider -->
+<div class="h-4 w-px bg-[#785A3C]/20"></div>
+<!-- Brand -->
+<span class="text-base font-display font-semibold tracking-tight text-espresso">RiskControl</span>
+<!-- Green Safety Index Pill -->
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full badge-healthy text-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2F7D57]"></span>
+<span>安全指数 88 · 守护中</span>
+</div>
+<!-- Muted Monospace Timestamp -->
+<span class="font-mono-soft text-xs text-cinnamon">更新于 08:20:15</span>
+</div>
+<!-- Right-side Icons -->
+<div class="flex items-center gap-2 text-walnut">
+<button class="p-1.5 rounded-full">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+<button class="p-1.5 rounded-full">
+<span class="material-symbols-outlined text-[20px]">dark_mode</span>
+</button>
+<button class="p-1.5 rounded-full">
+<span class="material-symbols-outlined text-[20px]">settings</span>
+</button>
+</div>
+</header>
+<!-- Bottom Blurred Floating Dock (Dimmed behind modal) -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 p-1.5 rounded-full frosted-bar opacity-75 blur-[0.5px] pointer-events-none">
+<button class="flex items-center gap-2 bg-primary text-[#FFFDF9] rounded-full px-5 py-2 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">radar</span>
+<span>全局扫描</span>
+</button>
+<button class="flex items-center gap-2 text-walnut rounded-full px-5 py-2 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>拍下安全快照</span>
+</button>
+<button class="flex items-center gap-2 text-walnut rounded-full px-5 py-2 text-sm font-medium">
+<span class="material-symbols-outlined text-[18px]">history</span>
+<span>隔离备份箱</span>
+</button>
+</nav>
+<!-- Softly Dimmed Backdrop -->
+<div class="fixed inset-0 z-30 bg-[#2B211A]/15 backdrop-blur-[3px] flex items-center justify-center p-6" id="modal-backdrop">
+<!-- Centered Elevated Floating Modal (24px rounded corners, max-width 960px) -->
+<section aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[960px] rounded-xl modal-surface overflow-hidden transition-all duration-200" id="node-modal" role="dialog">
+<!-- Modal Header -->
+<div class="flex items-center justify-between px-7 pt-6 pb-5 border-b hairline-divider">
+<div class="flex items-center gap-3.5">
+<!-- Terminal Icon Badge in Soft Terracotta Wash -->
+<div class="w-10 h-10 rounded-lg bg-terracotta-tint text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">terminal</span>
+</div>
+<div class="flex items-center gap-3">
+<h1 class="text-lg font-semibold text-espresso tracking-tight" id="modal-title">节点 01 · AI 与终端入口</h1>
+<span class="px-2.5 py-0.5 rounded-full badge-medium text-xs font-medium">4 个监听端口</span>
+</div>
+</div>
+<!-- Esc Close Pill Button -->
+<button class="px-4 py-1.5 rounded-full border hairline-divider text-xs font-medium text-walnut hover:bg-primary/10 hover:text-primary transition-colors duration-200 active:scale-95" id="close-modal-btn" type="button">
+          Esc 关闭
+        </button>
+</div>
+<!-- Sub-header Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-4 px-7 py-4 bg-[#FAF7F2]/60 border-b hairline-divider">
+<!-- Left: Detected AI Client Pills -->
+<div class="flex items-center gap-2">
+<span class="text-xs text-cinnamon mr-1">已识别客户端</span>
+<span class="px-3 py-1 rounded-full bg-terracotta-tint text-primary text-xs font-medium">Antigravity</span>
+<span class="px-3 py-1 rounded-full bg-terracotta-tint text-primary text-xs font-medium">Codex</span>
+<span class="px-3 py-1 rounded-full bg-terracotta-tint text-primary text-xs font-medium">终端</span>
+</div>
+<!-- Right: Rounded Capsule Search Input -->
+<div class="relative w-72">
+<span class="material-symbols-outlined text-[18px] text-cinnamon absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full pl-10 pr-4 py-1.5 rounded-full bg-[#FFFDF9] border hairline-divider text-sm text-espresso placeholder:text-[#A38E7D] focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary/40 transition-all" id="port-search" placeholder="搜索进程名、端口或路径…" type="text"/>
+</div>
+</div>
+<!-- Body: Clean, Airy Single-Row List -->
+<div class="divide-y hairline-divider px-7 py-2" id="port-list">
+<!-- Row 1 -->
+<div class="port-row flex items-center justify-between py-4 gap-4 hover:bg-primary/[0.03] -mx-3 px-3 rounded-lg transition-colors" data-search="Antigravity Language Server 127.0.0.1:49210 本地回环 安全">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57] shrink-0"></span>
+<span class="text-sm font-medium text-espresso truncate">Antigravity Language Server</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-soft text-xs text-walnut bg-[#FAF7F2] px-2.5 py-1 rounded-lg border hairline-divider">127.0.0.1:49210</span>
+<span class="px-3 py-1 rounded-full badge-healthy text-xs font-medium">本地回环 · 安全</span>
+<button class="reveal-btn p-1.5 rounded-full text-walnut hover:bg-primary/10 hover:text-primary transition-colors active:scale-95" data-target="Antigravity Language Server" title="在访达中显示" type="button">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="port-row flex items-center justify-between py-4 gap-4 hover:bg-primary/[0.03] -mx-3 px-3 rounded-lg transition-colors" data-search="Codex CLI RPC 127.0.0.1:51032 本地回环 安全">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57] shrink-0"></span>
+<span class="text-sm font-medium text-espresso truncate">Codex CLI RPC</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-soft text-xs text-walnut bg-[#FAF7F2] px-2.5 py-1 rounded-lg border hairline-divider">127.0.0.1:51032</span>
+<span class="px-3 py-1 rounded-full badge-healthy text-xs font-medium">本地回环 · 安全</span>
+<button class="reveal-btn p-1.5 rounded-full text-walnut hover:bg-primary/10 hover:text-primary transition-colors active:scale-95" data-target="Codex CLI RPC" title="在访达中显示" type="button">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+</button>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="port-row flex items-center justify-between py-4 gap-4 hover:bg-primary/[0.03] -mx-3 px-3 rounded-lg transition-colors" data-search="node dev server 0.0.0.0:3000 全网段监听 中危">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<span class="w-2 h-2 rounded-full bg-[#D98A2B] shrink-0"></span>
+<span class="text-sm font-medium text-espresso truncate">node dev server</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-soft text-xs text-walnut bg-[#FAF7F2] px-2.5 py-1 rounded-lg border hairline-divider">0.0.0.0:3000</span>
+<span class="px-3 py-1 rounded-full badge-medium text-xs font-medium">全网段监听 · 中危</span>
+<button class="reveal-btn p-1.5 rounded-full text-walnut hover:bg-primary/10 hover:text-primary transition-colors active:scale-95" data-target="node dev server" title="在访达中显示" type="button">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+</button>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="port-row flex items-center justify-between py-4 gap-4 hover:bg-primary/[0.03] -mx-3 px-3 rounded-lg transition-colors" data-search="ssh-agent ~/.ssh/agent.sock 本地套接字 安全">
+<div class="flex items-center gap-3.5 min-w-0 flex-1">
+<span class="w-2 h-2 rounded-full bg-[#2F7D57] shrink-0"></span>
+<span class="text-sm font-medium text-espresso truncate">ssh-agent</span>
+</div>
+<div class="flex items-center gap-4 shrink-0">
+<span class="font-mono-soft text-xs text-walnut bg-[#FAF7F2] px-2.5 py-1 rounded-lg border hairline-divider">~/.ssh/agent.sock</span>
+<span class="px-3 py-1 rounded-full badge-healthy text-xs font-medium">本地套接字 · 安全</span>
+<button class="reveal-btn p-1.5 rounded-full text-walnut hover:bg-primary/10 hover:text-primary transition-colors active:scale-95" data-target="ssh-agent" title="在访达中显示" type="button">
+<span class="material-symbols-outlined text-[19px]">folder_open</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Empty Search State -->
+<div class="hidden py-10 text-center text-sm text-cinnamon" id="empty-state">
+        未找到匹配的进程、端口或路径
+      </div>
+<!-- Footer -->
+<div class="flex items-center justify-between px-7 py-4 bg-[#FAF7F2]/60 border-t hairline-divider">
+<p class="text-xs text-cinnamon">实时汇总本机已安装的 AI 客户端与活跃网络监听端口</p>
+<button class="flex items-center gap-2 px-5 py-2 rounded-full btn-primary-terracotta text-sm font-medium shadow-sm" id="global-scan-btn" type="button">
+<span class="material-symbols-outlined text-[18px]">radar</span>
+<span>全局扫描</span>
+</button>
+</div>
+</section>
+</div>
+<!-- Subtle Warm Toast Notification -->
+<div class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full modal-surface text-xs font-medium text-espresso opacity-0 pointer-events-none transition-opacity duration-200" id="toast">
+</div>
+<script>
+    (function () {
+      const searchInput = document.getElementById('port-search');
+      const rows = document.querySelectorAll('.port-row');
+      const emptyState = document.getElementById('empty-state');
+      const toast = document.getElementById('toast');
+      const closeBtn = document.getElementById('close-modal-btn');
+      const backdrop = document.getElementById('modal-backdrop');
+      const scanBtn = document.getElementById('global-scan-btn');
+
+      let toastTimer;
+      function showToast(message) {
+        toast.textContent = message;
+        toast.classList.remove('opacity-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      searchInput.addEventListener('input', (e) => {
+        const query = e.target.value.trim().toLowerCase();
+        let visibleCount = 0;
+        rows.forEach((row) => {
+          const text = row.getAttribute('data-search').toLowerCase();
+          const match = text.includes(query);
+          row.classList.toggle('hidden', !match);
+          if (match) visibleCount++;
+        });
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+      });
+
+      document.querySelectorAll('.reveal-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-target');
+          showToast(`已在访达中定位 ${target} 所在目录`);
+        });
+      });
+
+      scanBtn.addEventListener('click', () => {
+        showToast('正在执行全局安全流扫描…');
+      });
+
+      function handleClose() {
+        showToast('已按下关闭，当前为节点 01 聚焦预览');
+      }
+
+      closeBtn.addEventListener('click', handleClose);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          handleClose();
+        }
+      });
+    })();
+  </script>
+</body></html>

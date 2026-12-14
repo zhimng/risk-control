@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RiskControl — 系统安全快照</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&amp;family=Newsreader:opsz,wght@6..72,500;6..72,600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "primary": "#E87A48",
+            "background-light": "#f8f6f6",
+            "background-dark": "#211611",
+          },
+          fontFamily: {
+            "display": ["Public Sans"]
+          },
+          borderRadius: {"DEFAULT": "0.5rem", "lg": "1rem", "xl": "1.5rem", "full": "9999px"},
+        },
+      },
+    }
+  </script>
+<style>
+    :root {
+      --canvas-charcoal: #171412;
+      --surface-walnut: #211D1A;
+      --surface-walnut-elevated: #27221E;
+      --surface-frosted: rgba(33, 29, 26, 0.82);
+      --hairline-gold: rgba(255, 224, 190, 0.09);
+      --hairline-gold-strong: rgba(255, 224, 190, 0.16);
+      --text-parchment: #F4ECE2;
+      --text-gravel: #B8A595;
+      --text-caramel: #7D6B5D;
+      --ember-hover: #F39265;
+      --ember-tint: rgba(232, 122, 72, 0.16);
+      --amber-shimmer: #E5A952;
+      --amber-tint: rgba(229, 169, 82, 0.16);
+      --coral-critical: #F06A6A;
+      --coral-tint: rgba(240, 106, 106, 0.16);
+      --mint-healthy: #52B788;
+      --mint-tint: rgba(82, 183, 136, 0.16);
+      --shadow-ambient: 0 24px 64px rgba(0, 0, 0, 0.35);
+      --shadow-dock: 0 12px 32px rgba(0, 0, 0, 0.32);
+    }
+
+    body {
+      background-color: var(--canvas-charcoal);
+      color: var(--text-parchment);
+      font-family: "Plus Jakarta Sans", "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-image: radial-gradient(rgba(255, 224, 190, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow: hidden;
+    }
+
+    .font-mono-tabular {
+      font-family: "JetBrains Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-serif-num {
+      font-family: "Newsreader", Georgia, serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-frosted {
+      background-color: var(--surface-frosted);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .surface-walnut {
+      background-color: var(--surface-walnut);
+    }
+
+    .surface-walnut-elevated {
+      background-color: var(--surface-walnut-elevated);
+    }
+
+    .hairline-gold {
+      border: 1px solid var(--hairline-gold);
+    }
+
+    .hairline-gold-b {
+      border-bottom: 1px solid var(--hairline-gold);
+    }
+
+    .hairline-gold-t {
+      border-top: 1px solid var(--hairline-gold);
+    }
+
+    .text-parchment {
+      color: var(--text-parchment);
+    }
+
+    .text-gravel {
+      color: var(--text-gravel);
+    }
+
+    .text-caramel {
+      color: var(--text-caramel);
+    }
+
+    .bg-ember-tint {
+      background-color: var(--ember-tint);
+    }
+
+    .bg-amber-tint {
+      background-color: var(--amber-tint);
+    }
+
+    .text-amber-shimmer {
+      color: var(--amber-shimmer);
+    }
+
+    .bg-coral-tint {
+      background-color: var(--coral-tint);
+    }
+
+    .text-coral {
+      color: var(--coral-critical);
+    }
+
+    .bg-mint-tint {
+      background-color: var(--mint-tint);
+    }
+
+    .text-mint {
+      color: var(--mint-healthy);
+    }
+
+    .shadow-ambient {
+      box-shadow: var(--shadow-ambient);
+    }
+
+    .shadow-dock {
+      box-shadow: var(--shadow-dock);
+    }
+
+    .traffic-red { background-color: #FF5F56; }
+    .traffic-yellow { background-color: #FFBD2E; }
+    .traffic-green { background-color: #27C93F; }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.7; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .pulse-dot {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen w-screen relative select-none flex flex-col justify-between">
+<!-- Background: Softly Dimmed Spatial Security Flow Canvas -->
+<div class="fixed inset-0 pointer-events-none z-0 overflow-hidden opacity-35 blur-[2px]">
+<!-- Subtle glowing Bézier curves -->
+<svg class="w-full h-full" fill="none" viewbox="0 0 1440 900" xmlns="http://www.w3.org/2000/svg">
+<path d="M 180 320 C 380 320, 420 220, 620 220" stroke="#E5A952" stroke-dasharray="6 6" stroke-opacity="0.35" stroke-width="1.5"></path>
+<path d="M 180 320 C 380 320, 420 480, 620 480" stroke="#E87A48" stroke-opacity="0.4" stroke-width="1.5"></path>
+<path d="M 820 220 C 1020 220, 1060 360, 1240 360" stroke="#52B788" stroke-opacity="0.3" stroke-width="1.5"></path>
+<path d="M 820 480 C 1020 480, 1060 360, 1240 360" stroke="#E5A952" stroke-opacity="0.3" stroke-width="1.5"></path>
+<circle cx="400" cy="270" fill="#E5A952" r="3"></circle>
+<circle cx="1040" cy="420" fill="#E87A48" r="3"></circle>
+</svg>
+<!-- Dimmed background flow nodes -->
+<div class="absolute top-36 left-20 w-56 rounded-xl surface-walnut hairline-gold p-4">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs text-gravel">网络入口</span>
+<span class="w-2 h-2 rounded-full bg-mint-tint text-mint"></span>
+</div>
+<div class="text-sm font-medium text-parchment">本地回环与端口</div>
+</div>
+<div class="absolute top-28 right-24 w-60 rounded-xl surface-walnut hairline-gold p-4">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs text-gravel">持久化守护</span>
+<span class="text-xs text-amber-shimmer">2 项待核查</span>
+</div>
+<div class="text-sm font-medium text-parchment">LaunchAgents</div>
+</div>
+<div class="absolute bottom-36 left-28 w-60 rounded-xl surface-walnut hairline-gold p-4">
+<div class="flex items-center justify-between mb-2">
+<span class="text-xs text-gravel">凭证与配置</span>
+</div>
+<div class="text-sm font-medium text-parchment">~/.codex/config.toml</div>
+</div>
+</div>
+<!-- Top Dark Frosted Bar -->
+<header class="fixed top-4 left-6 right-6 z-40 surface-frosted rounded-full px-5 py-2.5 flex items-center justify-between shadow-dock">
+<div class="flex items-center gap-4">
+<!-- macOS Traffic Lights -->
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full traffic-red inline-block"></span>
+<span class="w-3 h-3 rounded-full traffic-yellow inline-block"></span>
+<span class="w-3 h-3 rounded-full traffic-green inline-block"></span>
+</div>
+<!-- Subtle vertical hairline divider -->
+<div class="h-4 w-px" style="background-color: var(--hairline-gold-strong);"></div>
+<!-- Brand -->
+<span class="text-base font-semibold tracking-tight text-parchment">RiskControl</span>
+<!-- Green status pill -->
+<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint-tint text-mint text-xs font-medium">
+<span class="w-1.5 h-1.5 rounded-full pulse-dot" style="background-color: var(--mint-healthy);"></span>
+<span>安全指数 88 · 守护中</span>
+</div>
+</div>
+<!-- Right Icon Buttons -->
+<div class="flex items-center gap-1.5">
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-gravel hover:bg-primary/10 hover:text-primary transition-colors" title="搜索">
+<span class="material-symbols-outlined text-[18px]">search</span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-gravel hover:bg-primary/10 hover:text-primary transition-colors" title="暗夜模式">
+<span class="material-symbols-outlined text-[18px]">dark_mode</span>
+</button>
+<button class="w-8 h-8 rounded-full flex items-center justify-center text-gravel hover:bg-primary/10 hover:text-primary transition-colors" title="设置">
+<span class="material-symbols-outlined text-[18px]">settings</span>
+</button>
+</div>
+</header>
+<!-- Centered Elevated Floating Modal: 系统安全快照 -->
+<main class="relative z-30 flex-1 flex items-center justify-center px-6 py-20">
+<section class="w-full max-w-[960px] surface-walnut rounded-xl hairline-gold shadow-ambient overflow-hidden flex flex-col">
+<!-- Modal Header -->
+<div class="px-7 py-5 hairline-gold-b flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<!-- Camera viewfinder icon badge in soft amber wash -->
+<div class="w-10 h-10 rounded-lg bg-amber-tint flex items-center justify-center text-amber-shimmer">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
+</div>
+<div class="flex items-center gap-3">
+<h1 class="text-lg font-semibold tracking-tight text-parchment">系统安全快照</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mint-tint text-mint text-xs font-medium font-mono-tabular">
+<span class="w-1.5 h-1.5 rounded-full" style="background-color: var(--mint-healthy);"></span>
+              11:38 快照
+            </span>
+</div>
+</div>
+<button class="px-3.5 py-1.5 rounded-full surface-walnut-elevated hairline-gold text-xs font-medium text-gravel hover:text-parchment hover:bg-primary/10 transition-colors active:scale-95" id="escCloseBtn">
+          Esc 关闭
+        </button>
+</div>
+<!-- Sub-header Toolbar -->
+<div class="px-7 py-3.5 hairline-gold-b flex flex-wrap items-center justify-between gap-4" style="background-color: rgba(23, 20, 18, 0.32);">
+<div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full surface-walnut-elevated hairline-gold text-xs font-medium text-parchment">
+<span class="material-symbols-outlined text-[16px] text-amber-shimmer">photo_camera</span>
+<span id="snapshotCountText">已存快照数量: 3</span>
+</div>
+<div class="relative w-full sm:w-72">
+<span class="material-symbols-outlined text-[17px] text-caramel absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full pl-9 pr-4 py-1.5 rounded-full surface-walnut-elevated hairline-gold text-xs text-parchment placeholder-[#7D6B5D] focus:outline-none focus:ring-1 focus:ring-primary/60 transition-all" id="diffSearchInput" placeholder="搜索快照变更项或路径…" type="text"/>
+</div>
+</div>
+<!-- Modal Body -->
+<div class="p-7 flex flex-col gap-5">
+<!-- Top Friendly Info Banner + 3 Tabular-Numeral Diff Counters -->
+<div class="rounded-lg bg-ember-tint hairline-gold px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-2.5 text-xs text-parchment">
+<span class="material-symbols-outlined text-[18px] text-primary">verified_user</span>
+<span>记录确认安全时的系统状态，自动对比后续新增与篡改</span>
+</div>
+<div class="flex items-center gap-2.5 font-mono-tabular text-xs font-medium">
+<span class="px-2.5 py-1 rounded-lg bg-coral-tint text-coral">+1 新增</span>
+<span class="px-2.5 py-1 rounded-lg bg-amber-tint text-amber-shimmer">1 变更</span>
+<span class="px-2.5 py-1 rounded-lg surface-walnut-elevated text-gravel">0 移除</span>
+</div>
+</div>
+<!-- Diff Entry Rows -->
+<div class="flex flex-col gap-2.5" id="diffList">
+<!-- Row 1: + 新增 -->
+<div class="diff-row group rounded-lg surface-walnut-elevated hairline-gold px-4 py-3.5 flex items-center justify-between gap-4 hover:border-primary/30 transition-colors" data-search="~/Library/LaunchAgents/com.unknown.updater.plist 快照后新增 用户级 LaunchAgent">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="shrink-0 px-2.5 py-1 rounded-lg bg-coral-tint text-coral text-xs font-medium font-mono-tabular">+ 新增</span>
+<div class="min-w-0">
+<div class="text-sm font-mono-tabular text-parchment truncate">~/Library/LaunchAgents/com.unknown.updater.plist</div>
+<div class="text-xs text-gravel mt-0.5">快照后新增（用户级 LaunchAgent）</div>
+</div>
+</div>
+<button class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-gravel hover:bg-primary/10 hover:text-primary transition-colors" title="在访达中显示">
+<span class="material-symbols-outlined text-[18px]">folder_open</span>
+</button>
+</div>
+<!-- Row 2: ~ 变更 -->
+<div class="diff-row group rounded-lg surface-walnut-elevated hairline-gold px-4 py-3.5 flex items-center justify-between gap-4 hover:border-primary/30 transition-colors" data-search="~/.codex/config.toml 启动命令已变更">
+<div class="flex items-center gap-3.5 min-w-0">
+<span class="shrink-0 px-2.5 py-1 rounded-lg bg-amber-tint text-amber-shimmer text-xs font-medium font-mono-tabular">~ 变更</span>
+<div class="min-w-0">
+<div class="text-sm font-mono-tabular text-parchment truncate">~/.codex/config.toml</div>
+<div class="text-xs text-gravel mt-0.5">启动命令已变更</div>
+</div>
+</div>
+<button class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-gravel hover:bg-primary/10 hover:text-primary transition-colors" title="在访达中显示">
+<span class="material-symbols-outlined text-[18px]">folder_open</span>
+</button>
+</div>
+<!-- Empty state for search -->
+<div class="hidden py-8 text-center text-xs text-gravel" id="emptySearchState">
+            未找到匹配的快照变更项
+          </div>
+</div>
+</div>
+<!-- Modal Footer -->
+<div class="px-7 py-4 hairline-gold-t flex flex-wrap items-center justify-between gap-4" style="background-color: rgba(23, 20, 18, 0.28);">
+<span class="text-xs text-caramel">记录确认安全时的系统状态，自动对比后续新增与篡改</span>
+<button class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary text-parchment text-xs font-semibold hover:opacity-95 active:scale-95 transition-all shadow-sm" id="takeSnapshotBtn">
+<span class="material-symbols-outlined text-[17px]">photo_camera</span>
+<span>拍下新快照</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Bottom Blurred Dark Floating Dock -->
+<nav class="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 surface-frosted rounded-full p-1.5 flex items-center gap-1.5 shadow-dock hairline-gold">
+<button class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-gravel hover:bg-primary/10 hover:text-primary transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[17px]">radar</span>
+<span>全局扫描</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium bg-primary text-parchment active:scale-95 transition-transform">
+<span class="material-symbols-outlined text-[17px]">photo_camera</span>
+<span>拍下安全快照</span>
+</button>
+<button class="flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-gravel hover:bg-primary/10 hover:text-primary transition-colors active:scale-95">
+<span class="material-symbols-outlined text-[17px]">inventory_2</span>
+<span>隔离备份箱</span>
+</button>
+</nav>
+<script>
+    const searchInput = document.getElementById('diffSearchInput');
+    const diffRows = document.querySelectorAll('.diff-row');
+    const emptyState = document.getElementById('emptySearchState');
+    const takeSnapshotBtn = document.getElementById('takeSnapshotBtn');
+    const snapshotCountText = document.getElementById('snapshotCountText');
+    let snapshotCount = 3;
+
+    searchInput.addEventListener('input', (e) => {
+      const query = e.target.value.trim().toLowerCase();
+      let visibleCount = 0;
+      diffRows.forEach((row) => {
+        const text = row.getAttribute('data-search').toLowerCase();
+        if (text.includes(query)) {
+          row.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+      if (visibleCount === 0) {
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+      }
+    });
+
+    takeSnapshotBtn.addEventListener('click', () => {
+      snapshotCount += 1;
+      snapshotCountText.textContent = `已存快照数量: ${snapshotCount}`;
+    });
+  </script>
+</body></html>
