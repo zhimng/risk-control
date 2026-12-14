@@ -2,6 +2,24 @@ import AppKit
 import SwiftUI
 
 struct NodeFocusOverlayView: View {
+    enum EntryTrustFilter: String, CaseIterable, Identifiable {
+        case all
+        case unsigned
+        case trusted
+        case changed
+        case signed
+
+        var id: String { rawValue }
+    }
+
+    enum EntrySortOption: String, CaseIterable, Identifiable {
+        case risk
+        case name
+        case address
+
+        var id: String { rawValue }
+    }
+
     @ObservedObject var viewModel: AppViewModel
     let node: FocusedNode
 
@@ -12,6 +30,8 @@ struct NodeFocusOverlayView: View {
     @State private var isSignatureGuideExpanded: Bool = false
     @State private var isSBPLViewerExpanded: Bool = true
     @State private var copiedSBPL: Bool = false
+    @State private var entryFilter: EntryTrustFilter = .all
+    @State private var entrySort: EntrySortOption = .risk
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
@@ -614,29 +634,172 @@ struct NodeFocusOverlayView: View {
     // MARK: - Node 01: AI & Terminal Entry
 
     private var entryContent: some View {
-        VStack(spacing: 0) {
+        let baseItems = networkItems
+        let displayedItems = filteredSortedNetworkItems
+
+        return VStack(spacing: 0) {
             signatureGuideBanner
                 .padding(.horizontal, 24)
                 .padding(.top, 14)
                 .padding(.bottom, 10)
 
-            if networkItems.isEmpty {
+            hairline
+
+            entryFilterSortBar(baseItems: baseItems)
+
+            hairline
+
+            if displayedItems.isEmpty {
+                let isFilteredEmpty = !baseItems.isEmpty || !searchQuery.isEmpty
                 EmptyStateView(
                     icon: "network",
-                    title: viewModel.t(.emptyAllClearTitle),
-                    subtitle: viewModel.t(.emptyAllClearSubtitle)
+                    title: isFilteredEmpty ? viewModel.t(.emptyNoMatchesTitle) : viewModel.t(.emptyAllClearTitle),
+                    subtitle: isFilteredEmpty ? viewModel.t(.emptyNoMatchesSubtitle) : viewModel.t(.emptyAllClearSubtitle)
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(networkItems) { item in
+                        ForEach(displayedItems) { item in
                             persistenceListRow(item)
                             hairline
                         }
                     }
                 }
             }
+        }
+    }
+
+    private func entryFilterSortBar(baseItems: [PersistenceItem]) -> some View {
+        let allCount = baseItems.count
+        var unsignedCount = 0
+        var trustedCount = 0
+        var changedCount = 0
+        var signedCount = 0
+
+        for item in baseItems {
+            switch entryTrustBucket(for: item) {
+            case .unsigned: unsignedCount += 1
+            case .trusted: trustedCount += 1
+            case .changed: changedCount += 1
+            case .signed: signedCount += 1
+            case .all: break
+            }
+        }
+
+        let visibleFilters: [(filter: EntryTrustFilter, label: String, count: Int)] = [
+            (.all, viewModel.t(.entryFilterAll), allCount),
+            (.unsigned, viewModel.t(.entryFilterUnsigned), unsignedCount),
+            (.trusted, viewModel.t(.entryFilterTrusted), trustedCount),
+            (.changed, viewModel.t(.entryFilterChanged), changedCount),
+            (.signed, viewModel.t(.entryFilterSigned), signedCount)
+        ].filter { entry in
+            entry.filter != .changed || changedCount > 0 || entryFilter == .changed
+        }
+
+        return HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(visibleFilters, id: \.filter) { opt in
+                        entryFilterPill(filter: opt.filter, label: opt.label, count: opt.count)
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Menu {
+                ForEach(EntrySortOption.allCases) { option in
+                    Button {
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            entrySort = option
+                        }
+                    } label: {
+                        if entrySort == option {
+                            Label(entrySortTitle(option), systemImage: "checkmark")
+                        } else {
+                            Text(entrySortTitle(option))
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(RCColor.textSecondary)
+                    Text(entrySortTitle(entrySort))
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(RCColor.textTertiary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary))
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(RCColor.hairline, lineWidth: 0.8)
+                )
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .pointerOnHover()
+            .help(viewModel.t(.entrySortLabel))
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 9)
+        .background(RCColor.canvasBackground.opacity(0.35))
+    }
+
+    private func entryFilterPill(filter: EntryTrustFilter, label: String, count: Int) -> some View {
+        let isSelected = entryFilter == filter
+        let isChangedPill = filter == .changed
+
+        let fg: Color = {
+            if isSelected { return .white }
+            if isChangedPill { return RCColor.highText }
+            return RCColor.textSecondary
+        }()
+
+        let bg: Color = {
+            if isSelected {
+                return isChangedPill ? RCColor.highText : RCColor.accent
+            }
+            if isChangedPill { return RCColor.highSurface }
+            return RCColor.surfaceSecondary
+        }()
+
+        let stroke: Color = {
+            if isSelected { return Color.clear }
+            if isChangedPill { return RCColor.highText.opacity(0.35) }
+            return RCColor.hairline
+        }()
+
+        return Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                entryFilter = filter
+            }
+        } label: {
+            Text("\(label) (\(count))")
+                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .foregroundStyle(fg)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(bg))
+                .overlay(Capsule(style: .continuous).strokeBorder(stroke, lineWidth: 0.75))
+        }
+        .buttonStyle(.warmPlain)
+    }
+
+    private func entrySortTitle(_ option: EntrySortOption) -> String {
+        switch option {
+        case .risk: return viewModel.t(.entrySortRisk)
+        case .name: return viewModel.t(.entrySortName)
+        case .address: return viewModel.t(.entrySortAddress)
         }
     }
 
@@ -1604,13 +1767,18 @@ struct NodeFocusOverlayView: View {
     private func persistenceListRow(_ item: PersistenceItem) -> some View {
         let isExpanded = expandedPersistenceId == item.id
         let hasPath = !item.path.isEmpty
-        let trustState = hasPath ? (item.trustStatus ?? "") : ""
+        let trustState = item.trustStatus ?? ""
         let isTrusted = trustState == "trusted"
         let isChanged = trustState == "changed"
-        let isTrustBusy = viewModel.trustingBinaryPath == item.path
+        let isTrustBusy = hasPath && viewModel.trustingBinaryPath == item.path
 
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
+                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(RCColor.textTertiary)
+                    .frame(width: 12, alignment: .center)
+
                 SurgeStatusDot(level: item.riskLevel, size: 7.5)
 
                 VStack(alignment: .leading, spacing: 2) {
@@ -1754,38 +1922,201 @@ struct NodeFocusOverlayView: View {
             }
 
             if isExpanded {
-                VStack(alignment: .leading, spacing: 3) {
-                    if let reason = item.reason, !reason.isEmpty {
-                        Text(reason)
-                            .font(RCTypography.caption)
-                            .foregroundStyle(RCColor.textPrimary)
-                    }
-                    if let signer = item.signer, !signer.isEmpty {
-                        Text("\(viewModel.t(.colSignature)): \(signer)")
-                            .font(RCTypography.monoSmall)
-                            .foregroundStyle(RCColor.textSecondary)
-                    }
-                    if isTrusted {
-                        let pinnedHash = (item.hash?.isEmpty == false ? item.hash : nil)
-                            ?? viewModel.trustedBinaries.first(where: { $0.path == item.path })?.hash
-                        if let pinnedHash, !pinnedHash.isEmpty {
-                            Text("sha256: \(String(pinnedHash.prefix(12)))")
-                                .font(RCTypography.monoSmall)
-                                .foregroundStyle(RCColor.healthy)
-                                .textSelection(.enabled)
-                        }
-                    } else if let hash = item.hash, !hash.isEmpty {
-                        Text("SHA-256: \(hash)")
-                            .font(RCTypography.monoSmall)
-                            .foregroundStyle(RCColor.textTertiary)
-                    }
-                }
-                .padding(.leading, 20)
+                persistenceDetailCard(item, isTrusted: isTrusted, isChanged: isChanged)
             }
         }
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .frame(minHeight: 56)
+    }
+
+    private func persistenceDetailCard(_ item: PersistenceItem, isTrusted: Bool, isChanged: Bool) -> some View {
+        let socketSummary: String = {
+            var parts: [String] = []
+            if let addr = item.address, !addr.isEmpty {
+                parts.append(addr)
+            }
+            if let pid = item.pid {
+                parts.append("PID \(pid)")
+            }
+            return parts.joined(separator: " · ")
+        }()
+
+        let pinnedHash: String? = (item.hash?.isEmpty == false ? item.hash : nil)
+            ?? viewModel.trustedBinaries.first(where: { $0.path == item.path })?.hash
+
+        return VStack(alignment: .leading, spacing: 7) {
+            if !item.path.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    detailFieldLabel(viewModel.t(.inspectorPathLabel))
+                    Text(item.path)
+                        .font(RCTypography.monoSmall)
+                        .foregroundStyle(RCColor.textPrimary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+
+                    Button {
+                        viewModel.copyToPasteboard(item.path)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(RCColor.textSecondary)
+                            .frame(width: 22, height: 22)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(RCColor.surfacePrimary.opacity(0.9))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .strokeBorder(RCColor.hairline, lineWidth: 0.7)
+                            )
+                    }
+                    .buttonStyle(.warmPlain)
+                    .help(viewModel.t(.actionCopyPath))
+                }
+            }
+
+            if !socketSummary.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    detailFieldLabel(viewModel.t(.inspectorProcessLabel))
+                    Text(socketSummary)
+                        .font(RCTypography.monoSmall)
+                        .foregroundStyle(RCColor.textPrimary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            if let cmd = item.command, !cmd.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    detailFieldLabel(viewModel.t(.inspectorCommandLabel))
+                    Text(cmd)
+                        .font(RCTypography.monoSmall)
+                        .foregroundStyle(RCColor.textSecondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            // Always render signature / trust status so no expanded row can ever appear empty
+            HStack(alignment: .top, spacing: 8) {
+                detailFieldLabel(viewModel.t(.colSignature))
+
+                if isTrusted {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(RCColor.healthy)
+                        if let pinnedHash, !pinnedHash.isEmpty {
+                            Text("\(viewModel.t(.entryDetailTrustedFingerprintLabel)): sha256:\(String(pinnedHash.prefix(16)))")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.healthy)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            Text(viewModel.t(.trustStatusTrusted))
+                                .font(RCTypography.caption)
+                                .foregroundStyle(RCColor.healthy)
+                        }
+                    }
+                } else if isChanged {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .top, spacing: 5) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(RCColor.highText)
+                                .padding(.top, 1)
+                            Text(viewModel.t(.entryDetailChangedWarning))
+                                .font(RCTypography.caption)
+                                .foregroundStyle(RCColor.highText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let currentHash = item.hash, !currentHash.isEmpty {
+                            Text("\(viewModel.t(.entryDetailCurrentHashLabel)): sha256:\(String(currentHash.prefix(16)))")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.textSecondary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                } else if item.signed {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if let signer = item.signer, !signer.isEmpty {
+                            Text("\(viewModel.t(.entryDetailSignerLabel)): \(signer)")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.textPrimary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else {
+                            HStack(spacing: 5) {
+                                Image(systemName: "checkmark.seal")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(RCColor.healthy)
+                                Text(viewModel.t(.entryDetailSignedVerified))
+                                    .font(RCTypography.caption)
+                                    .foregroundStyle(RCColor.healthy)
+                            }
+                        }
+                        if let hash = item.hash, !hash.isEmpty {
+                            Text("sha256:\(String(hash.prefix(16)))")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.textTertiary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(alignment: .top, spacing: 5) {
+                            Image(systemName: "info.circle")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(RCColor.mediumText)
+                                .padding(.top, 1)
+                            Text(viewModel.t(.entryDetailUnsignedNotice))
+                                .font(RCTypography.caption)
+                                .foregroundStyle(RCColor.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        if let hash = item.hash, !hash.isEmpty {
+                            Text("sha256:\(String(hash.prefix(16)))")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.textTertiary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+
+            if let reason = item.reason, !reason.isEmpty {
+                HStack(alignment: .top, spacing: 8) {
+                    detailFieldLabel(viewModel.t(.inspectorSummaryLabel))
+                    Text(reason)
+                        .font(RCTypography.caption)
+                        .foregroundStyle(RCColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(RCColor.canvasBackground.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(RCColor.hairline, lineWidth: 0.75)
+        )
+        .padding(.leading, 24)
+        .padding(.top, 2)
+    }
+
+    private func detailFieldLabel(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 11, weight: .medium, design: .rounded))
+            .foregroundStyle(RCColor.textTertiary)
+            .frame(width: 104, alignment: .leading)
+            .lineLimit(1)
     }
 
     // MARK: - Node 04: 1Password & Core Credential Vault
@@ -2673,6 +3004,87 @@ struct NodeFocusOverlayView: View {
         return prioritized.filter { item in
             [item.name, item.path, item.command ?? "", item.address ?? "", item.category]
                 .contains { $0.lowercased().contains(searchQuery) }
+        }
+    }
+
+    private func entryTrustBucket(for item: PersistenceItem) -> EntryTrustFilter {
+        let trustStatus = item.trustStatus ?? ""
+        if trustStatus == "trusted" { return .trusted }
+        if trustStatus == "changed" { return .changed }
+        return item.signed ? .signed : .unsigned
+    }
+
+    private func entryRiskSortRank(for item: PersistenceItem) -> Int {
+        switch entryTrustBucket(for: item) {
+        case .changed: return 0
+        case .unsigned: return 1
+        case .signed: return 2
+        case .trusted: return 3
+        case .all: return 4
+        }
+    }
+
+    private static func extractedPort(from address: String) -> Int? {
+        let trimmed = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+
+        let localEndpoint = trimmed.components(separatedBy: "->").first ?? trimmed
+        let cleanToken = localEndpoint.components(separatedBy: " ").first(where: { $0.contains(":") }) ?? localEndpoint
+
+        guard let colonIdx = cleanToken.lastIndex(of: ":") else { return nil }
+        let portSubstring = cleanToken[cleanToken.index(after: colonIdx)...]
+        guard !portSubstring.isEmpty, portSubstring.allSatisfy({ $0.isASCII && $0.isNumber }) else {
+            return nil
+        }
+        return Int(portSubstring)
+    }
+
+    private var filteredSortedNetworkItems: [PersistenceItem] {
+        let filtered: [PersistenceItem]
+        if entryFilter == .all {
+            filtered = networkItems
+        } else {
+            filtered = networkItems.filter { entryTrustBucket(for: $0) == entryFilter }
+        }
+
+        return filtered.sorted { lhs, rhs in
+            switch entrySort {
+            case .risk:
+                let lRank = entryRiskSortRank(for: lhs)
+                let rRank = entryRiskSortRank(for: rhs)
+                if lRank != rRank { return lRank < rRank }
+                if lhs.riskLevel != rhs.riskLevel { return lhs.riskLevel < rhs.riskLevel }
+                let nameCmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                if nameCmp != .orderedSame { return nameCmp == .orderedAscending }
+                return lhs.id < rhs.id
+
+            case .name:
+                let nameCmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                if nameCmp != .orderedSame { return nameCmp == .orderedAscending }
+                return lhs.id < rhs.id
+
+            case .address:
+                let lAddr = (lhs.address ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                let rAddr = (rhs.address ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                if lAddr.isEmpty != rAddr.isEmpty {
+                    return !lAddr.isEmpty
+                }
+                if !lAddr.isEmpty {
+                    let lPort = Self.extractedPort(from: lAddr)
+                    let rPort = Self.extractedPort(from: rAddr)
+                    if let lp = lPort, let rp = rPort, lp != rp {
+                        return lp < rp
+                    }
+                    if (lPort != nil) != (rPort != nil) {
+                        return lPort != nil
+                    }
+                    let addrCmp = lAddr.localizedCaseInsensitiveCompare(rAddr)
+                    if addrCmp != .orderedSame { return addrCmp == .orderedAscending }
+                }
+                let nameCmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+                if nameCmp != .orderedSame { return nameCmp == .orderedAscending }
+                return lhs.id < rhs.id
+            }
         }
     }
 

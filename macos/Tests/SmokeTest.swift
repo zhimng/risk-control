@@ -87,8 +87,18 @@ struct SmokeTest {
         if hideDockEn.isEmpty || showDockEn.isEmpty || hideDockEn == showDockEn {
             fail("Expected distinct non-empty Dock icon toggle strings in en")
         }
+        let entryFilterKeys: [L10nKey] = [
+            .entryFilterAll, .entryFilterUnsigned, .entryFilterTrusted, .entryFilterChanged, .entryFilterSigned,
+            .entrySortRisk, .entrySortName, .entrySortAddress,
+            .entryDetailTrustedFingerprintLabel, .entryDetailChangedWarning, .entryDetailUnsignedNotice
+        ]
+        for key in entryFilterKeys {
+            if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {
+                fail("Expected non-empty Node 01 filter/sort/detail L10n string for \(key.rawValue)")
+            }
+        }
 
-        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, and Dock/MenuBar assertions).")
+        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, Node 01 filter/detail, and Dock/MenuBar assertions).")
     }
 
     private static func resolveSourcesDir() -> URL {

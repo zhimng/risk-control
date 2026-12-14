@@ -652,6 +652,23 @@ enum L10nKey: String, CaseIterable {
     case prefsTrustedBinariesSubtitle
     case prefsTrustedBinariesEmpty
     case prefsTrustedBinariesRevoke
+
+    // Node 01 Filter, Sort & Structured Row Detail
+    case entryFilterAll
+    case entryFilterUnsigned
+    case entryFilterTrusted
+    case entryFilterChanged
+    case entryFilterSigned
+    case entrySortLabel
+    case entrySortRisk
+    case entrySortName
+    case entrySortAddress
+    case entryDetailTrustedFingerprintLabel
+    case entryDetailChangedWarning
+    case entryDetailCurrentHashLabel
+    case entryDetailSignerLabel
+    case entryDetailSignedVerified
+    case entryDetailUnsignedNotice
 }
 
 enum L10n {
@@ -1414,7 +1431,23 @@ enum L10n {
         .prefsTrustedBinariesTitle: "已信任程序指纹",
         .prefsTrustedBinariesSubtitle: "绑定路径与 SHA-256 指纹；文件升级或被篡改时信任自动失效",
         .prefsTrustedBinariesEmpty: "暂无已信任的无签名程序",
-        .prefsTrustedBinariesRevoke: "撤销"
+        .prefsTrustedBinariesRevoke: "撤销",
+
+        .entryFilterAll: "全部",
+        .entryFilterUnsigned: "未签名",
+        .entryFilterTrusted: "已信任",
+        .entryFilterChanged: "指纹已变更",
+        .entryFilterSigned: "已签名",
+        .entrySortLabel: "排序",
+        .entrySortRisk: "风险优先",
+        .entrySortName: "按名称",
+        .entrySortAddress: "按端口/地址",
+        .entryDetailTrustedFingerprintLabel: "已信任指纹",
+        .entryDetailChangedWarning: "文件 SHA-256 指纹已与已信任记录不一致；若为手动升级，请核对路径后点击右侧「重新信任」",
+        .entryDetailCurrentHashLabel: "当前指纹",
+        .entryDetailSignerLabel: "签名方",
+        .entryDetailSignedVerified: "已通过 Apple / 开发者代码签名验证",
+        .entryDetailUnsignedNotice: "未检测到 Apple 开发者证书签名；核对路径可信后可点击右侧「信任」绑定 SHA-256 指纹"
     ]
 
     static let enTable: [L10nKey: String] = [
@@ -2005,6 +2038,22 @@ enum L10n {
         .prefsTrustedBinariesTitle: "Trusted Binary Fingerprints",
         .prefsTrustedBinariesSubtitle: "Pins path and SHA-256 digest; trust automatically expires if modified or upgraded",
         .prefsTrustedBinariesEmpty: "No unsigned binaries trusted yet",
-        .prefsTrustedBinariesRevoke: "Revoke"
+        .prefsTrustedBinariesRevoke: "Revoke",
+
+        .entryFilterAll: "All",
+        .entryFilterUnsigned: "Unsigned",
+        .entryFilterTrusted: "Trusted",
+        .entryFilterChanged: "Fingerprint Changed",
+        .entryFilterSigned: "Signed",
+        .entrySortLabel: "Sort",
+        .entrySortRisk: "Risk Priority",
+        .entrySortName: "By Name",
+        .entrySortAddress: "By Port / Address",
+        .entryDetailTrustedFingerprintLabel: "Trusted Fingerprint",
+        .entryDetailChangedWarning: "SHA-256 digest no longer matches the trusted fingerprint; verify the path and click Re-trust if you upgraded it.",
+        .entryDetailCurrentHashLabel: "Current Digest",
+        .entryDetailSignerLabel: "Signer",
+        .entryDetailSignedVerified: "Verified code signature",
+        .entryDetailUnsignedNotice: "No Apple Developer certificate signature detected; verify the path and click Trust on the right to pin its SHA-256 fingerprint."
     ]
 }
