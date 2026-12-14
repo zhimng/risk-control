@@ -171,3 +171,119 @@ func TestPolicyLanguageValidationAndFallback(t *testing.T) {
 		t.Fatalf("zhUpdated Language = %q, want %q", zhUpdated.Language, i18n.LangZhHans)
 	}
 }
+
+func TestTrustedBinariesAddListRemoveAndSymlinkDedup(t *testing.T) {
+	store, err := NewStore(t.TempDir())
+	if err != nil {
+		t.Fatalf("NewStore() error = %v", err)
+	}
+
+	// Empty list returns non-nil empty slice
+	initial, err := store.ListTrustedBinaries()
+	if err != nil {
+		t.Fatalf("ListTrustedBinaries() error = %v", err)
+	}
+	if initial == nil || len(initial) != 0 {
+		t.Fatalf("expected non-nil empty slice, got %#v", initial)
+	}
+
+	tmpDir := t.TempDir()
+	realBin := filepath.Join(tmpDir, "cellar", "cloudflared")
+	if err := os.MkdirAll(filepath.Dir(realBin), 0o755); err != nil {
+		t.Fatalf("MkdirAll error = %v", err)
+	}
+	if err := os.WriteFile(realBin, []byte("binary-v1"), 0o755); err != nil {
+		t.Fatalf("WriteFile error = %v", err)
+	}
+	linkBin := filepath.Join(tmpDir, "cloudflared")
+	if err := os.Symlink(realBin, linkBin); err != nil {
+		t.Fatalf("Symlink error = %v", err)
+	}
+
+	hash1 := strings.Repeat("a", 64)
+	added, err := store.AddTrustedBinary(model.TrustedBinary{
+		Path: linkBin,
+		Hash: strings.ToUpper(hash1),
+	})
+	if err != nil {
+		t.Fatalf("AddTrustedBinary(symlink) error = %v", err)
+	}
+	if added.Name != "cloudflared" || added.Hash != hash1 {
+		t.Fatalf("unexpected added TrustedBinary: %+v", added)
+	}
+
+	// Policy reload & clonePolicy deep copy
+	pol, err := store.GetPolicy()
+	if err != nil {
+		t.Fatalf("GetPolicy() error = %v", err)
+	}
+	if len(pol.TrustedBinaries) != 1 {
+		t.Fatalf("expected 1 trusted binary in policy, got %d", len(pol.TrustedBinaries))
+	}
+	pol.TrustedBinaries[0].Name = "mutated"
+	polReloaded, err := store.GetPolicy()
+	if err != nil {
+		t.Fatalf("GetPolicy() #2 error = %v", err)
+	}
+	if polReloaded.TrustedBinaries[0].Name != "cloudflared" {
+		t.Fatalf("expected clonePolicy to deep-copy TrustedBinaries, got %q", polReloaded.TrustedBinaries[0].Name)
+	}
+
+	// UpdatePolicy with nil TrustedBinaries preserves existing entries
+	if _, err := store.UpdatePolicy(model.PolicyConfig{
+		InterceptMode: "B",
+		Language:      "en",
+	}); err != nil {
+		t.Fatalf("UpdatePolicy() error = %v", err)
+	}
+	afterUpdate, err := store.ListTrustedBinaries()
+	if err != nil || len(afterUpdate) != 1 {
+		t.Fatalf("expected TrustedBinaries preserved across UpdatePolicy, got %+v err=%v", afterUpdate, err)
+	}
+
+	// Adding resolved real path deduplicates against existing symlink entry
+	hash2 := strings.Repeat("b", 64)
+	if _, err := store.AddTrustedBinary(model.TrustedBinary{
+		Path: realBin,
+		Hash: hash2,
+		Name: "cloudflared-real",
+	}); err != nil {
+		t.Fatalf("AddTrustedBinary(realBin) error = %v", err)
+	}
+	listAfterDedup, err := store.ListTrustedBinaries()
+	if err != nil {
+		t.Fatalf("ListTrustedBinaries() error = %v", err)
+	}
+	if len(listAfterDedup) != 1 || listAfterDedup[0].Hash != hash2 || listAfterDedup[0].Name != "cloudflared-real" {
+		t.Fatalf("expected deduplicated entry with updated hash/name, got %+v", listAfterDedup)
+	}
+
+	// Remove via symlink path removes the entry even though realBin was stored
+	removed, err := store.RemoveTrustedBinary(linkBin)
+	if err != nil {
+		t.Fatalf("RemoveTrustedBinary(linkBin) error = %v", err)
+	}
+	if !removed {
+		t.Fatal("expected RemoveTrustedBinary(linkBin) to return true")
+	}
+	removedAgain, err := store.RemoveTrustedBinary(linkBin)
+	if err != nil || removedAgain {
+		t.Fatalf("expected RemoveTrustedBinary second call (false, nil), got (%v, %v)", removedAgain, err)
+	}
+	finalList, err := store.ListTrustedBinaries()
+	if err != nil || len(finalList) != 0 {
+		t.Fatalf("expected empty trusted binaries after remove, got %+v err=%v", finalList, err)
+	}
+}
+
+func TestNormalizeBinaryPathExpandsTilde(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil || home == "" {
+		t.Skip("UserHomeDir unavailable")
+	}
+	got := NormalizeBinaryPath("~/bin/../bin/tool")
+	want := filepath.Join(home, "bin", "tool")
+	if got != want {
+		t.Fatalf("NormalizeBinaryPath() = %q, want %q", got, want)
+	}
+}

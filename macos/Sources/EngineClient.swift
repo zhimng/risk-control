@@ -320,6 +320,32 @@ final class EngineClient: Sendable {
         _ = try await run(arguments: ["sentinel", "clear-alerts", "--json"])
     }
 
+    // MARK: - Hash-Pinned Binary Trust
+
+    func listTrustedBinaries() async throws -> [TrustedBinary] {
+        let data = try await run(arguments: ["trust", "list", "--json"])
+        if isNullOrEmptyJSON(data) {
+            return []
+        }
+        return try decode([TrustedBinary].self, from: data, command: "trust list --json")
+    }
+
+    func addTrustedBinary(path: String, name: String, lang: String) async throws -> TrustedBinary {
+        var args = ["trust", "add", "--path", path]
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmedName.isEmpty {
+            args.append(contentsOf: ["--name", trimmedName])
+        }
+        args.append(contentsOf: ["--lang", lang, "--json"])
+        let data = try await run(arguments: args)
+        return try decode(TrustedBinary.self, from: data, command: "trust add --json")
+    }
+
+    func removeTrustedBinary(path: String) async throws -> TrustRemoveResult {
+        let data = try await run(arguments: ["trust", "remove", "--path", path, "--json"])
+        return try decode(TrustRemoveResult.self, from: data, command: "trust remove --json")
+    }
+
     static func splitCommandTokens(_ input: String) -> [String] {
         var tokens: [String] = []
         var current = ""

@@ -639,6 +639,19 @@ enum L10nKey: String, CaseIterable {
     case menuBarQuitFull
     case dockHiddenToast
     case dockShownToast
+
+    // Hash-Pinned Binary Trust
+    case trustStatusTrusted
+    case trustStatusChanged
+    case trustActionTrust
+    case trustActionUntrust
+    case trustActionRetrust
+    case trustAddedToastFormat
+    case trustRemovedToastFormat
+    case prefsTrustedBinariesTitle
+    case prefsTrustedBinariesSubtitle
+    case prefsTrustedBinariesEmpty
+    case prefsTrustedBinariesRevoke
 }
 
 enum L10n {
@@ -1389,7 +1402,19 @@ enum L10n {
         .menuBarToggleDockIcon: "隐藏 / 显示 Dock 图标",
         .menuBarQuitFull: "彻底退出 RiskControl",
         .dockHiddenToast: "已隐藏 Dock 图标，可在顶部菜单栏继续使用",
-        .dockShownToast: "已恢复显示 Dock 图标"
+        .dockShownToast: "已恢复显示 Dock 图标",
+
+        .trustStatusTrusted: "已信任",
+        .trustStatusChanged: "指纹已变更",
+        .trustActionTrust: "信任",
+        .trustActionUntrust: "取消信任",
+        .trustActionRetrust: "重新信任",
+        .trustAddedToastFormat: "已绑定 SHA-256 指纹并信任 %@",
+        .trustRemovedToastFormat: "已取消信任 %@",
+        .prefsTrustedBinariesTitle: "已信任程序指纹",
+        .prefsTrustedBinariesSubtitle: "绑定路径与 SHA-256 指纹；文件升级或被篡改时信任自动失效",
+        .prefsTrustedBinariesEmpty: "暂无已信任的无签名程序",
+        .prefsTrustedBinariesRevoke: "撤销"
     ]
 
     static let enTable: [L10nKey: String] = [
@@ -1968,6 +1993,18 @@ enum L10n {
         .menuBarToggleDockIcon: "Show / Hide Dock Icon",
         .menuBarQuitFull: "Quit RiskControl",
         .dockHiddenToast: "Dock icon hidden — RiskControl remains active in Menu Bar",
-        .dockShownToast: "Dock icon restored"
+        .dockShownToast: "Dock icon restored",
+
+        .trustStatusTrusted: "Trusted",
+        .trustStatusChanged: "Fingerprint Changed",
+        .trustActionTrust: "Trust",
+        .trustActionUntrust: "Untrust",
+        .trustActionRetrust: "Re-trust",
+        .trustAddedToastFormat: "Pinned SHA-256 fingerprint and trusted %@",
+        .trustRemovedToastFormat: "Removed trust for %@",
+        .prefsTrustedBinariesTitle: "Trusted Binary Fingerprints",
+        .prefsTrustedBinariesSubtitle: "Pins path and SHA-256 digest; trust automatically expires if modified or upgraded",
+        .prefsTrustedBinariesEmpty: "No unsigned binaries trusted yet",
+        .prefsTrustedBinariesRevoke: "Revoke"
     ]
 }

@@ -243,6 +243,9 @@ final class AppViewModel: ObservableObject {
     @Published var wrappingAssetId: String? = nil
     @Published var isWrappingAllMCPs: Bool = false
 
+    // Hash-Pinned Binary Trust
+    @Published var trustingBinaryPath: String? = nil
+
     private static let languageDefaultsKey = "RiskControl.AppLanguage"
     private static let appearanceDefaultsKey = "RiskControl.AppAppearance"
     private static let showMenuBarDefaultsKey = "RiskControl.ShowMenuBarIcon"
@@ -835,6 +838,63 @@ final class AppViewModel: ObservableObject {
                 )
             }
             showToast(t(.settingsPolicySavedToast))
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - Hash-Pinned Binary Trust
+
+    var trustedBinaries: [TrustedBinary] {
+        policy.trustedBinaries
+    }
+
+    func refreshPolicySilently() async {
+        if let refreshed = try? await client.fetchPolicy() {
+            self.policy = refreshed
+        }
+    }
+
+    func trustBinary(path: String, name: String) async {
+        let trimmedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPath.isEmpty, trustingBinaryPath == nil else { return }
+        trustingBinaryPath = trimmedPath
+        errorMessage = nil
+        defer { trustingBinaryPath = nil }
+
+        do {
+            let added = try await client.addTrustedBinary(
+                path: trimmedPath,
+                name: name,
+                lang: effectiveLanguageCode
+            )
+            self.policy = try await client.fetchPolicy()
+            let newReport = try await client.runScan(lang: effectiveLanguageCode)
+            self.report = newReport
+            self.baselines = (try? await client.listBaselines()) ?? self.baselines
+            let candidateName = (added.name?.isEmpty == false ? added.name! : name)
+            let displayName = candidateName.isEmpty ? URL(fileURLWithPath: trimmedPath).lastPathComponent : candidateName
+            showToast(String(format: t(.trustAddedToastFormat), displayName))
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
+    func untrustBinary(path: String, name: String? = nil) async {
+        let trimmedPath = path.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedPath.isEmpty, trustingBinaryPath == nil else { return }
+        trustingBinaryPath = trimmedPath
+        errorMessage = nil
+        defer { trustingBinaryPath = nil }
+
+        do {
+            _ = try await client.removeTrustedBinary(path: trimmedPath)
+            self.policy = try await client.fetchPolicy()
+            let newReport = try await client.runScan(lang: effectiveLanguageCode)
+            self.report = newReport
+            self.baselines = (try? await client.listBaselines()) ?? self.baselines
+            let displayName = (name?.isEmpty == false ? name! : URL(fileURLWithPath: trimmedPath).lastPathComponent)
+            showToast(String(format: t(.trustRemovedToastFormat), displayName))
         } catch {
             self.errorMessage = error.localizedDescription
         }

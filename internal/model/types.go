@@ -39,19 +39,20 @@ type Finding struct {
 }
 
 type PersistenceItem struct {
-	ID        string    `json:"id"`
-	Category  string    `json:"category"` // "user_launch_agent", "system_launch_agent", "launch_daemon", "cron", "shell_rc", "listening_port", "network_process"
-	Name      string    `json:"name"`
-	Path      string    `json:"path"`
-	Command   string    `json:"command,omitempty"`
-	Hash      string    `json:"hash,omitempty"`
-	Signed    bool      `json:"signed"`
-	Signer    string    `json:"signer,omitempty"`
-	RunAtLoad bool      `json:"run_at_load,omitempty"`
-	PID       int       `json:"pid,omitempty"`
-	Address   string    `json:"address,omitempty"`
-	RiskLevel RiskLevel `json:"risk_level"`
-	Reason    string    `json:"reason,omitempty"`
+	ID          string    `json:"id"`
+	Category    string    `json:"category"` // "user_launch_agent", "system_launch_agent", "launch_daemon", "cron", "shell_rc", "listening_port", "network_process"
+	Name        string    `json:"name"`
+	Path        string    `json:"path"`
+	Command     string    `json:"command,omitempty"`
+	Hash        string    `json:"hash,omitempty"`
+	Signed      bool      `json:"signed"`
+	Signer      string    `json:"signer,omitempty"`
+	RunAtLoad   bool      `json:"run_at_load,omitempty"`
+	PID         int       `json:"pid,omitempty"`
+	Address     string    `json:"address,omitempty"`
+	RiskLevel   RiskLevel `json:"risk_level"`
+	Reason      string    `json:"reason,omitempty"`
+	TrustStatus string    `json:"trust_status,omitempty"` // "", "trusted", "changed"
 }
 
 type SoftwareAsset struct {
@@ -167,13 +168,21 @@ type BaselineMeta struct {
 	ItemCount int       `json:"item_count"`
 }
 
+type TrustedBinary struct {
+	Path      string    `json:"path"`
+	Hash      string    `json:"hash"`
+	Name      string    `json:"name,omitempty"`
+	TrustedAt time.Time `json:"trusted_at"`
+}
+
 type PolicyConfig struct {
-	InterceptMode  string    `json:"intercept_mode"` // "A" (record_all_prompt_high_risk) or "B" (prompt_all_ai_installs)
-	RecordAllAI    bool      `json:"record_all_ai"`
-	PromptHighRisk bool      `json:"prompt_high_risk"`
-	ProtectedPaths []string  `json:"protected_paths"`
-	Language       string    `json:"language"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	InterceptMode   string          `json:"intercept_mode"` // "A" (record_all_prompt_high_risk) or "B" (prompt_all_ai_installs)
+	RecordAllAI     bool            `json:"record_all_ai"`
+	PromptHighRisk  bool            `json:"prompt_high_risk"`
+	ProtectedPaths  []string        `json:"protected_paths"`
+	TrustedBinaries []TrustedBinary `json:"trusted_binaries,omitempty"`
+	Language        string          `json:"language"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
 type CleanupRequest struct {

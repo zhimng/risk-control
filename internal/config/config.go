@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -124,6 +125,9 @@ func (s *Store) getPolicyLocked() (model.PolicyConfig, error) {
 	if p.ProtectedPaths == nil {
 		p.ProtectedPaths = []string{}
 	}
+	if len(p.TrustedBinaries) > 0 {
+		p.TrustedBinaries = normalizeTrustedBinaries(p.TrustedBinaries)
+	}
 	if strings.TrimSpace(p.Language) == "" {
 		p.Language = i18n.LangZhHans
 	} else {
@@ -160,13 +164,19 @@ func (s *Store) UpdatePolicy(p model.PolicyConfig) (model.PolicyConfig, error) {
 		lang = s.existingLanguageLocked()
 	}
 
+	trusted := p.TrustedBinaries
+	if trusted == nil {
+		trusted = s.existingTrustedBinariesLocked()
+	}
+
 	cleaned := model.PolicyConfig{
-		InterceptMode:  mode,
-		RecordAllAI:    p.RecordAllAI,
-		PromptHighRisk: p.PromptHighRisk,
-		ProtectedPaths: normalizePaths(p.ProtectedPaths),
-		Language:       lang,
-		UpdatedAt:      time.Now().UTC(),
+		InterceptMode:   mode,
+		RecordAllAI:     p.RecordAllAI,
+		PromptHighRisk:  p.PromptHighRisk,
+		ProtectedPaths:  normalizePaths(p.ProtectedPaths),
+		TrustedBinaries: normalizeTrustedBinaries(trusted),
+		Language:        lang,
+		UpdatedAt:       time.Now().UTC(),
 	}
 
 	if err := s.writePolicyLocked(cleaned); err != nil {
@@ -188,6 +198,126 @@ func (s *Store) existingLanguageLocked() string {
 		return i18n.LangZhHans
 	}
 	return i18n.Normalize(existing.Language)
+}
+
+func (s *Store) existingTrustedBinariesLocked() []model.TrustedBinary {
+	data, err := os.ReadFile(s.PolicyPath())
+	if err != nil {
+		return nil
+	}
+	var existing model.PolicyConfig
+	if err := json.Unmarshal(data, &existing); err != nil {
+		return nil
+	}
+	return existing.TrustedBinaries
+}
+
+// ListTrustedBinaries returns all hash-pinned trusted binaries from policy.json.
+func (s *Store) ListTrustedBinaries() ([]model.TrustedBinary, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	p, err := s.getPolicyLocked()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]model.TrustedBinary, len(p.TrustedBinaries))
+	copy(out, p.TrustedBinaries)
+	return out, nil
+}
+
+// AddTrustedBinary adds or updates a hash-pinned trusted binary entry in policy.json.
+func (s *Store) AddTrustedBinary(tb model.TrustedBinary) (model.TrustedBinary, error) {
+	normPath := NormalizeBinaryPath(tb.Path)
+	if normPath == "" {
+		return model.TrustedBinary{}, errors.New("trusted binary path must not be empty")
+	}
+	hash := strings.ToLower(strings.TrimSpace(tb.Hash))
+	if hash == "" {
+		return model.TrustedBinary{}, errors.New("trusted binary hash must not be empty")
+	}
+	name := strings.TrimSpace(tb.Name)
+	if name == "" {
+		name = filepath.Base(normPath)
+	}
+	trustedAt := tb.TrustedAt
+	if trustedAt.IsZero() {
+		trustedAt = time.Now().UTC()
+	}
+
+	entry := model.TrustedBinary{
+		Path:      normPath,
+		Hash:      hash,
+		Name:      name,
+		TrustedAt: trustedAt.UTC(),
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	p, err := s.getPolicyLocked()
+	if err != nil {
+		return model.TrustedBinary{}, err
+	}
+
+	updated := make([]model.TrustedBinary, 0, len(p.TrustedBinaries)+1)
+	replaced := false
+	for _, existing := range p.TrustedBinaries {
+		if PathsMatch(existing.Path, entry.Path) {
+			if !replaced {
+				updated = append(updated, entry)
+				replaced = true
+			}
+			continue
+		}
+		updated = append(updated, existing)
+	}
+	if !replaced {
+		updated = append(updated, entry)
+	}
+
+	p.TrustedBinaries = normalizeTrustedBinaries(updated)
+	p.UpdatedAt = time.Now().UTC()
+	if err := s.writePolicyLocked(p); err != nil {
+		return model.TrustedBinary{}, err
+	}
+	return entry, nil
+}
+
+// RemoveTrustedBinary removes any trusted binary entry matching path (cleaned or symlink-resolved).
+func (s *Store) RemoveTrustedBinary(path string) (bool, error) {
+	normPath := NormalizeBinaryPath(path)
+	if normPath == "" {
+		return false, errors.New("trusted binary path must not be empty")
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	p, err := s.getPolicyLocked()
+	if err != nil {
+		return false, err
+	}
+
+	filtered := make([]model.TrustedBinary, 0, len(p.TrustedBinaries))
+	removed := false
+	for _, existing := range p.TrustedBinaries {
+		if PathsMatch(existing.Path, normPath) {
+			removed = true
+			continue
+		}
+		filtered = append(filtered, existing)
+	}
+	if !removed {
+		return false, nil
+	}
+
+	p.TrustedBinaries = normalizeTrustedBinaries(filtered)
+	p.UpdatedAt = time.Now().UTC()
+	if err := s.writePolicyLocked(p); err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 func (s *Store) writePolicyLocked(p model.PolicyConfig) error {
@@ -247,12 +377,108 @@ func normalizePaths(paths []string) []string {
 	return out
 }
 
+// NormalizeBinaryPath expands a leading ~ via os.UserHomeDir and cleans the path.
+func NormalizeBinaryPath(raw string) string {
+	p := strings.TrimSpace(raw)
+	if p == "" {
+		return ""
+	}
+	if p == "~" || strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			if p == "~" {
+				p = home
+			} else {
+				p = filepath.Join(home, p[2:])
+			}
+		}
+	}
+	return filepath.Clean(p)
+}
+
+// ResolveBinaryPath resolves symlinks best-effort, falling back to resolving the parent directory if the leaf does not exist.
+func ResolveBinaryPath(raw string) string {
+	norm := NormalizeBinaryPath(raw)
+	if norm == "" {
+		return ""
+	}
+	if resolved, err := filepath.EvalSymlinks(norm); err == nil {
+		return filepath.Clean(resolved)
+	}
+	dir := filepath.Dir(norm)
+	if dir != "" && dir != norm {
+		if resolvedDir, err := filepath.EvalSymlinks(dir); err == nil {
+			return filepath.Clean(filepath.Join(resolvedDir, filepath.Base(norm)))
+		}
+	}
+	return norm
+}
+
+// PathsMatch compares two paths after normalization and symlink resolution.
+func PathsMatch(a, b string) bool {
+	na := NormalizeBinaryPath(a)
+	nb := NormalizeBinaryPath(b)
+	if na == "" || nb == "" {
+		return false
+	}
+	if na == nb {
+		return true
+	}
+	ra := ResolveBinaryPath(na)
+	rb := ResolveBinaryPath(nb)
+	return ra == rb || ra == nb || na == rb
+}
+
+func normalizeTrustedBinaries(items []model.TrustedBinary) []model.TrustedBinary {
+	if len(items) == 0 {
+		return nil
+	}
+	out := make([]model.TrustedBinary, 0, len(items))
+	for _, raw := range items {
+		norm := NormalizeBinaryPath(raw.Path)
+		hash := strings.ToLower(strings.TrimSpace(raw.Hash))
+		if norm == "" || hash == "" {
+			continue
+		}
+		name := strings.TrimSpace(raw.Name)
+		if name == "" {
+			name = filepath.Base(norm)
+		}
+		entry := model.TrustedBinary{
+			Path:      norm,
+			Hash:      hash,
+			Name:      name,
+			TrustedAt: raw.TrustedAt.UTC(),
+		}
+		replaced := false
+		for i := range out {
+			if PathsMatch(out[i].Path, entry.Path) {
+				out[i] = entry
+				replaced = true
+				break
+			}
+		}
+		if !replaced {
+			out = append(out, entry)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		return out[i].TrustedAt.Before(out[j].TrustedAt)
+	})
+	return out
+}
+
 func clonePolicy(p model.PolicyConfig) model.PolicyConfig {
 	out := p
 	if p.ProtectedPaths != nil {
 		out.ProtectedPaths = append([]string(nil), p.ProtectedPaths...)
 	} else {
 		out.ProtectedPaths = []string{}
+	}
+	if p.TrustedBinaries != nil {
+		out.TrustedBinaries = append([]model.TrustedBinary(nil), p.TrustedBinaries...)
 	}
 	return out
 }

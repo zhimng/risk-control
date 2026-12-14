@@ -353,6 +353,27 @@ struct SmokeTest {
               "run_at_load": true,
               "risk_level": "medium",
               "reason": "Unsigned LaunchAgent"
+            },
+            {
+              "id": "p-2",
+              "category": "listening_port",
+              "name": "cloudflared",
+              "path": "/opt/homebrew/bin/cloudflared",
+              "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff",
+              "signed": false,
+              "run_at_load": false,
+              "risk_level": "info",
+              "trust_status": "trusted"
+            },
+            {
+              "id": "p-3",
+              "category": "listening_port",
+              "name": "custom-agent",
+              "path": "/usr/local/bin/custom-agent",
+              "signed": false,
+              "run_at_load": false,
+              "risk_level": "high",
+              "trust_status": "changed"
             }
           ],
           "software_assets": [
@@ -414,6 +435,12 @@ struct SmokeTest {
             if report.findings.count != 1 || report.warnings.count != 0 || report.baselineDiff.entries.count != 0 {
                 fail("Unexpected decoded ScanReport array defaults")
             }
+            if report.persistenceItems.count != 3
+                || report.persistenceItems[0].trustStatus != nil
+                || report.persistenceItems[1].trustStatus != "trusted"
+                || report.persistenceItems[2].trustStatus != "changed" {
+                fail("Unexpected decoded PersistenceItem.trustStatus values")
+            }
         } catch {
             fail("Failed to decode sample ScanReport JSON: \(error)")
         }
@@ -431,11 +458,57 @@ struct SmokeTest {
 
         do {
             let policy = try decoder.decode(PolicyConfig.self, from: Data(samplePolicyJSON.utf8))
-            if policy.interceptMode != "A" || policy.language != "zh-Hans" || policy.protectedPaths.count != 2 {
+            if policy.interceptMode != "A" || policy.language != "zh-Hans" || policy.protectedPaths.count != 2 || !policy.trustedBinaries.isEmpty {
                 fail("Unexpected decoded PolicyConfig fields")
             }
         } catch {
             fail("Failed to decode sample PolicyConfig JSON: \(error)")
+        }
+
+        let sampleTrustedPolicyJSON = """
+        {
+          "intercept_mode": "A",
+          "record_all_ai": true,
+          "prompt_high_risk": true,
+          "protected_paths": ["~/.ssh"],
+          "trusted_binaries": [
+            {
+              "path": "/opt/homebrew/bin/cloudflared",
+              "hash": "a1b2c3d4e5f60718293a4b5c6d7e8f9011223344556677889900aabbccddeeff",
+              "name": "cloudflared",
+              "trusted_at": "2026-12-14T08:50:00Z"
+            }
+          ],
+          "language": "zh-Hans"
+        }
+        """
+
+        do {
+            let policy = try decoder.decode(PolicyConfig.self, from: Data(sampleTrustedPolicyJSON.utf8))
+            if policy.trustedBinaries.count != 1
+                || policy.trustedBinaries[0].path != "/opt/homebrew/bin/cloudflared"
+                || policy.trustedBinaries[0].name != "cloudflared"
+                || policy.trustedBinaries[0].hash.count != 64 {
+                fail("Unexpected decoded PolicyConfig.trustedBinaries fields")
+            }
+        } catch {
+            fail("Failed to decode PolicyConfig with trusted_binaries JSON: \(error)")
+        }
+
+        let sampleTrustRemoveJSON = """
+        {
+          "removed": true,
+          "path": "/opt/homebrew/bin/cloudflared"
+        }
+        """
+
+        do {
+            let removeRes = try decoder.decode(TrustRemoveResult.self, from: Data(sampleTrustRemoveJSON.utf8))
+            if !removeRes.removed || removeRes.path != "/opt/homebrew/bin/cloudflared" {
+                fail("Unexpected decoded TrustRemoveResult fields")
+            }
+        } catch {
+            fail("Failed to decode sample TrustRemoveResult JSON: \(error)")
         }
 
         // Phase 2 sample JSON decoding

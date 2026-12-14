@@ -1603,6 +1603,12 @@ struct NodeFocusOverlayView: View {
 
     private func persistenceListRow(_ item: PersistenceItem) -> some View {
         let isExpanded = expandedPersistenceId == item.id
+        let hasPath = !item.path.isEmpty
+        let trustState = hasPath ? (item.trustStatus ?? "") : ""
+        let isTrusted = trustState == "trusted"
+        let isChanged = trustState == "changed"
+        let isTrustBusy = viewModel.trustingBinaryPath == item.path
+
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
                 SurgeStatusDot(level: item.riskLevel, size: 7.5)
@@ -1620,11 +1626,25 @@ struct NodeFocusOverlayView: View {
                             surface: RCColor.surfaceSecondary
                         )
 
-                        SurgeBadge(
-                            text: item.signed ? viewModel.t(.badgeSigned) : viewModel.t(.badgeUnsigned),
-                            tint: item.signed ? RCColor.healthy : RCColor.mediumText,
-                            surface: item.signed ? RCColor.healthySurface : RCColor.mediumSurface
-                        )
+                        if isTrusted {
+                            SurgeBadge(
+                                text: viewModel.t(.trustStatusTrusted),
+                                tint: RCColor.healthy,
+                                surface: RCColor.healthySurface
+                            )
+                        } else if isChanged {
+                            SurgeBadge(
+                                text: viewModel.t(.trustStatusChanged),
+                                tint: RCColor.highText,
+                                surface: RCColor.highSurface
+                            )
+                        } else {
+                            SurgeBadge(
+                                text: item.signed ? viewModel.t(.badgeSigned) : viewModel.t(.badgeUnsigned),
+                                tint: item.signed ? RCColor.healthy : RCColor.mediumText,
+                                surface: item.signed ? RCColor.healthySurface : RCColor.mediumSurface
+                            )
+                        }
 
                         if item.runAtLoad {
                             SurgeBadge(
@@ -1650,7 +1670,7 @@ struct NodeFocusOverlayView: View {
 
                 Spacer(minLength: 8)
 
-                if !item.path.isEmpty {
+                if hasPath {
                     Text(item.path)
                         .font(RCTypography.monoSmall)
                         .foregroundStyle(RCColor.textSecondary)
@@ -1661,11 +1681,58 @@ struct NodeFocusOverlayView: View {
                         .background(RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous).fill(RCColor.canvasBackground))
                         .overlay(RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.7))
                         .frame(maxWidth: 220, alignment: .trailing)
+
+                    if isTrusted {
+                        Button {
+                            Task { await viewModel.untrustBinary(path: item.path, name: item.name) }
+                        } label: {
+                            HStack(spacing: 4) {
+                                if isTrustBusy {
+                                    ProgressView().controlSize(.mini)
+                                }
+                                Text(viewModel.t(.trustActionUntrust))
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(WarmSecondaryButtonStyle(foreground: RCColor.textSecondary, fill: .clear, horizontalPadding: 9, verticalPadding: 4.5))
+                        .disabled(viewModel.trustingBinaryPath != nil)
+                    } else if isChanged {
+                        Button {
+                            Task { await viewModel.trustBinary(path: item.path, name: item.name) }
+                        } label: {
+                            HStack(spacing: 4) {
+                                if isTrustBusy {
+                                    ProgressView().controlSize(.mini)
+                                }
+                                Text(viewModel.t(.trustActionRetrust))
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(WarmSecondaryButtonStyle(foreground: RCColor.accent, fill: RCColor.accentSurface, horizontalPadding: 10, verticalPadding: 4.5))
+                        .disabled(viewModel.trustingBinaryPath != nil)
+                    } else if !item.signed {
+                        Button {
+                            Task { await viewModel.trustBinary(path: item.path, name: item.name) }
+                        } label: {
+                            HStack(spacing: 4) {
+                                if isTrustBusy {
+                                    ProgressView().controlSize(.mini)
+                                }
+                                Text(viewModel.t(.trustActionTrust))
+                                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 10, verticalPadding: 4.5))
+                        .disabled(viewModel.trustingBinaryPath != nil)
+                    }
                 }
 
                 SeverityBadge(level: item.riskLevel, lang: lang)
 
-                if !item.path.isEmpty {
+                if hasPath {
                     Button {
                         viewModel.openInFinder(item.path)
                     } label: {
@@ -1698,7 +1765,16 @@ struct NodeFocusOverlayView: View {
                             .font(RCTypography.monoSmall)
                             .foregroundStyle(RCColor.textSecondary)
                     }
-                    if let hash = item.hash, !hash.isEmpty {
+                    if isTrusted {
+                        let pinnedHash = (item.hash?.isEmpty == false ? item.hash : nil)
+                            ?? viewModel.trustedBinaries.first(where: { $0.path == item.path })?.hash
+                        if let pinnedHash, !pinnedHash.isEmpty {
+                            Text("sha256: \(String(pinnedHash.prefix(12)))")
+                                .font(RCTypography.monoSmall)
+                                .foregroundStyle(RCColor.healthy)
+                                .textSelection(.enabled)
+                        }
+                    } else if let hash = item.hash, !hash.isEmpty {
                         Text("SHA-256: \(hash)")
                             .font(RCTypography.monoSmall)
                             .foregroundStyle(RCColor.textTertiary)

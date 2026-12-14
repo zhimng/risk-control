@@ -95,6 +95,7 @@ struct PersistenceItem: Codable, Identifiable, Hashable {
     let address: String?
     let riskLevel: RiskLevel
     let reason: String?
+    let trustStatus: String?
 
     enum CodingKeys: String, CodingKey {
         case id, category, name, path, command, hash, signed, signer
@@ -102,6 +103,7 @@ struct PersistenceItem: Codable, Identifiable, Hashable {
         case pid, address
         case riskLevel = "risk_level"
         case reason
+        case trustStatus = "trust_status"
     }
 
     init(
@@ -117,7 +119,8 @@ struct PersistenceItem: Codable, Identifiable, Hashable {
         pid: Int? = nil,
         address: String? = nil,
         riskLevel: RiskLevel,
-        reason: String? = nil
+        reason: String? = nil,
+        trustStatus: String? = nil
     ) {
         self.id = id
         self.category = category
@@ -132,6 +135,7 @@ struct PersistenceItem: Codable, Identifiable, Hashable {
         self.address = address
         self.riskLevel = riskLevel
         self.reason = reason
+        self.trustStatus = trustStatus
     }
 
     init(from decoder: Decoder) throws {
@@ -149,6 +153,7 @@ struct PersistenceItem: Codable, Identifiable, Hashable {
         address = try c.decodeIfPresent(String.self, forKey: .address)
         riskLevel = try c.decodeIfPresent(RiskLevel.self, forKey: .riskLevel) ?? .info
         reason = try c.decodeIfPresent(String.self, forKey: .reason)
+        trustStatus = try c.decodeIfPresent(String.self, forKey: .trustStatus)
     }
 }
 
@@ -599,11 +604,61 @@ struct BaselineMeta: Codable, Identifiable, Hashable {
     }
 }
 
+struct TrustedBinary: Codable, Identifiable, Hashable {
+    var id: String { path }
+    let path: String
+    let hash: String
+    let name: String?
+    let trustedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case path, hash, name
+        case trustedAt = "trusted_at"
+    }
+
+    init(
+        path: String,
+        hash: String,
+        name: String? = nil,
+        trustedAt: Date = Date()
+    ) {
+        self.path = path
+        self.hash = hash
+        self.name = name
+        self.trustedAt = trustedAt
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+        hash = try c.decodeIfPresent(String.self, forKey: .hash) ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: .name)
+        trustedAt = try c.decodeIfPresent(Date.self, forKey: .trustedAt) ?? Date()
+    }
+}
+
+struct TrustRemoveResult: Codable, Hashable {
+    let removed: Bool
+    let path: String
+
+    init(removed: Bool = false, path: String = "") {
+        self.removed = removed
+        self.path = path
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        removed = try c.decodeIfPresent(Bool.self, forKey: .removed) ?? false
+        path = try c.decodeIfPresent(String.self, forKey: .path) ?? ""
+    }
+}
+
 struct PolicyConfig: Codable, Hashable {
     var interceptMode: String
     var recordAllAI: Bool
     var promptHighRisk: Bool
     var protectedPaths: [String]
+    var trustedBinaries: [TrustedBinary]
     var language: String?
     var updatedAt: Date?
 
@@ -612,6 +667,7 @@ struct PolicyConfig: Codable, Hashable {
         case recordAllAI = "record_all_ai"
         case promptHighRisk = "prompt_high_risk"
         case protectedPaths = "protected_paths"
+        case trustedBinaries = "trusted_binaries"
         case language
         case updatedAt = "updated_at"
     }
@@ -627,6 +683,7 @@ struct PolicyConfig: Codable, Hashable {
             "~/Library/Group Containers/2BUA8C4S2C.com.1password",
             "~/Library/Application Support/1Password"
         ],
+        trustedBinaries: [],
         language: "zh-Hans",
         updatedAt: nil
     )
@@ -636,6 +693,7 @@ struct PolicyConfig: Codable, Hashable {
         recordAllAI: Bool,
         promptHighRisk: Bool,
         protectedPaths: [String],
+        trustedBinaries: [TrustedBinary] = [],
         language: String? = nil,
         updatedAt: Date? = nil
     ) {
@@ -643,6 +701,7 @@ struct PolicyConfig: Codable, Hashable {
         self.recordAllAI = recordAllAI
         self.promptHighRisk = promptHighRisk
         self.protectedPaths = protectedPaths
+        self.trustedBinaries = trustedBinaries
         self.language = language
         self.updatedAt = updatedAt
     }
@@ -653,6 +712,7 @@ struct PolicyConfig: Codable, Hashable {
         recordAllAI = try c.decodeIfPresent(Bool.self, forKey: .recordAllAI) ?? true
         promptHighRisk = try c.decodeIfPresent(Bool.self, forKey: .promptHighRisk) ?? true
         protectedPaths = try c.decodeIfPresent([String].self, forKey: .protectedPaths) ?? []
+        trustedBinaries = try c.decodeIfPresent([TrustedBinary].self, forKey: .trustedBinaries) ?? []
         language = try c.decodeIfPresent(String.self, forKey: .language)
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
     }

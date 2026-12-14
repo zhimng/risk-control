@@ -255,6 +255,7 @@ func (e *Engine) RunScanWithLang(ctx context.Context, lang string) (*model.ScanR
 		report.Warnings = append(report.Warnings, res.fragment.Warnings...)
 	}
 
+	e.reconcileReportTrust(report, resolvedLang)
 	sortReportSlices(report)
 	report.Summary = computeSummary(report)
 
@@ -488,7 +489,7 @@ func classifyFindingDimension(f model.Finding) string {
 	cat := strings.ToLower(f.Category)
 
 	switch scanner {
-	case "persistence":
+	case "persistence", "trust":
 		return "latent_risk"
 	case "credentials":
 		return "credential_safety"

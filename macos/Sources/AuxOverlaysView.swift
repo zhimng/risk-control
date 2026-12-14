@@ -381,6 +381,10 @@ struct PreferencesOverlayView: View {
                             )
                         )
                     }
+
+                    hairline
+
+                    trustedBinariesSection
                 }
                 .padding(24)
             }
@@ -418,6 +422,95 @@ struct PreferencesOverlayView: View {
                 .strokeBorder(RCColor.borderSubtle, lineWidth: 1)
         )
         .warmFloatingShadow(elevated: true)
+        .task {
+            await viewModel.refreshPolicySilently()
+        }
+    }
+
+    private var trustedBinariesSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(viewModel.t(.prefsTrustedBinariesTitle))
+                    .font(RCTypography.caption)
+                    .foregroundStyle(RCColor.textSecondary)
+
+                Text(viewModel.t(.prefsTrustedBinariesSubtitle))
+                    .font(.system(size: 11.5, weight: .regular))
+                    .foregroundStyle(RCColor.textTertiary)
+                    .lineLimit(1)
+            }
+
+            if viewModel.trustedBinaries.isEmpty {
+                Text(viewModel.t(.prefsTrustedBinariesEmpty))
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundStyle(RCColor.textTertiary)
+                    .padding(.vertical, 4)
+            } else {
+                VStack(spacing: 8) {
+                    ForEach(viewModel.trustedBinaries) { binary in
+                        trustedBinaryRow(binary)
+                    }
+                }
+            }
+        }
+    }
+
+    private func trustedBinaryRow(_ binary: TrustedBinary) -> some View {
+        let displayName = (binary.name?.isEmpty == false ? binary.name! : URL(fileURLWithPath: binary.path).lastPathComponent)
+        let isBusy = viewModel.trustingBinaryPath == binary.path
+
+        return HStack(spacing: 10) {
+            Circle()
+                .fill(RCColor.healthy)
+                .frame(width: 6.5, height: 6.5)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(displayName)
+                    .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(RCColor.textPrimary)
+                    .lineLimit(1)
+
+                Text(binary.path)
+                    .font(RCTypography.monoSmall)
+                    .foregroundStyle(RCColor.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+
+            Spacer(minLength: 8)
+
+            Text("sha256:\(String(binary.hash.prefix(10)))")
+                .font(RCTypography.monoSmall)
+                .foregroundStyle(RCColor.healthy)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3.5)
+                .background(RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous).fill(RCColor.healthySurface))
+
+            Button {
+                Task { await viewModel.untrustBinary(path: binary.path, name: displayName) }
+            } label: {
+                HStack(spacing: 4) {
+                    if isBusy {
+                        ProgressView().controlSize(.mini)
+                    }
+                    Text(viewModel.t(.prefsTrustedBinariesRevoke))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .lineLimit(1)
+                }
+            }
+            .buttonStyle(WarmSecondaryButtonStyle(foreground: RCColor.criticalText, fill: .clear, horizontalPadding: 10, verticalPadding: 4.5))
+            .disabled(viewModel.trustingBinaryPath != nil)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(RCColor.canvasBackground.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(RCColor.hairline, lineWidth: 0.75)
+        )
     }
 
     private func modeSelectionCard(

@@ -71,6 +71,8 @@ func runWithStdin(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 		return runSandboxCmd(args[1:], stdin, stdout, stderr)
 	case "sentinel":
 		return runSentinelCmd(args[1:], stdout, stderr)
+	case "trust":
+		return runTrustCmd(args[1:], stdout, stderr)
 	default:
 		printUsage(stderr, detectUsageLang(args))
 		return fmt.Errorf("unknown command %q", args[0])
@@ -656,6 +658,8 @@ func localizeScannerLabel(scanner, lang string) string {
 		return "软件与AI资产"
 	case "credentials":
 		return "凭据防线"
+	case "trust":
+		return "程序信任"
 	default:
 		return scanner
 	}
@@ -750,7 +754,12 @@ func printUsage(w io.Writer, lang string) {
       列出、一键包装或解除包装支持 stdio 的 MCP 服务
 
   riskctl sentinel status|enable|disable|canary|check|run|alerts|clear-alerts [--json] [--lang <zh-Hans|en>]
-      管理后台哨兵监控、Canary 诱饵凭据绊线、立即巡检及安全告警记录`)
+      管理后台哨兵监控、Canary 诱饵凭据绊线、立即巡检及安全告警记录
+
+  riskctl trust [list|add|remove] [--path <路径>] [--name <名称>] [--json] [--lang <zh-Hans|en>]
+      list    列出已绑定路径与 SHA-256 指纹的信任程序
+      add     计算可执行文件 SHA-256 并绑定信任（如程序被升级或篡改将触发高危告警）
+      remove  移除指定路径的程序指纹信任`)
 		return
 	}
 
@@ -807,5 +816,10 @@ Usage:
       List, wrap, or unwrap eligible stdio MCP servers
 
   riskctl sentinel status|enable|disable|canary|check|run|alerts|clear-alerts [--json] [--lang <zh-Hans|en>]
-      Manage background sentinel monitoring, Canary honeyfile tripwire, checks, and alerts`)
+      Manage background sentinel monitoring, Canary honeyfile tripwire, checks, and alerts
+
+  riskctl trust [list|add|remove] [--path <path>] [--name <name>] [--json] [--lang <zh-Hans|en>]
+      list    List hash-pinned trusted binaries
+      add     Compute binary SHA-256 and pin trust (triggers high-risk finding if file changes)
+      remove  Remove a binary from the trusted list`)
 }
