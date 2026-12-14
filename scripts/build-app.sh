@@ -86,6 +86,8 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
 PLIST
 
 printf 'APPL????' > "$CONTENTS_DIR/PkgInfo"
+BUILD_VERSION="$(date +%Y%m%d%H%M%S)"
+/usr/bin/plutil -replace CFBundleVersion -string "$BUILD_VERSION" "$CONTENTS_DIR/Info.plist"
 /usr/bin/plutil -lint "$CONTENTS_DIR/Info.plist"
 
 echo "[5/6] Signing RiskControl.app..."
@@ -93,4 +95,5 @@ codesign --force --deep --sign - "$APP_DIR"
 
 echo "[6/6] Verifying bundle signature..."
 codesign --verify --deep --strict "$APP_DIR"
+touch "$CONTENTS_DIR" "$APP_DIR"
 echo "Built and verified: $APP_DIR"
