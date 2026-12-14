@@ -689,30 +689,27 @@ struct NodeFocusOverlayView: View {
                     .frame(height: 0.75)
                     .padding(.vertical, 10)
 
-                LazyVGrid(
-                    columns: [
-                        GridItem(.flexible(minimum: 220), spacing: 18, alignment: .top),
-                        GridItem(.flexible(minimum: 220), spacing: 18, alignment: .top)
-                    ],
-                    alignment: .leading,
-                    spacing: 10
-                ) {
-                    signatureGuideCell(
-                        title: viewModel.t(.focusEntrySigWhatTitle),
-                        body: viewModel.t(.focusEntrySigWhatBody)
-                    )
-                    signatureGuideCell(
-                        title: viewModel.t(.focusEntrySigWhyTitle),
-                        body: viewModel.t(.focusEntrySigWhyBody)
-                    )
-                    signatureGuideCell(
-                        title: viewModel.t(.focusEntrySigWorryTitle),
-                        body: viewModel.t(.focusEntrySigWorryBody)
-                    )
-                    signatureGuideCell(
-                        title: viewModel.t(.focusEntrySigActionTitle),
-                        body: viewModel.t(.focusEntrySigActionBody)
-                    )
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusEntrySigWhatTitle),
+                            body: viewModel.t(.focusEntrySigWhatBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusEntrySigWhyTitle),
+                            body: viewModel.t(.focusEntrySigWhyBody)
+                        )
+                    }
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(
+                            title: viewModel.t(.focusEntrySigWorryTitle),
+                            body: viewModel.t(.focusEntrySigWorryBody)
+                        )
+                        signatureGuideCell(
+                            title: viewModel.t(.focusEntrySigActionTitle),
+                            body: viewModel.t(.focusEntrySigActionBody)
+                        )
+                    }
                 }
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
@@ -740,6 +737,7 @@ struct NodeFocusOverlayView: View {
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     // MARK: - Node 02: AI Install Gateway
