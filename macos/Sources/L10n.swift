@@ -570,6 +570,13 @@ enum L10nKey: String, CaseIterable {
     case focusGatewayGuideModesBody
     case focusGatewayGuideSimTitle
     case focusGatewayGuideSimBody
+    case focusGatewaySimCardTitle
+    case focusGatewaySimDryRunBadge
+    case focusGatewaySimExpand
+    case focusGatewaySimCollapse
+    case focusGatewaySimCallerLabel
+    case focusGatewaySimCallerAI
+    case focusGatewaySimCallerTerminal
 
     case focusAssetsTitle
     case focusAssetsTabMCP
@@ -1341,13 +1348,13 @@ enum L10n {
         .focusEntrySigActionTitle: "建议如何处理",
         .focusEntrySigActionBody: "点右侧文件夹图标核对路径；确认无需使用时及时停用卸载，并拍下安全快照。",
         .focusGatewayTitle: "节点 02 · AI 安装拦截",
-        .focusGatewayTabGateway: "拦截设置与模拟",
+        .focusGatewayTabGateway: "拦截防护",
         .focusGatewayTabLedger: "安装拦截记录",
         .focusGatewayTabNetwork: "入口与网络监听",
         .focusGatewaySearchPlaceholder: "搜索包名、进程链或端口…",
         .focusGatewayModeAInline: "模式 A · 自动记录并拦截高危",
         .focusGatewayModeBInline: "模式 B · 全部弹窗审批",
-        .focusGatewaySimulateBtn: "模拟评估",
+        .focusGatewaySimulateBtn: "测试拦截效果",
         .focusGatewayFooterNote: "所有拦截记录与安装快照均本地留存，支持随时追溯与导出",
         .focusGatewayExportLedger: "导出记录",
         .focusGatewayRefreshStatus: "刷新状态",
@@ -1361,8 +1368,15 @@ enum L10n {
         .focusGatewayGuideRisksBody: "自动识别仿冒包名（如把 requests 拼成 reqeusts 的投毒包）、未锁版本动态拉取与高危安装脚本。",
         .focusGatewayGuideModesTitle: "模式 A 与模式 B",
         .focusGatewayGuideModesBody: "模式 A 推荐日常开启，低风险静默记录、高危才弹窗拦截；模式 B 每次 AI 装包均需你弹窗确认。",
-        .focusGatewayGuideSimTitle: "命令模拟栏用途",
-        .focusGatewayGuideSimBody: "在下方输入框填入任意安装命令点「模拟评估」，无需真实执行即可预览放行或拦截结果。",
+        .focusGatewayGuideSimTitle: "策略模拟测试卡",
+        .focusGatewayGuideSimBody: "展开下方独立「策略模拟测试」卡片，输入任意安装命令并选择发起方，无需实际执行即可预览放行或拦截效果。",
+        .focusGatewaySimCardTitle: "策略模拟测试",
+        .focusGatewaySimDryRunBadge: "仅演练 · 不实际执行",
+        .focusGatewaySimExpand: "展开测试",
+        .focusGatewaySimCollapse: "收起",
+        .focusGatewaySimCallerLabel: "发起方",
+        .focusGatewaySimCallerAI: "AI 助手",
+        .focusGatewaySimCallerTerminal: "手动终端",
 
         .focusAssetsTitle: "AI 资产与内核沙箱",
         .focusAssetsTabMCP: "MCP 服务",
@@ -1959,13 +1973,13 @@ enum L10n {
         .focusEntrySigActionTitle: "Recommended Action",
         .focusEntrySigActionBody: "Click the folder icon to verify the binary path; stop or uninstall anything unrecognized, then take a security snapshot.",
         .focusGatewayTitle: "Node 02 · AI Install Guard",
-        .focusGatewayTabGateway: "Guard & Simulator",
+        .focusGatewayTabGateway: "Guard",
         .focusGatewayTabLedger: "Install Log",
         .focusGatewayTabNetwork: "Entry & Listening",
         .focusGatewaySearchPlaceholder: "Search package, process chain, or port…",
         .focusGatewayModeAInline: "Mode A · Auto-log & Block High-Risk",
         .focusGatewayModeBInline: "Mode B · Prompt Every Install",
-        .focusGatewaySimulateBtn: "Simulate",
+        .focusGatewaySimulateBtn: "Test Policy",
         .focusGatewayFooterNote: "All install records and snapshots remain encrypted locally for audit and export",
         .focusGatewayExportLedger: "Export Log",
         .focusGatewayRefreshStatus: "Refresh Status",
@@ -1979,8 +1993,15 @@ enum L10n {
         .focusGatewayGuideRisksBody: "Automatically flags typosquatted package names (such as reqeusts instead of requests), unpinned dynamic fetches, and risky install scripts.",
         .focusGatewayGuideModesTitle: "Mode A vs Mode B",
         .focusGatewayGuideModesBody: "Mode A is recommended for daily use: logs low-risk installs silently and prompts only on high-risk actions. Mode B asks for confirmation on every AI package install.",
-        .focusGatewayGuideSimTitle: "Using the Command Simulator",
-        .focusGatewayGuideSimBody: "Type any install command below and click Simulate to preview whether it would be allowed or blocked without actually running it.",
+        .focusGatewayGuideSimTitle: "Policy Simulator Card",
+        .focusGatewayGuideSimBody: "Expand the separate Policy Simulator card below, pick a caller, and test any install command without actually executing it.",
+        .focusGatewaySimCardTitle: "Policy Simulator",
+        .focusGatewaySimDryRunBadge: "Dry run only",
+        .focusGatewaySimExpand: "Open Tester",
+        .focusGatewaySimCollapse: "Hide",
+        .focusGatewaySimCallerLabel: "Caller",
+        .focusGatewaySimCallerAI: "AI Agent",
+        .focusGatewaySimCallerTerminal: "Manual Terminal",
 
         .focusAssetsTitle: "AI Assets & Kernel Sandbox",
         .focusAssetsTabMCP: "MCP Services",

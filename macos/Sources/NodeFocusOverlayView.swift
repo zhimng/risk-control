@@ -29,6 +29,7 @@ struct NodeFocusOverlayView: View {
     @State private var expandedPersistenceId: String? = nil
     @State private var isSignatureGuideExpanded: Bool = false
     @State private var isGatewayGuideExpanded: Bool = false
+    @State private var isGatewaySimulatorExpanded: Bool = false
     @State private var isSBPLViewerExpanded: Bool = true
     @State private var copiedSBPL: Bool = false
     @State private var entryFilter: EntryTrustFilter = .all
@@ -918,6 +919,10 @@ struct NodeFocusOverlayView: View {
                 hairline
                 gatewayControlStrip
                 hairline
+                gatewaySimulatorCard
+                    .padding(.horizontal, 24)
+                    .padding(.vertical, 10)
+                hairline
                 ledgerPreviewList(events: Array(filteredLedgerEvents.prefix(20)), allowExpand: true)
             }
         case .ledger:
@@ -1055,77 +1060,152 @@ struct NodeFocusOverlayView: View {
                     toolManagerPills
                 }
             }
-
-            // Full-width Inline Policy Simulator Bar
-            HStack(spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "terminal")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(RCColor.accent)
-
-                    TextField(viewModel.t(.simPlaceholder), text: $viewModel.simulatorCommand)
-                        .textFieldStyle(.plain)
-                        .font(RCTypography.mono)
-                        .foregroundStyle(RCColor.textPrimary)
-                        .onSubmit {
-                            Task { await viewModel.runSimulation() }
-                        }
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary))
-                .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.85))
-                .frame(minWidth: 210, maxWidth: .infinity)
-
-                Button {
-                    viewModel.simulatorCallerAI.toggle()
-                } label: {
-                    HStack(spacing: 5) {
-                        Circle()
-                            .fill(viewModel.simulatorCallerAI ? RCColor.accent : RCColor.textTertiary)
-                            .frame(width: 6, height: 6)
-                        Text(viewModel.t(.simCallerAIToggle))
-                            .font(.system(size: 11.5, weight: .medium, design: .rounded))
-                            .lineLimit(1)
-                    }
-                    .foregroundStyle(viewModel.simulatorCallerAI ? RCColor.accent : RCColor.textSecondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6.5)
-                    .background(
-                        Capsule(style: .continuous)
-                            .fill(viewModel.simulatorCallerAI ? RCColor.accentSurface : RCColor.surfacePrimary)
-                    )
-                    .overlay(
-                        Capsule(style: .continuous)
-                            .strokeBorder(viewModel.simulatorCallerAI ? RCColor.accent.opacity(0.32) : RCColor.hairline, lineWidth: 0.8)
-                    )
-                }
-                .buttonStyle(.warmPlain)
-
-                Button {
-                    Task { await viewModel.runSimulation() }
-                } label: {
-                    HStack(spacing: 5) {
-                        if viewModel.isSimulating {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(.white)
-                        }
-                        Text(viewModel.isSimulating ? viewModel.t(.simRunningAction) : viewModel.t(.focusGatewaySimulateBtn))
-                            .lineLimit(1)
-                    }
-                }
-                .buttonStyle(WarmCapsuleButtonStyle(horizontalPadding: 15, verticalPadding: 7))
-                .disabled(viewModel.isSimulating || viewModel.simulatorCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-
-            if let eval = viewModel.simulatorEval {
-                simulatorVerdictStrip(eval)
-            }
         }
         .padding(.horizontal, 24)
-        .padding(.vertical, 14)
+        .padding(.vertical, 12)
         .background(RCColor.canvasBackground.opacity(0.45))
+    }
+
+    private var gatewaySimulatorCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: "terminal")
+                    .font(.system(size: 12.5, weight: .medium))
+                    .foregroundStyle(RCColor.textSecondary)
+
+                Text(viewModel.t(.focusGatewaySimCardTitle))
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(RCColor.textPrimary)
+                    .lineLimit(1)
+
+                Text(viewModel.t(.focusGatewaySimDryRunBadge))
+                    .font(.system(size: 10.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(RCColor.textTertiary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.75)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.7))
+
+                Spacer(minLength: 8)
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        isGatewaySimulatorExpanded.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(isGatewaySimulatorExpanded ? viewModel.t(.focusGatewaySimCollapse) : viewModel.t(.focusGatewaySimExpand))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                        Image(systemName: isGatewaySimulatorExpanded ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                }
+                .buttonStyle(.warmPlain)
+            }
+
+            if isGatewaySimulatorExpanded {
+                VStack(alignment: .leading, spacing: 10) {
+                    Rectangle()
+                        .fill(RCColor.hairline)
+                        .frame(height: 0.75)
+                        .padding(.top, 10)
+
+                    HStack(spacing: 10) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "terminal")
+                                .font(.system(size: 12.5, weight: .medium))
+                                .foregroundStyle(RCColor.textTertiary)
+
+                            TextField(viewModel.t(.simPlaceholder), text: $viewModel.simulatorCommand)
+                                .textFieldStyle(.plain)
+                                .font(RCTypography.mono)
+                                .foregroundStyle(RCColor.textPrimary)
+                                .onSubmit {
+                                    Task { await viewModel.runSimulation() }
+                                }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary))
+                        .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.85))
+                        .frame(minWidth: 190, maxWidth: .infinity)
+
+                        HStack(spacing: 6) {
+                            Text(viewModel.t(.focusGatewaySimCallerLabel))
+                                .font(RCTypography.caption)
+                                .foregroundStyle(RCColor.textTertiary)
+                                .lineLimit(1)
+                                .fixedSize()
+
+                            HStack(spacing: 2) {
+                                simulatorCallerPill(title: viewModel.t(.focusGatewaySimCallerAI), isAI: true)
+                                simulatorCallerPill(title: viewModel.t(.focusGatewaySimCallerTerminal), isAI: false)
+                            }
+                            .padding(2.5)
+                            .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary))
+                            .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                        }
+
+                        Button {
+                            Task { await viewModel.runSimulation() }
+                        } label: {
+                            HStack(spacing: 5) {
+                                if viewModel.isSimulating {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                }
+                                Text(viewModel.isSimulating ? viewModel.t(.simRunningAction) : viewModel.t(.focusGatewaySimulateBtn))
+                                    .lineLimit(1)
+                            }
+                        }
+                        .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 13, verticalPadding: 6.5))
+                        .disabled(viewModel.isSimulating || viewModel.simulatorCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+
+                    if let eval = viewModel.simulatorEval {
+                        simulatorVerdictStrip(eval)
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.surfaceSecondary.opacity(0.62))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.hairline, lineWidth: 0.8)
+        )
+    }
+
+    private func simulatorCallerPill(title: String, isAI: Bool) -> some View {
+        let selected = viewModel.simulatorCallerAI == isAI
+        return Button {
+            withAnimation(.easeOut(duration: 0.14)) {
+                viewModel.simulatorCallerAI = isAI
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundStyle(selected ? RCColor.accent : RCColor.textSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 4)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(selected ? RCColor.accentSurface : Color.clear)
+                )
+        }
+        .buttonStyle(.warmPlain)
     }
 
     private var modeSegmentedSelector: some View {
