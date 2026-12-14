@@ -37,8 +37,11 @@ struct NodeFocusOverlayView: View {
     @State private var isSignatureGuideExpanded: Bool = false
     @State private var isGatewayGuideExpanded: Bool = false
     @State private var showAssetsGuide: Bool = false
+    @State private var showVaultGuide: Bool = false
+    @State private var showSentinelGuide: Bool = false
+    @State private var showSeatbeltGuide: Bool = false
     @State private var isGatewaySimulatorExpanded: Bool = false
-    @State private var isSBPLViewerExpanded: Bool = true
+    @State private var showSBPLScript: Bool = false
     @State private var copiedSBPL: Bool = false
     @State private var entryFilter: EntryTrustFilter = .all
     @State private var entrySort: EntrySortOption = .risk
@@ -2475,12 +2478,152 @@ struct NodeFocusOverlayView: View {
     private var vaultContent: some View {
         switch viewModel.vaultTab {
         case .credentials:
-            credentialCheckList(nonSSHCredentials)
+            VStack(spacing: 0) {
+                vaultGuideBanner
+                    .padding(.horizontal, 24)
+                    .padding(.top, 14)
+                    .padding(.bottom, 10)
+                hairline
+                credentialCheckList(nonSSHCredentials)
+            }
         case .protectedPaths:
             protectedPathsEditor
         case .ssh:
             credentialCheckList(sshCredentials)
         }
+    }
+
+    private var vaultGuideBanner: some View {
+        collapsible2x2GuideBanner(
+            icon: "lock.shield",
+            title: viewModel.t(.focusVaultGuideTitle),
+            summary: viewModel.t(.focusVaultGuideSummary),
+            isExpanded: $showVaultGuide,
+            topRow: (
+                (viewModel.t(.focusVaultGuideBrowserTitle), viewModel.t(.focusVaultGuideBrowserBody)),
+                (viewModel.t(.focusVaultGuideCLITitle), viewModel.t(.focusVaultGuideCLIBody))
+            ),
+            bottomRow: (
+                (viewModel.t(.focusVaultGuidePathsTitle), viewModel.t(.focusVaultGuidePathsBody)),
+                (viewModel.t(.focusVaultGuideLevelsTitle), viewModel.t(.focusVaultGuideLevelsBody))
+            )
+        )
+    }
+
+    private var sentinelGuideBanner: some View {
+        collapsible2x2GuideBanner(
+            icon: "checkmark.shield",
+            title: viewModel.t(.focusSentinelGuideTitle),
+            summary: viewModel.t(.focusSentinelGuideSummary),
+            isExpanded: $showSentinelGuide,
+            topRow: (
+                (viewModel.t(.focusSentinelGuideWatchTitle), viewModel.t(.focusSentinelGuideWatchBody)),
+                (viewModel.t(.focusSentinelGuideDecoyTitle), viewModel.t(.focusSentinelGuideDecoyBody))
+            ),
+            bottomRow: (
+                (viewModel.t(.focusSentinelGuideScopeTitle), viewModel.t(.focusSentinelGuideScopeBody)),
+                (viewModel.t(.focusSentinelGuideAlertTitle), viewModel.t(.focusSentinelGuideAlertBody))
+            )
+        )
+    }
+
+    private var seatbeltGuideBanner: some View {
+        collapsible2x2GuideBanner(
+            icon: "lock.shield",
+            title: viewModel.t(.focusSeatbeltGuideTitle),
+            summary: viewModel.t(.focusSeatbeltGuideSummary),
+            isExpanded: $showSeatbeltGuide,
+            topRow: (
+                (viewModel.t(.focusSeatbeltGuideWhatTitle), viewModel.t(.focusSeatbeltGuideWhatBody)),
+                (viewModel.t(.focusSeatbeltGuideUsageTitle), viewModel.t(.focusSeatbeltGuideUsageBody))
+            ),
+            bottomRow: (
+                (viewModel.t(.focusSeatbeltGuideSBPLTitle), viewModel.t(.focusSeatbeltGuideSBPLBody)),
+                (viewModel.t(.focusSeatbeltGuideRulesTitle), viewModel.t(.focusSeatbeltGuideRulesBody))
+            )
+        )
+    }
+
+    private func collapsible2x2GuideBanner(
+        icon: String,
+        title: String,
+        summary: String,
+        isExpanded: Binding<Bool>,
+        topRow: ((title: String, body: String), (title: String, body: String)),
+        bottomRow: ((title: String, body: String), (title: String, body: String))
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(RCColor.accent)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
+
+                    if !isExpanded.wrappedValue {
+                        Text(summary)
+                            .font(RCTypography.caption)
+                            .foregroundStyle(RCColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                }
+
+                Spacer(minLength: 8)
+
+                Button {
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                        isExpanded.wrappedValue.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(isExpanded.wrappedValue ? viewModel.t(.focusEntrySigGuideCollapse) : viewModel.t(.focusEntrySigGuideExpand))
+                            .font(.system(size: 11, weight: .medium, design: .rounded))
+                        Image(systemName: isExpanded.wrappedValue ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 9.5, weight: .semibold))
+                    }
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4.5)
+                    .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                    .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                }
+                .buttonStyle(.warmPlain)
+                .pointerOnHover()
+            }
+
+            if isExpanded.wrappedValue {
+                Rectangle()
+                    .fill(RCColor.accent.opacity(0.14))
+                    .frame(height: 0.75)
+                    .padding(.vertical, 10)
+
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(title: topRow.0.title, body: topRow.0.body)
+                        signatureGuideCell(title: topRow.1.title, body: topRow.1.body)
+                    }
+                    HStack(alignment: .top, spacing: 20) {
+                        signatureGuideCell(title: bottomRow.0.title, body: bottomRow.0.body)
+                        signatureGuideCell(title: bottomRow.1.title, body: bottomRow.1.body)
+                    }
+                }
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 11)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.accentSurface.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.accent.opacity(0.18), lineWidth: 0.85)
+        )
     }
 
     @ViewBuilder
@@ -2507,7 +2650,7 @@ struct NodeFocusOverlayView: View {
     private func credentialCheckRow(_ check: CredentialCheck) -> some View {
         let st = check.status.lowercased()
         let isWarnOrFail = st == "fail" || st == "warn"
-        let dotLevel: RiskLevel = st == "fail" ? .critical : (st == "warn" ? .high : .low)
+        let dotLevel: RiskLevel = st == "fail" ? .critical : (st == "warn" ? .high : (st == "info" ? .info : .low))
         let evidenceText = check.path ?? (check.detail.isEmpty ? nil : check.detail)
         let guidance = check.remediation?.isEmpty == false ? check.remediation! : check.detail
 
@@ -2556,7 +2699,7 @@ struct NodeFocusOverlayView: View {
                 }
                 .buttonStyle(WarmIconButtonStyle())
                 .help(viewModel.t(.actionRevealInFinder))
-            } else {
+            } else if st != "info" {
                 Button {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.82)) {
                         viewModel.vaultTab = .protectedPaths
@@ -2722,6 +2865,7 @@ struct NodeFocusOverlayView: View {
                     Text("\(viewModel.t(.baselineLatestLabel)): \(viewModel.latestBaselineTimestampText)")
                         .font(RCTypography.monoSmall)
                         .foregroundStyle(RCColor.textSecondary)
+                        .lineLimit(1)
                 }
 
                 Spacer(minLength: 8)
@@ -2850,9 +2994,17 @@ struct NodeFocusOverlayView: View {
     }
 
     private var sentinelAlertsContent: some View {
-        VStack(spacing: 12) {
-            // Canary & Sentinel Status Strip
-            HStack(spacing: 12) {
+        VStack(spacing: 0) {
+            sentinelGuideBanner
+                .padding(.horizontal, 24)
+                .padding(.top, 14)
+                .padding(.bottom, 10)
+
+            hairline
+
+            VStack(spacing: 12) {
+                // Canary & Sentinel Status Strip
+                HStack(spacing: 12) {
                 let canaryState = viewModel.canaryState
                 let canaryTint: Color = canaryState == .triggered ? RCColor.criticalText : (canaryState == .intact ? RCColor.healthy : RCColor.textTertiary)
                 let canaryBg: Color = canaryState == .triggered ? RCColor.criticalSurface : (canaryState == .intact ? RCColor.healthySurface : RCColor.surfaceSecondary)
@@ -2950,6 +3102,7 @@ struct NodeFocusOverlayView: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 14)
                 }
+            }
             }
         }
     }
@@ -3069,6 +3222,8 @@ struct NodeFocusOverlayView: View {
     private var seatbeltTesterContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                seatbeltGuideBanner
+
                 // Preset & Network Policy Controls
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 16) {
@@ -3177,17 +3332,17 @@ struct NodeFocusOverlayView: View {
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(fg.opacity(0.25), lineWidth: 0.85))
                 }
 
-                // Live SBPL Profile Viewer
+                // Live SBPL Profile Viewer (collapsed by default)
                 if let profile = viewModel.sandboxProfile {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 10) {
                             Button {
-                                withAnimation(.easeOut(duration: 0.18)) {
-                                    isSBPLViewerExpanded.toggle()
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                                    showSBPLScript.toggle()
                                 }
                             } label: {
                                 HStack(spacing: 6) {
-                                    Image(systemName: isSBPLViewerExpanded ? "chevron.down" : "chevron.right")
+                                    Image(systemName: showSBPLScript ? "chevron.down" : "chevron.right")
                                         .font(.system(size: 11, weight: .semibold))
                                     Text(viewModel.t(.sandboxSBPLViewerTitle))
                                         .font(.system(size: 12.5, weight: .semibold, design: .rounded))
@@ -3195,6 +3350,7 @@ struct NodeFocusOverlayView: View {
                                 .foregroundStyle(RCColor.textPrimary)
                             }
                             .buttonStyle(.warmPlain)
+                            .pointerOnHover()
 
                             Spacer(minLength: 8)
 
@@ -3211,22 +3367,62 @@ struct NodeFocusOverlayView: View {
                             )
 
                             Button {
-                                viewModel.copyToPasteboard(profile.sbpl, toast: viewModel.t(.actionCopied))
-                                copiedSBPL = true
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
-                                    copiedSBPL = false
+                                withAnimation(.spring(response: 0.28, dampingFraction: 0.85)) {
+                                    showSBPLScript.toggle()
                                 }
                             } label: {
-                                Label(
-                                    copiedSBPL ? viewModel.t(.actionCopied) : viewModel.t(.sandboxCopySBPLAction),
-                                    systemImage: copiedSBPL ? "checkmark" : "doc.on.doc"
-                                )
-                                .font(RCTypography.caption)
+                                HStack(spacing: 4) {
+                                    Text(showSBPLScript ? viewModel.t(.focusSeatbeltCollapseScript) : viewModel.t(.focusSeatbeltExpandScript))
+                                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                                    Image(systemName: showSBPLScript ? "chevron.up" : "chevron.down")
+                                        .font(.system(size: 9.5, weight: .semibold))
+                                }
+                                .foregroundStyle(RCColor.textSecondary)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4.5)
+                                .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary.opacity(0.85)))
+                                .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
                             }
-                            .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 11, verticalPadding: 5))
+                            .buttonStyle(.warmPlain)
+                            .pointerOnHover()
                         }
 
-                        if isSBPLViewerExpanded {
+                        if showSBPLScript {
+                            HStack(alignment: .center, spacing: 10) {
+                                HStack(alignment: .top, spacing: 6) {
+                                    Image(systemName: "info.circle")
+                                        .font(.system(size: 11.5, weight: .medium))
+                                        .foregroundStyle(RCColor.accent)
+                                        .padding(.top, 1)
+                                    Text(viewModel.t(.focusSeatbeltSBPLInlineExplain))
+                                        .font(RCTypography.caption)
+                                        .foregroundStyle(RCColor.textSecondary)
+                                        .lineSpacing(2)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+
+                                Spacer(minLength: 8)
+
+                                Button {
+                                    viewModel.copyToPasteboard(profile.sbpl, toast: viewModel.t(.actionCopied))
+                                    copiedSBPL = true
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+                                        copiedSBPL = false
+                                    }
+                                } label: {
+                                    Label(
+                                        copiedSBPL ? viewModel.t(.actionCopied) : viewModel.t(.sandboxCopySBPLAction),
+                                        systemImage: copiedSBPL ? "checkmark" : "doc.on.doc"
+                                    )
+                                    .font(RCTypography.caption)
+                                }
+                                .buttonStyle(WarmSecondaryButtonStyle(horizontalPadding: 11, verticalPadding: 5))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(RCColor.accentSurface.opacity(0.5)))
+                            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(RCColor.accent.opacity(0.16), lineWidth: 0.75))
+
                             ScrollView {
                                 Text(profile.sbpl)
                                     .font(RCTypography.monoSmall)
@@ -3238,6 +3434,7 @@ struct NodeFocusOverlayView: View {
                             .frame(minHeight: 140, maxHeight: 210)
                             .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(RCColor.canvasBackground))
                             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.75))
+                            .transition(.opacity.combined(with: .move(edge: .top)))
                         }
                     }
                     .padding(14)
@@ -3245,7 +3442,9 @@ struct NodeFocusOverlayView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.85))
                 }
             }
-            .padding(24)
+            .padding(.horizontal, 24)
+            .padding(.top, 14)
+            .padding(.bottom, 24)
         }
     }
 

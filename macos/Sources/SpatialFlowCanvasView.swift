@@ -820,6 +820,7 @@ struct SpatialFlowCanvasView: View {
                     Text(viewModel.t(.flowNode04Tag))
                         .font(RCTypography.caption)
                         .foregroundStyle(accent)
+                        .lineLimit(1)
                     Spacer()
                     Image(systemName: "lock.shield")
                         .font(.system(size: 14, weight: .medium))
@@ -884,10 +885,13 @@ struct SpatialFlowCanvasView: View {
                     Text(viewModel.t(.flowBypassBaselineTitle))
                         .font(RCTypography.display(14.5, weight: .semibold))
                         .foregroundStyle(RCColor.textPrimary)
-                    Spacer()
+                        .lineLimit(1)
+                    Spacer(minLength: 6)
                     Text(stampText)
                         .font(RCTypography.monoSmall)
                         .foregroundStyle(RCColor.textTertiary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
 
                 Text(viewModel.t(.flowBypassBaselineExplain))
@@ -943,6 +947,7 @@ struct SpatialFlowCanvasView: View {
                     Text(viewModel.t(.flowBypassSentinelTitle))
                         .font(RCTypography.display(14.5, weight: .semibold))
                         .foregroundStyle(RCColor.textPrimary)
+                        .lineLimit(1)
 
                     Spacer(minLength: 4)
 

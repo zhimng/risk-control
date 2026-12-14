@@ -124,6 +124,27 @@ func TestOnePasswordPostureAndBrowserChecks(t *testing.T) {
 	assertCheckStatus(t, frag.CredentialChecks, "1password", "Per-command biometric prompt for op CLI", "manual_verify", model.RiskInfo)
 }
 
+func TestOnePasswordMissingCLIAgentAreInfoNotWarn(t *testing.T) {
+	home := t.TempDir()
+	root := t.TempDir()
+
+	// Presence of browser password store must remain a warning while missing op CLI and 1Password SSH Agent are info recommendations.
+	mustWriteFile(t, filepath.Join(home, "Library", "Application Support", "Google", "Chrome", "Default", "Login Data"), "SENTINEL", 0o600)
+
+	s := &scanner{
+		environ: func() []string { return nil },
+		getenv:  func(string) string { return "" },
+	}
+	frag, err := s.Scan(context.Background(), model.ScanOptions{HomeDir: home, RootDir: root})
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+
+	assertCheckStatus(t, frag.CredentialChecks, "1password", "1Password CLI (op) not detected", "info", model.RiskInfo)
+	assertCheckStatus(t, frag.CredentialChecks, "1password", "1Password SSH Agent not detected", "info", model.RiskInfo)
+	assertCheckStatus(t, frag.CredentialChecks, "1password", "Browser built-in password store detected", "warn", model.RiskMedium)
+}
+
 func TestPlaintextSecretsNeverLeakAndSafeReferencesIgnored(t *testing.T) {
 	home := t.TempDir()
 	root := t.TempDir()

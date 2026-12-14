@@ -520,7 +520,10 @@ final class AppViewModel: ObservableObject {
 
     var latestBaselineTimestampText: String {
         if let date = report?.baselineDiff.baselineTime ?? baselines.first?.createdAt {
-            return Self.shortTimeFormatter.string(from: date)
+            let formatter = Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
+                ? Self.monthDayTimeFormatter
+                : Self.fullDateTimeFormatter
+            return formatter.string(from: date)
         }
         return t(.flowBypassBaselineNoSnapshot)
     }
@@ -1392,9 +1395,15 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    private static let shortTimeFormatter: DateFormatter = {
+    private static let monthDayTimeFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.dateFormat = "HH:mm"
+        f.dateFormat = "MM-dd HH:mm"
+        return f
+    }()
+
+    private static let fullDateTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm"
         return f
     }()
 

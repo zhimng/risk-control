@@ -166,6 +166,15 @@ enum RCColor {
         dark: rgb(229, 169, 82, 0.16)
     )
 
+    static let suggestionText = adaptive(
+        light: rgb(56, 108, 158),          // #386C9E Calm Slate Blue
+        dark: rgb(126, 182, 232)           // #7EB6E8 Soft Sky Blue
+    )
+    static let suggestionSurface = adaptive(
+        light: rgb(235, 243, 250),         // #EBF3FA Soft Mist Blue
+        dark: rgb(126, 182, 232, 0.16)
+    )
+
     static let caution = mediumText
     static let danger = criticalText
 
@@ -921,6 +930,8 @@ struct StatusBadge: View {
             return ("exclamationmark.triangle.fill", RCColor.mediumText, RCColor.mediumSurface)
         case "fail":
             return ("xmark.octagon.fill", RCColor.criticalText, RCColor.criticalSurface)
+        case "info":
+            return ("lightbulb", RCColor.suggestionText, RCColor.suggestionSurface)
         case "manual_verify":
             return ("info.circle.fill", RCColor.infoText, RCColor.infoSurface)
         default:

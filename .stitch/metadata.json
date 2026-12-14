@@ -57,7 +57,7 @@
     {
       "id": "390087015d604a8d8d27f9787a2592c2",
       "slug": "vault-focus",
-      "title": "RiskControl 暖陶晨曦 — 1Password 与核心金库 (Day Mode)",
+      "title": "RiskControl 暖陶晨曦 — 1Password 与密码安全 (Day Mode)",
       "theme": "day",
       "deviceType": "DESKTOP",
       "htmlPath": ".stitch/designs/vault-focus.html",
@@ -75,7 +75,7 @@
     {
       "id": "e8750b5bae4d4e7ba50879d20825ff48",
       "slug": "sentinel-focus",
-      "title": "RiskControl 暗夜炭火 — 后台哨兵 & 蜜罐 (Night Mode)",
+      "title": "RiskControl 暗夜炭火 — 后台守护与防窃密 (Night Mode)",
       "theme": "night",
       "deviceType": "DESKTOP",
       "htmlPath": ".stitch/designs/sentinel-focus.html",

@@ -91,14 +91,6 @@ struct MenuBarView: View {
                 }
 
                 menuBarActionRow(
-                    icon: "eye.slash",
-                    title: viewModel.t(.menuBarHideWindow)
-                ) {
-                    onClosePopover?()
-                    viewModel.hideMainWindow()
-                }
-
-                menuBarActionRow(
                     icon: "dot.radiowaves.left.and.right",
                     title: viewModel.isScanning ? viewModel.t(.dockScanning) : viewModel.t(.dockFullScan),
                     disabled: viewModel.isScanning
@@ -106,15 +98,37 @@ struct MenuBarView: View {
                     Task { await viewModel.scanNow() }
                 }
 
-                menuBarActionRow(
-                    icon: "dock.rectangle",
-                    title: viewModel.hideDockIcon ? viewModel.t(.menuBarShowDockIcon) : viewModel.t(.menuBarHideDockIcon),
-                    trailingBadge: viewModel.hideDockIcon ? viewModel.t(.menuBarStatusOff) : viewModel.t(.menuBarStatusOn),
-                    badgeTint: viewModel.hideDockIcon ? RCColor.textSecondary : RCColor.healthy,
-                    badgeSurface: viewModel.hideDockIcon ? RCColor.surfaceSecondary : RCColor.healthySurface
-                ) {
-                    viewModel.toggleDockIconVisibility()
+                HStack(spacing: 9) {
+                    Image(systemName: "dock.rectangle")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(RCColor.textSecondary)
+                        .frame(width: 18)
+
+                    Text(viewModel.t(.menuBarShowDockToggle))
+                        .font(.system(size: 12.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(RCColor.textPrimary)
+
+                    Spacer(minLength: 8)
+
+                    Toggle(
+                        "",
+                        isOn: Binding(
+                            get: { !viewModel.hideDockIcon },
+                            set: { show in
+                                if viewModel.hideDockIcon == show {
+                                    viewModel.toggleDockIconVisibility()
+                                }
+                            }
+                        )
+                    )
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(RCColor.accent)
+                    .labelsHidden()
+                    .pointerOnHover()
                 }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
             }
 
             Rectangle()
@@ -192,9 +206,6 @@ struct MenuBarView: View {
         icon: String,
         title: String,
         trailing: String? = nil,
-        trailingBadge: String? = nil,
-        badgeTint: Color = RCColor.textSecondary,
-        badgeSurface: Color = RCColor.surfaceSecondary,
         disabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
@@ -211,9 +222,7 @@ struct MenuBarView: View {
 
                 Spacer()
 
-                if let trailingBadge {
-                    SurgeBadge(text: trailingBadge, tint: badgeTint, surface: badgeSurface)
-                } else if let trailing {
+                if let trailing {
                     Text(trailing)
                         .font(RCTypography.monoSmall)
                         .foregroundStyle(RCColor.textTertiary)
@@ -228,6 +237,6 @@ struct MenuBarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.warmPlain)
-        .disabled(disabled)
+        .disabledWithCursor(disabled)
     }
 }

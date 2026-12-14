@@ -130,8 +130,40 @@ struct SmokeTest {
                 fail("Expected non-empty Node 03 guide/filter L10n string for \(key.rawValue)")
             }
         }
+        let vaultSentinelSeatbeltGuideKeys: [L10nKey] = [
+            .statusInfo,
+            .menuBarShowDockToggle,
+            .focusVaultGuideTitle, .focusVaultGuideSummary,
+            .focusVaultGuideBrowserTitle, .focusVaultGuideBrowserBody,
+            .focusVaultGuideCLITitle, .focusVaultGuideCLIBody,
+            .focusVaultGuidePathsTitle, .focusVaultGuidePathsBody,
+            .focusVaultGuideLevelsTitle, .focusVaultGuideLevelsBody,
+            .focusSentinelGuideTitle, .focusSentinelGuideSummary,
+            .focusSentinelGuideWatchTitle, .focusSentinelGuideWatchBody,
+            .focusSentinelGuideDecoyTitle, .focusSentinelGuideDecoyBody,
+            .focusSentinelGuideScopeTitle, .focusSentinelGuideScopeBody,
+            .focusSentinelGuideAlertTitle, .focusSentinelGuideAlertBody,
+            .focusSeatbeltGuideTitle, .focusSeatbeltGuideSummary,
+            .focusSeatbeltGuideWhatTitle, .focusSeatbeltGuideWhatBody,
+            .focusSeatbeltGuideUsageTitle, .focusSeatbeltGuideUsageBody,
+            .focusSeatbeltGuideSBPLTitle, .focusSeatbeltGuideSBPLBody,
+            .focusSeatbeltGuideRulesTitle, .focusSeatbeltGuideRulesBody,
+            .focusSeatbeltSBPLInlineExplain,
+            .focusSeatbeltExpandScript, .focusSeatbeltCollapseScript
+        ]
+        for key in vaultSentinelSeatbeltGuideKeys {
+            if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {
+                fail("Expected non-empty Node 04/06/MenuBar polish L10n string for \(key.rawValue)")
+            }
+        }
+        if L10n.credentialStatus("info", lang: .zhHans) != "优化建议" {
+            fail("Expected credentialStatus(\"info\") zh-Hans == '优化建议', got '\(L10n.credentialStatus("info", lang: .zhHans))'")
+        }
+        if L10n.credentialStatus("info", lang: .en) != "Suggestion" {
+            fail("Expected credentialStatus(\"info\") en == 'Suggestion', got '\(L10n.credentialStatus("info", lang: .en))'")
+        }
 
-        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, Node 01 filter/detail, Node 02 de-jargon/guide, Node 03 isolation/guide/filter, and Dock/MenuBar assertions).")
+        print("PASS: All \(L10nKey.allCases.count) L10n keys validated for zh-Hans and en purity (including appearance, baseline explainer, Node 01 filter/detail, Node 02 de-jargon/guide, Node 03 isolation/guide/filter, Node 04/06 guides, and Dock/MenuBar assertions).")
     }
 
     private static func resolveSourcesDir() -> URL {

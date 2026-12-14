@@ -95,6 +95,7 @@ enum L10nKey: String, CaseIterable {
     case statusPass
     case statusWarn
     case statusFail
+    case statusInfo
     case statusManualVerify
 
     // Score & Overview
@@ -613,6 +614,16 @@ enum L10nKey: String, CaseIterable {
     case focusVaultRecheckBtn
     case focusVaultManagePathsBtn
     case focusVaultFooterPrivacyNote
+    case focusVaultGuideTitle
+    case focusVaultGuideSummary
+    case focusVaultGuideBrowserTitle
+    case focusVaultGuideBrowserBody
+    case focusVaultGuideCLITitle
+    case focusVaultGuideCLIBody
+    case focusVaultGuidePathsTitle
+    case focusVaultGuidePathsBody
+    case focusVaultGuideLevelsTitle
+    case focusVaultGuideLevelsBody
 
     case focusBypassTitle
     case focusSnapshotTitle
@@ -625,6 +636,29 @@ enum L10nKey: String, CaseIterable {
     case focusBypassTakeNewBaseline
     case focusBypassQuickRuleTest
     case focusBypassRunRuleTest
+    case focusSentinelGuideTitle
+    case focusSentinelGuideSummary
+    case focusSentinelGuideWatchTitle
+    case focusSentinelGuideWatchBody
+    case focusSentinelGuideDecoyTitle
+    case focusSentinelGuideDecoyBody
+    case focusSentinelGuideScopeTitle
+    case focusSentinelGuideScopeBody
+    case focusSentinelGuideAlertTitle
+    case focusSentinelGuideAlertBody
+    case focusSeatbeltGuideTitle
+    case focusSeatbeltGuideSummary
+    case focusSeatbeltGuideWhatTitle
+    case focusSeatbeltGuideWhatBody
+    case focusSeatbeltGuideUsageTitle
+    case focusSeatbeltGuideUsageBody
+    case focusSeatbeltGuideSBPLTitle
+    case focusSeatbeltGuideSBPLBody
+    case focusSeatbeltGuideRulesTitle
+    case focusSeatbeltGuideRulesBody
+    case focusSeatbeltSBPLInlineExplain
+    case focusSeatbeltExpandScript
+    case focusSeatbeltCollapseScript
     case searchJumpNode01
     case searchJumpSentinel
 
@@ -668,6 +702,7 @@ enum L10nKey: String, CaseIterable {
     case menuBarHideWindow
     case menuBarHideDockIcon
     case menuBarShowDockIcon
+    case menuBarShowDockToggle
     case menuBarToggleDockIcon
     case menuBarQuitFull
     case dockHiddenToast
@@ -729,6 +764,7 @@ enum L10n {
         case "pass": return string(.statusPass, lang: lang)
         case "warn": return string(.statusWarn, lang: lang)
         case "fail": return string(.statusFail, lang: lang)
+        case "info": return string(.statusInfo, lang: lang)
         case "manual_verify": return string(.statusManualVerify, lang: lang)
         default: return status
         }
@@ -927,6 +963,7 @@ enum L10n {
         .statusPass: "通过",
         .statusWarn: "告警",
         .statusFail: "失败",
+        .statusInfo: "优化建议",
         .statusManualVerify: "需人工核验",
 
         .overviewTitle: "安全态势总览",
@@ -1173,9 +1210,9 @@ enum L10n {
         .sentinelStoppedBadge: "未运行",
         .sentinelEnableAction: "启用后台哨兵",
         .sentinelDisableAction: "停用后台哨兵",
-        .sentinelCheckNowAction: "立即巡检",
-        .sentinelCheckingAction: "巡检中…",
-        .sentinelCanaryToggle: "Canary 蜜罐陷阱",
+        .sentinelCheckNowAction: "立即检查",
+        .sentinelCheckingAction: "正在检查…",
+        .sentinelCanaryToggle: "防窃密诱饵文件",
         .sentinelCanaryPathLabel: "Canary 诱饵路径",
         .sentinelWatchedCountLabel: "受监控目标",
         .sentinelAlertCountLabel: "累计告警",
@@ -1232,7 +1269,7 @@ enum L10n {
         .sandboxVerdictAllowed: "ALLOW · 规则允许放行",
         .sandboxVerdictDenied: "DENY · 内核沙箱已阻断访问",
         .sandboxMatchedRuleLabel: "命中 SBPL 规则",
-        .sandboxSBPLViewerTitle: "查看生成的 SBPL 策略脚本",
+        .sandboxSBPLViewerTitle: "底层 SBPL 策略脚本（高级）",
         .sandboxCopySBPLAction: "复制 SBPL",
         .sandboxDeniedPathsLabel: "受阻断敏感路径",
         .sandboxWritableDirsLabel: "可写入目录",
@@ -1252,7 +1289,7 @@ enum L10n {
         .mcpSectionInspectorTitle: "Seatbelt 内核沙箱状态",
 
         .menuBarShimGuardLabel: "包安装实时拦截",
-        .menuBarSentinelLabel: "后台实时哨兵 & 蜜罐",
+        .menuBarSentinelLabel: "后台守护与防窃密",
         .menuBarStatusOn: "已开启",
         .menuBarStatusOff: "已暂停",
         .menuBarAlertsCountFormat: "%d 告警",
@@ -1322,9 +1359,9 @@ enum L10n {
         .flowNode03SandboxProtected: "MCP 隔离保护已开启",
         .flowNode03SandboxUnwrappedFormat: "%d 个 MCP 未隔离",
 
-        .flowNode04Tag: "04 · 终端金库",
-        .flowNode04Title: "1Password 与核心金库",
-        .flowNode04Subtitle: "凭证与私钥访问需经独立生物识别授权",
+        .flowNode04Tag: "04 · 密码安全",
+        .flowNode04Title: "1Password 与密码安全",
+        .flowNode04Subtitle: "检查浏览器密码、1Password 与 SSH 私钥安全",
         .flowNode04IsolatedFooter: "1Password · 钥匙串 · SSH 已隔离保护",
         .flowNode04AlertFooterFormat: "发现 %d 项凭据风险待核查",
 
@@ -1336,14 +1373,14 @@ enum L10n {
         .flowBypassBaselineAddedFormat: "+%d 新增",
         .flowBypassBaselineModifiedFormat: "%d 篡改",
 
-        .flowBypassSentinelTitle: "后台哨兵 & 蜜罐",
+        .flowBypassSentinelTitle: "后台守护与防窃密",
         .flowBypassSentinelGuarding: "守护中",
         .flowBypassSentinelSilenced: "已静默",
         .flowBypassSentinelAlertPillFormat: "%d 条告警",
-        .flowBypassSentinelSubtitle: "实时监测启动项、脚本与 Canary 蜜罐",
-        .flowBypassSentinelCanaryLabel: "诱饵文件状态",
+        .flowBypassSentinelSubtitle: "定时检查启动项、配置文件与防窃密诱饵文件",
+        .flowBypassSentinelCanaryLabel: "防窃密诱饵状态",
         .flowBypassSentinelCanaryIntact: "完整未触发",
-        .flowBypassSentinelCanaryTriggered: "蜜罐告警触发",
+        .flowBypassSentinelCanaryTriggered: "诱饵已被触发",
         .flowBypassSentinelCanaryOff: "诱饵未部署",
 
         .overlayEscClose: "Esc 关闭",
@@ -1421,25 +1458,58 @@ enum L10n {
         .focusAssetsFilterIsolated: "已隔离",
         .focusAssetsFilterOther: "技能与插件",
 
-        .focusVaultTitle: "1Password 与核心金库",
+        .focusVaultTitle: "1Password 与密码安全",
         .focusVaultTabCredentials: "1Password 与密钥体检",
         .focusVaultTabProtectedPaths: "受保护金库禁区",
         .focusVaultTabSSH: "SSH 私钥卫生",
         .focusVaultRecheckBtn: "重新核验凭据",
-        .focusVaultManagePathsBtn: "管理金库保护路径",
+        .focusVaultManagePathsBtn: "管理受保护目录",
         .focusVaultFooterPrivacyNote: "RiskControl 仅校验文件权限与配置结构，绝不读取或上传任何真实密码与私钥内容",
+        .focusVaultGuideTitle: "为什么建议关闭浏览器密码库，并配合 1Password CLI 与 SSH Agent？",
+        .focusVaultGuideSummary: "集中托管密码与私钥可大幅降低明文泄露风险；「优化建议」仅用于进阶加固，不代表已遭入侵。",
+        .focusVaultGuideBrowserTitle: "浏览器密码库风险",
+        .focusVaultGuideBrowserBody: "浏览器内置密码库易受恶意扩展或窃密木马批量读取；建议关闭自动保存并改由 1Password 集中加密托管。",
+        .focusVaultGuideCLITitle: "1Password CLI 与 SSH Agent",
+        .focusVaultGuideCLIBody: "开启后可在命令行与 Git 操作时按需通过生物识别解锁密钥，无需在 .env 或磁盘中留存明文私钥。",
+        .focusVaultGuidePathsTitle: "受保护目录如何生效",
+        .focusVaultGuidePathsBody: "添加到受保护目录列表的敏感路径会被纳入审计，并在开启 MCP 隔离保护时由系统沙箱自动拦截读写。",
+        .focusVaultGuideLevelsTitle: "风险告警与优化建议",
+        .focusVaultGuideLevelsBody: "「失败」与「告警」表示存在明文泄露或权限过宽，需及时修复；「优化建议」仅为进阶安全提示，不计入风险告警。",
 
-        .focusBypassTitle: "旁路闭环 · 系统安全快照 & 后台哨兵 · Canary 蜜罐",
+        .focusBypassTitle: "旁路闭环 · 系统安全快照 & 后台守护与防窃密",
         .focusSnapshotTitle: "系统安全快照",
         .focusSnapshotSearchPlaceholder: "搜索快照变更项或路径…",
-        .focusSentinelTitle: "后台哨兵 & 蜜罐",
+        .focusSentinelTitle: "后台守护与防窃密",
         .focusBypassTabBaseline: "安全快照对比",
-        .focusBypassTabSentinel: "哨兵告警 & Canary 蜜罐",
-        .focusBypassTabSeatbelt: "Seatbelt 规则测试器",
+        .focusBypassTabSentinel: "后台守护与防窃密",
+        .focusBypassTabSeatbelt: "隔离保护规则（基于 macOS Seatbelt）",
         .focusBypassLiveListening: "实时监听中",
         .focusBypassTakeNewBaseline: "拍下新快照",
         .focusBypassQuickRuleTest: "Seatbelt 沙箱规则快速测试",
         .focusBypassRunRuleTest: "测试规则",
+        .focusSentinelGuideTitle: "什么是后台守护与防窃密诱饵文件？定时检查会监控什么？",
+        .focusSentinelGuideSummary: "定时比对启动项与关键配置变化，并通过防窃密诱饵文件（原 Canary 蜜罐）第一时间发现异常偷读行为。",
+        .focusSentinelGuideWatchTitle: "后台守护做什么",
+        .focusSentinelGuideWatchBody: "通过轻量级 macOS 后台任务定期校验关键配置文件的 SHA-256 指纹，关闭主窗口后也能持续静默守护。",
+        .focusSentinelGuideDecoyTitle: "什么是防窃密诱饵文件",
+        .focusSentinelGuideDecoyBody: "即安全领域常说的 Canary 蜜罐文件：在本地放置一份无人使用的伪造凭证，一旦被恶意脚本触碰或篡改立即触发高危告警。",
+        .focusSentinelGuideScopeTitle: "定时检查范围",
+        .focusSentinelGuideScopeBody: "覆盖用户与系统级开机启动项、Shell 启动脚本、AI 客户端 MCP 配置、SSH 配置文件以及防窃密诱饵文件。",
+        .focusSentinelGuideAlertTitle: "触发告警后如何处理",
+        .focusSentinelGuideAlertBody: "先核对告警路径与变更前后的哈希差异；确认是本人升级软件所致可拍下新快照，若属陌生篡改请立即断网并轮换密钥。",
+        .focusSeatbeltGuideTitle: "什么是 macOS Seatbelt 隔离规则与 SBPL 策略脚本？怎么看、怎么用？",
+        .focusSeatbeltGuideSummary: "Seatbelt 是 macOS 系统内置的内核级沙箱机制，SBPL 是它的底层规则语法；日常只需选强度并用底部工具验证即可。",
+        .focusSeatbeltGuideWhatTitle: "什么是 Seatbelt",
+        .focusSeatbeltGuideWhatBody: "Seatbelt 是 macOS 原生内核级沙箱引擎，可在系统底层强制约束进程能访问哪些文件与网络，被隔离的插件无法自行绕过。",
+        .focusSeatbeltGuideUsageTitle: "如何选用隔离强度与网络策略",
+        .focusSeatbeltGuideUsageBody: "「标准」放行常规运行所需目录并封锁敏感路径，「严格」进一步收紧读写范围；网络可按需设为允许出站、仅本地回环或完全断网。",
+        .focusSeatbeltGuideSBPLTitle: "什么是 SBPL 策略脚本",
+        .focusSeatbeltGuideSBPLBody: "SBPL（Sandbox Profile Language）是 Seatbelt 使用的类 Scheme 规则语法；日常无需手写，系统会根据上方选项自动生成。",
+        .focusSeatbeltGuideRulesTitle: "如何读懂 SBPL 规则",
+        .focusSeatbeltGuideRulesBody: "deny file-read* 表示禁止读取敏感目录，allow 用于放行工作区与常规调用，subpath 表示匹配整个目录树及其全部子文件。",
+        .focusSeatbeltSBPLInlineExplain: "语法速读：version 1 声明规则版本；allow default 默认放行常规调用；deny file-read* 配合 subpath 强制禁止读取指定敏感目录树。",
+        .focusSeatbeltExpandScript: "展开脚本",
+        .focusSeatbeltCollapseScript: "收起脚本",
 
         .prefsTitle: "系统偏好设置",
         .prefsAppearanceTitle: "外观主题",
@@ -1478,12 +1548,13 @@ enum L10n {
         .menuBarModeASubtitle: "ON · 模式 A",
         .menuBarModeBSubtitle: "ON · 模式 B",
         .menuBarLowPowerRunning: "ON · 低功耗运行",
-        .menuBarOpenCanvas: "打开主画布",
+        .menuBarOpenCanvas: "主界面",
         .menuBarHideWindow: "隐藏主窗口",
         .menuBarHideDockIcon: "隐藏 Dock 图标",
         .menuBarShowDockIcon: "显示 Dock 图标",
+        .menuBarShowDockToggle: "显示 Dock 图标",
         .menuBarToggleDockIcon: "隐藏 / 显示 Dock 图标",
-        .menuBarQuitFull: "彻底退出 RiskControl",
+        .menuBarQuitFull: "退出",
         .dockHiddenToast: "已隐藏 Dock 图标，可在顶部菜单栏继续使用",
         .dockShownToast: "已恢复显示 Dock 图标",
 
@@ -1567,6 +1638,7 @@ enum L10n {
         .statusPass: "Pass",
         .statusWarn: "Warning",
         .statusFail: "Fail",
+        .statusInfo: "Suggestion",
         .statusManualVerify: "Manual Verify",
 
         .overviewTitle: "Security Overview",
@@ -1815,7 +1887,7 @@ enum L10n {
         .sentinelDisableAction: "Disable Sentinel",
         .sentinelCheckNowAction: "Check Now",
         .sentinelCheckingAction: "Checking…",
-        .sentinelCanaryToggle: "Canary Tripwire",
+        .sentinelCanaryToggle: "Anti-Theft Decoy File",
         .sentinelCanaryPathLabel: "Canary File Path",
         .sentinelWatchedCountLabel: "Watched Targets",
         .sentinelAlertCountLabel: "Alerts",
@@ -1872,7 +1944,7 @@ enum L10n {
         .sandboxVerdictAllowed: "ALLOW · Rule Permits Access",
         .sandboxVerdictDenied: "DENY · Kernel Sandbox Blocked",
         .sandboxMatchedRuleLabel: "Matched SBPL Rule",
-        .sandboxSBPLViewerTitle: "View Generated SBPL Profile",
+        .sandboxSBPLViewerTitle: "Raw SBPL Policy Script (Advanced)",
         .sandboxCopySBPLAction: "Copy SBPL",
         .sandboxDeniedPathsLabel: "Denied Sensitive Paths",
         .sandboxWritableDirsLabel: "Writable Directories",
@@ -1892,7 +1964,7 @@ enum L10n {
         .mcpSectionInspectorTitle: "Seatbelt Kernel Sandbox",
 
         .menuBarShimGuardLabel: "Package Install Guard",
-        .menuBarSentinelLabel: "Sentinel & Canary",
+        .menuBarSentinelLabel: "Background Guard & Anti-Theft",
         .menuBarStatusOn: "On",
         .menuBarStatusOff: "Off",
         .menuBarAlertsCountFormat: "%d alerts",
@@ -1962,9 +2034,9 @@ enum L10n {
         .flowNode03SandboxProtected: "MCP isolation active",
         .flowNode03SandboxUnwrappedFormat: "%d MCPs unisolated",
 
-        .flowNode04Tag: "04 · Endpoint Vault",
-        .flowNode04Title: "1Password & Core Vault",
-        .flowNode04Subtitle: "Secrets and private keys require biometric authorization",
+        .flowNode04Tag: "04 · Password Safety",
+        .flowNode04Title: "1Password & Password Safety",
+        .flowNode04Subtitle: "Audit browser passwords, 1Password, and SSH keys",
         .flowNode04IsolatedFooter: "1Password · Keychain · SSH Isolated",
         .flowNode04AlertFooterFormat: "%d credential risks need review",
 
@@ -1976,14 +2048,14 @@ enum L10n {
         .flowBypassBaselineAddedFormat: "+%d added",
         .flowBypassBaselineModifiedFormat: "%d modified",
 
-        .flowBypassSentinelTitle: "Sentinel & Canary",
+        .flowBypassSentinelTitle: "Background Guard & Anti-Theft",
         .flowBypassSentinelGuarding: "Guarding",
         .flowBypassSentinelSilenced: "Silenced",
         .flowBypassSentinelAlertPillFormat: "%d alerts",
-        .flowBypassSentinelSubtitle: "Watches startup items, scripts, and Canary tripwires",
-        .flowBypassSentinelCanaryLabel: "Canary file status",
+        .flowBypassSentinelSubtitle: "Monitor startup items, configs, and anti-theft decoys",
+        .flowBypassSentinelCanaryLabel: "Anti-Theft Decoy",
         .flowBypassSentinelCanaryIntact: "Intact & Untouched",
-        .flowBypassSentinelCanaryTriggered: "Tripwire Triggered",
+        .flowBypassSentinelCanaryTriggered: "Decoy Triggered",
         .flowBypassSentinelCanaryOff: "Canary Disabled",
 
         .overlayEscClose: "Esc Close",
@@ -2061,25 +2133,58 @@ enum L10n {
         .focusAssetsFilterIsolated: "Isolated",
         .focusAssetsFilterOther: "Skills & Plugins",
 
-        .focusVaultTitle: "1Password & Core Vault",
+        .focusVaultTitle: "1Password & Password Safety",
         .focusVaultTabCredentials: "1Password & Secrets",
         .focusVaultTabProtectedPaths: "Protected Vault Paths",
         .focusVaultTabSSH: "SSH Key Hygiene",
         .focusVaultRecheckBtn: "Re-verify Vault",
-        .focusVaultManagePathsBtn: "Manage Vault Paths",
+        .focusVaultManagePathsBtn: "Protected Folders",
         .focusVaultFooterPrivacyNote: "RiskControl checks file permissions and structure only — never reads or uploads secret values",
+        .focusVaultGuideTitle: "Why disable browser password storage and use 1Password CLI & SSH Agent?",
+        .focusVaultGuideSummary: "Centralizing passwords and keys reduces plaintext exposure; Suggestions are optional hardening tips, not active breaches.",
+        .focusVaultGuideBrowserTitle: "Browser Password Risks",
+        .focusVaultGuideBrowserBody: "Built-in browser password stores are prime targets for malicious extensions and infostealers; disable autofill storage and centralize secrets in 1Password.",
+        .focusVaultGuideCLITitle: "1Password CLI & SSH Agent",
+        .focusVaultGuideCLIBody: "Unlocks secrets and SSH keys on demand with biometric approval in terminals and Git, avoiding plaintext keys in .env files or on disk.",
+        .focusVaultGuidePathsTitle: "How Protected Folders Work",
+        .focusVaultGuidePathsBody: "Paths added to Protected Folders are audited for exposure and automatically blocked from reads and writes by MCP isolation sandboxes.",
+        .focusVaultGuideLevelsTitle: "Alerts vs. Suggestions",
+        .focusVaultGuideLevelsBody: "Fail and Warning flag plaintext leaks or weak permissions that need action; Suggestion is an optional hardening tip and never triggers a vault alert.",
 
-        .focusBypassTitle: "Bypass Loop · Security Snapshot & Sentinel · Canary",
+        .focusBypassTitle: "Bypass Loop · Security Snapshot & Background Guard",
         .focusSnapshotTitle: "Security Snapshot",
         .focusSnapshotSearchPlaceholder: "Search snapshot changes or paths…",
-        .focusSentinelTitle: "Sentinel & Canary",
+        .focusSentinelTitle: "Background Guard & Anti-Theft",
         .focusBypassTabBaseline: "Snapshot Diff",
-        .focusBypassTabSentinel: "Sentinel & Canary",
-        .focusBypassTabSeatbelt: "Seatbelt Verifier",
+        .focusBypassTabSentinel: "Background Guard & Anti-Theft",
+        .focusBypassTabSeatbelt: "Isolation Rules (macOS Seatbelt)",
         .focusBypassLiveListening: "Live Listening",
         .focusBypassTakeNewBaseline: "Take New Snapshot",
         .focusBypassQuickRuleTest: "Quick Seatbelt Rule Check",
         .focusBypassRunRuleTest: "Test Rule",
+        .focusSentinelGuideTitle: "What are Background Guard and Anti-Theft Decoy files? What gets checked?",
+        .focusSentinelGuideSummary: "Periodically checks startup items and key configs, using an anti-theft decoy file (Canary honeypot) to catch unauthorized access.",
+        .focusSentinelGuideWatchTitle: "What Background Guard Does",
+        .focusSentinelGuideWatchBody: "Runs a lightweight macOS background agent that periodically verifies SHA-256 hashes of key configs even when the main window is closed.",
+        .focusSentinelGuideDecoyTitle: "What Is an Anti-Theft Decoy",
+        .focusSentinelGuideDecoyBody: "Also known as a Canary honeypot: a realistic dummy credential file placed locally that raises an immediate alert if malware or a rogue script touches it.",
+        .focusSentinelGuideScopeTitle: "What Gets Monitored",
+        .focusSentinelGuideScopeBody: "Monitors LaunchAgents, LaunchDaemons, Shell RC startup scripts, AI client MCP configs, SSH configuration files, and the anti-theft decoy.",
+        .focusSentinelGuideAlertTitle: "How to Respond to Alerts",
+        .focusSentinelGuideAlertBody: "Inspect the alerted path and hash diff first; take a fresh snapshot if you made the change yourself, or isolate the host and rotate keys if unexpected.",
+        .focusSeatbeltGuideTitle: "What are macOS Seatbelt isolation rules and SBPL policy scripts?",
+        .focusSeatbeltGuideSummary: "Seatbelt is macOS's built-in kernel sandbox engine and SBPL is its rule syntax; choose a preset and verify paths with the tester below.",
+        .focusSeatbeltGuideWhatTitle: "What Is Seatbelt",
+        .focusSeatbeltGuideWhatBody: "Seatbelt is macOS's native kernel-level sandbox engine that enforces file and network boundaries directly in the OS so isolated plugins cannot bypass them.",
+        .focusSeatbeltGuideUsageTitle: "Presets & Network Policy",
+        .focusSeatbeltGuideUsageBody: "Standard blocks sensitive paths while allowing normal tooling; Strict narrows filesystem access further. Network can be set to Outbound, Loopback only, or None.",
+        .focusSeatbeltGuideSBPLTitle: "What Is an SBPL Policy Script",
+        .focusSeatbeltGuideSBPLBody: "SBPL (Sandbox Profile Language) is the Scheme-like rule syntax read by Seatbelt. You do not need to write it by hand — it is generated from the controls above.",
+        .focusSeatbeltGuideRulesTitle: "How to Read SBPL Rules",
+        .focusSeatbeltGuideRulesBody: "(deny file-read* ...) blocks sensitive folders, (allow ...) permits workspace access, and (subpath ...) matches an entire directory tree.",
+        .focusSeatbeltSBPLInlineExplain: "Quick guide: (version 1) sets profile version; (allow default) permits standard syscalls; (deny file-read* (subpath ...)) blocks sensitive paths.",
+        .focusSeatbeltExpandScript: "Show Script",
+        .focusSeatbeltCollapseScript: "Hide Script",
 
         .prefsTitle: "Preferences",
         .prefsAppearanceTitle: "Appearance",
@@ -2118,12 +2223,13 @@ enum L10n {
         .menuBarModeASubtitle: "ON · Mode A",
         .menuBarModeBSubtitle: "ON · Mode B",
         .menuBarLowPowerRunning: "ON · Low-Power Active",
-        .menuBarOpenCanvas: "Open Main Canvas",
+        .menuBarOpenCanvas: "Dashboard",
         .menuBarHideWindow: "Hide Main Window",
         .menuBarHideDockIcon: "Hide Dock Icon",
         .menuBarShowDockIcon: "Show Dock Icon",
+        .menuBarShowDockToggle: "Show Dock Icon",
         .menuBarToggleDockIcon: "Show / Hide Dock Icon",
-        .menuBarQuitFull: "Quit RiskControl",
+        .menuBarQuitFull: "Quit",
         .dockHiddenToast: "Dock icon hidden — RiskControl remains active in Menu Bar",
         .dockShownToast: "Dock icon restored",
 
