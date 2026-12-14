@@ -55,10 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        if !flag {
-            Self.showMainWindow()
-        }
-        return true
+        Self.showMainWindow()
+        return false
     }
 
     // MARK: - Main NSWindow Chrome & Lifecycle
@@ -66,6 +64,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private static let mainToolbarIdentifier = NSToolbar.Identifier("RiskControlUnifiedToolbar")
 
     func configureMainWindow(_ window: NSWindow) {
+        if let existing = primaryWindow, existing !== window {
+            window.isReleasedWhenClosed = true
+            window.orderOut(nil)
+            window.close()
+            Self.showMainWindow()
+            return
+        }
+
         primaryWindow = window
         let number = window.windowNumber
         if number > 0 {
@@ -81,6 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         enforceWindowChrome(window)
         window.isReleasedWhenClosed = false
+        window.isRestorable = false
         window.minSize = NSSize(width: 760, height: 580)
         window.delegate = self
         let fullScreen = window.styleMask.contains(.fullScreen)
@@ -137,6 +144,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
+        guard sender === primaryWindow else {
+            return true
+        }
         sender.orderOut(nil)
         return false
     }
@@ -304,7 +314,7 @@ struct RiskControlApp: App {
     var body: some Scene {
         let lang = bootLanguage
 
-        WindowGroup("RiskControl", id: "main") {
+        Window("RiskControl", id: "main") {
             MainWindowView(viewModel: appDelegate.viewModel)
                 .frame(minWidth: 760, minHeight: 580)
                 .background(MainWindowConfigurator().frame(width: 0, height: 0))
@@ -319,7 +329,7 @@ struct RiskControlApp: App {
                 .keyboardShortcut(",", modifiers: .command)
             }
 
-            CommandGroup(after: .newItem) {
+            CommandGroup(replacing: .newItem) {
                 Button(L10n.string(.menuBarOpenCanvas, lang: lang)) {
                     AppDelegate.showMainWindow()
                 }
