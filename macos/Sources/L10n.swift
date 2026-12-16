@@ -672,6 +672,7 @@ enum L10nKey: String, CaseIterable {
     case prefsModeBCardTitle
     case prefsModeBCardDesc
     case prefsResidentSection
+    case prefsLaunchAtLogin
     case prefsKeepMenuBarIcon
     case prefsHideDockIcon
 
@@ -707,6 +708,8 @@ enum L10nKey: String, CaseIterable {
     case menuBarQuitFull
     case dockHiddenToast
     case dockShownToast
+    case launchAtLoginEnabledToast
+    case launchAtLoginDisabledToast
 
     // Hash-Pinned Binary Trust
     case trustStatusTrusted
@@ -1520,6 +1523,7 @@ enum L10n {
         .prefsModeBCardTitle: "模式 B · 所有 AI 安装均弹窗审批",
         .prefsModeBCardDesc: "每次 npx、pip 或 mcp 安装均需手动确认。",
         .prefsResidentSection: "常驻与程序坞设置",
+        .prefsLaunchAtLogin: "开机自动启动",
         .prefsKeepMenuBarIcon: "保留顶部菜单栏图标",
         .prefsHideDockIcon: "隐藏 Dock 图标，仅菜单栏轻量常驻",
 
@@ -1557,6 +1561,8 @@ enum L10n {
         .menuBarQuitFull: "退出",
         .dockHiddenToast: "已隐藏 Dock 图标，可在顶部菜单栏继续使用",
         .dockShownToast: "已恢复显示 Dock 图标",
+        .launchAtLoginEnabledToast: "已开启开机自动启动",
+        .launchAtLoginDisabledToast: "已关闭开机自动启动",
 
         .trustStatusTrusted: "已信任",
         .trustStatusChanged: "指纹已变更",
@@ -2195,6 +2201,7 @@ enum L10n {
         .prefsModeBCardTitle: "Mode B · Prompt All AI Installs",
         .prefsModeBCardDesc: "Require manual approval for every npx, pip, or mcp install.",
         .prefsResidentSection: "Menu Bar & Dock Residency",
+        .prefsLaunchAtLogin: "Launch at Login",
         .prefsKeepMenuBarIcon: "Keep Menu Bar Icon",
         .prefsHideDockIcon: "Hide Dock Icon, Menu Bar Only",
 
@@ -2232,6 +2239,8 @@ enum L10n {
         .menuBarQuitFull: "Quit",
         .dockHiddenToast: "Dock icon hidden — RiskControl remains active in Menu Bar",
         .dockShownToast: "Dock icon restored",
+        .launchAtLoginEnabledToast: "Launch at Login enabled",
+        .launchAtLoginDisabledToast: "Launch at Login disabled",
 
         .trustStatusTrusted: "Trusted",
         .trustStatusChanged: "Fingerprint Changed",

@@ -149,7 +149,8 @@ struct SmokeTest {
             .focusSeatbeltGuideSBPLTitle, .focusSeatbeltGuideSBPLBody,
             .focusSeatbeltGuideRulesTitle, .focusSeatbeltGuideRulesBody,
             .focusSeatbeltSBPLInlineExplain,
-            .focusSeatbeltExpandScript, .focusSeatbeltCollapseScript
+            .focusSeatbeltExpandScript, .focusSeatbeltCollapseScript,
+            .prefsLaunchAtLogin, .launchAtLoginEnabledToast, .launchAtLoginDisabledToast
         ]
         for key in vaultSentinelSeatbeltGuideKeys {
             if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {

@@ -369,6 +369,14 @@ struct PreferencesOverlayView: View {
                             .foregroundStyle(RCColor.textSecondary)
 
                         preferenceToggleRow(
+                            title: viewModel.t(.prefsLaunchAtLogin),
+                            isOn: Binding(
+                                get: { viewModel.launchAtLogin },
+                                set: { viewModel.setLaunchAtLogin($0) }
+                            )
+                        )
+
+                        preferenceToggleRow(
                             title: viewModel.t(.prefsKeepMenuBarIcon),
                             isOn: $viewModel.showMenuBarIcon
                         )

@@ -186,6 +186,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
+    // MARK: - Native Launch at Login (Per-User LaunchAgent)
+
+    private static let launchAgentLabel = "com.riskcontrol.app.login"
+
+    private static var launchAgentPlistURL: URL {
+        FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/LaunchAgents/\(launchAgentLabel).plist")
+    }
+
+    static func isLaunchAtLoginEnabled() -> Bool {
+        FileManager.default.fileExists(atPath: launchAgentPlistURL.path)
+    }
+
+    static func setLaunchAtLogin(enabled: Bool) throws {
+        let fm = FileManager.default
+        let plistURL = launchAgentPlistURL
+        if enabled {
+            let dirURL = plistURL.deletingLastPathComponent()
+            if !fm.fileExists(atPath: dirURL.path) {
+                try fm.createDirectory(at: dirURL, withIntermediateDirectories: true)
+            }
+            let bundlePath = Bundle.main.bundlePath
+            let programArgs: [String]
+            if bundlePath.hasSuffix(".app") {
+                programArgs = ["/usr/bin/open", "-a", bundlePath]
+            } else if let execPath = Bundle.main.executablePath {
+                programArgs = [execPath]
+            } else {
+                programArgs = ["/usr/bin/open", "-a", "RiskControl"]
+            }
+            let plist: [String: Any] = [
+                "Label": launchAgentLabel,
+                "ProgramArguments": programArgs,
+                "RunAtLoad": true,
+                "KeepAlive": false,
+                "LimitLoadToSessionType": "Aqua"
+            ]
+            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+            try data.write(to: plistURL, options: .atomic)
+        } else {
+            if fm.fileExists(atPath: plistURL.path) {
+                try fm.removeItem(at: plistURL)
+            }
+        }
+    }
+
     private static func mainAppWindows() -> [NSWindow] {
         NSApplication.shared.windows.filter { window in
             !(window is NSPanel) && (window.canBecomeMain || window === shared?.primaryWindow)

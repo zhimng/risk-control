@@ -146,6 +146,8 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    @Published var launchAtLogin: Bool = false
+
     @Published var hideDockIcon: Bool {
         didSet {
             UserDefaults.standard.set(hideDockIcon, forKey: Self.hideDockDefaultsKey)
@@ -272,6 +274,7 @@ final class AppViewModel: ObservableObject {
 
         self.showMenuBarIcon = savedHideDock ? true : savedShowMenuBar
         self.hideDockIcon = savedHideDock
+        self.launchAtLogin = AppDelegate.isLaunchAtLoginEnabled()
         self.hasInitialized = true
     }
 
@@ -373,6 +376,17 @@ final class AppViewModel: ObservableObject {
     func toggleDockIconVisibility() {
         hideDockIcon.toggle()
         showToast(hideDockIcon ? t(.dockHiddenToast) : t(.dockShownToast))
+    }
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            try AppDelegate.setLaunchAtLogin(enabled: enabled)
+            launchAtLogin = AppDelegate.isLaunchAtLoginEnabled()
+            showToast(launchAtLogin ? t(.launchAtLoginEnabledToast) : t(.launchAtLoginDisabledToast))
+        } catch {
+            launchAtLogin = AppDelegate.isLaunchAtLoginEnabled()
+            errorMessage = error.localizedDescription
+        }
     }
 
     // MARK: - Computed Flow Card Metrics
@@ -848,6 +862,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func refreshPolicySilently() async {
+        launchAtLogin = AppDelegate.isLaunchAtLoginEnabled()
         if let refreshed = try? await client.fetchPolicy() {
             self.policy = refreshed
         }
