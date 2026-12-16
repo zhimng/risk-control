@@ -494,14 +494,19 @@ final class AppViewModel: ObservableObject {
         ledgerEvents.count
     }
 
+    func isSoftwarePendingCleanup(_ asset: SoftwareAsset) -> Bool {
+        if asset.isCleanable && (asset.stale || asset.ecosystem == "npx_cache" || asset.riskLevel <= .high) {
+            return true
+        }
+        return asset.ecosystem == "npx_cache" || asset.stale
+    }
+
     var cleanableSoftwareAssets: [SoftwareAsset] {
-        (report?.softwareAssets ?? []).filter { $0.isCleanable && ($0.stale || $0.ecosystem == "npx_cache" || $0.riskLevel <= .high) }
+        (report?.softwareAssets ?? []).filter { isSoftwarePendingCleanup($0) }
     }
 
     var pendingCleanupCount: Int {
-        let cleanable = cleanableSoftwareAssets.count
-        if cleanable > 0 { return cleanable }
-        return (report?.softwareAssets ?? []).filter { $0.ecosystem == "npx_cache" || $0.stale }.count
+        (report?.softwareAssets ?? []).filter { isSoftwarePendingCleanup($0) }.count
     }
 
     var sandboxedMCPCount: Int {

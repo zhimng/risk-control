@@ -740,6 +740,12 @@ enum L10nKey: String, CaseIterable {
     case entryDetailSignerLabel
     case entryDetailSignedVerified
     case entryDetailUnsignedNotice
+
+    // Node 03 Software & Persistence Filters
+    case softwareFilterPendingCleanup
+    case persistenceFilterUntrusted
+    case persistenceFilterSeverityAll
+    case persistenceSeverityMenuLabel
 }
 
 enum L10n {
@@ -1590,7 +1596,12 @@ enum L10n {
         .entryDetailCurrentHashLabel: "当前指纹",
         .entryDetailSignerLabel: "签名方",
         .entryDetailSignedVerified: "已通过 Apple / 开发者代码签名验证",
-        .entryDetailUnsignedNotice: "未检测到 Apple 开发者证书签名；核对路径可信后可点击右侧「信任」绑定 SHA-256 指纹"
+        .entryDetailUnsignedNotice: "未检测到 Apple 开发者证书签名；核对路径可信后可点击右侧「信任」绑定 SHA-256 指纹",
+
+        .softwareFilterPendingCleanup: "待清理",
+        .persistenceFilterUntrusted: "未信任",
+        .persistenceFilterSeverityAll: "全部等级",
+        .persistenceSeverityMenuLabel: "安全等级"
     ]
 
     static let enTable: [L10nKey: String] = [
@@ -2268,6 +2279,11 @@ enum L10n {
         .entryDetailCurrentHashLabel: "Current Digest",
         .entryDetailSignerLabel: "Signer",
         .entryDetailSignedVerified: "Verified code signature",
-        .entryDetailUnsignedNotice: "No Apple Developer certificate signature detected; verify the path and click Trust on the right to pin its SHA-256 fingerprint."
+        .entryDetailUnsignedNotice: "No Apple Developer certificate signature detected; verify the path and click Trust on the right to pin its SHA-256 fingerprint.",
+
+        .softwareFilterPendingCleanup: "Needs Cleanup",
+        .persistenceFilterUntrusted: "Untrusted",
+        .persistenceFilterSeverityAll: "All Levels",
+        .persistenceSeverityMenuLabel: "Severity"
     ]
 }

@@ -366,6 +366,85 @@ export PATH="$HOME/.nvm/versions/node/v20/bin:$PATH"
 	}
 }
 
+func TestScanShellRC_ExemptsRiskControlShimPath(t *testing.T) {
+	tmp := t.TempDir()
+	home := filepath.Join(tmp, "home")
+	root := filepath.Join(tmp, "root")
+	if err := os.MkdirAll(home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "etc"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	zshenv := strings.Join([]string{
+		"# >>> RiskControl Shim Guard >>>",
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH"`,
+		`export PATH="$HOME/.riskcontrol/shims:$PATH"`,
+		`export PATH="${HOME}/.riskcontrol/shims:${PATH}"`,
+		`export PATH="~/.riskcontrol/shims:$PATH"`,
+		"# <<< RiskControl Shim Guard <<<",
+	}, "\n") + "\n"
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte(zshenv), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	s := newScannerWithRunner(func(ctx context.Context, name string, args ...string) cmdResult {
+		t.Fatalf("unexpected command %s", name)
+		return cmdResult{}
+	})
+	frag, err := s.Scan(context.Background(), model.ScanOptions{HomeDir: home, RootDir: root})
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	if len(frag.Findings) != 0 {
+		for _, f := range frag.Findings {
+			t.Logf("unexpected finding: %s | %s | %s", f.Path, f.Title, f.Evidence)
+		}
+		t.Fatalf("expected 0 findings for clean RiskControl shim PATH entries, got %d", len(frag.Findings))
+	}
+	if len(frag.PersistenceItems) != 1 || frag.PersistenceItems[0].Name != ".zshenv" || frag.PersistenceItems[0].RiskLevel != model.RiskInfo {
+		t.Fatalf("expected clean .zshenv item with RiskInfo, got %+v", frag.PersistenceItems)
+	}
+
+	// Ensure malicious PATH modifications and chained/tampered shim lines still trigger findings.
+	maliciousLines := []string{
+		`export PATH="/tmp/evil:$PATH"`,
+		`export PATH=".:$PATH"`,
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH" && echo pwned`,
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH" || true`,
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH"; eval "id"`,
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH" | base64 -d`,
+		`export PATH="/Users/alice/.riskcontrol/shims:/tmp/evil:$PATH"`,
+		`export PATH="/Users/Shared/.riskcontrol/shims:$PATH"`,
+		`export PATH="/Users/alice/.riskcontrol/evil:$PATH"`,
+	}
+	for _, line := range maliciousLines {
+		if _, hijacked := detectPathHijack("en", line); !hijacked {
+			t.Errorf("expected PATH hijack finding for %q, got none", line)
+		}
+	}
+
+	// End-to-end check with .zshenv containing both clean shim line and /tmp/evil.
+	mixed := "# >>> RiskControl Shim Guard >>>\n" +
+		`export PATH="/Users/alice/.riskcontrol/shims:$PATH"` + "\n" +
+		"# <<< RiskControl Shim Guard <<<\n" +
+		`export PATH="/tmp/evil:$PATH"` + "\n"
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte(mixed), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	frag2, err := s.Scan(context.Background(), model.ScanOptions{HomeDir: home, RootDir: root})
+	if err != nil {
+		t.Fatalf("Scan(mixed) failed: %v", err)
+	}
+	if len(frag2.Findings) != 1 {
+		t.Fatalf("expected exactly 1 finding for mixed .zshenv (/tmp/evil only), got %d: %+v", len(frag2.Findings), frag2.Findings)
+	}
+	if frag2.Findings[0].RiskLevel != model.RiskHigh || !strings.Contains(frag2.Findings[0].Evidence, "/tmp/evil") {
+		t.Errorf("expected RiskHigh finding for /tmp/evil, got %+v", frag2.Findings[0])
+	}
+}
+
 func TestPermissionErrorProducesWarningNotFailure(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("skipping permission test when running as root")

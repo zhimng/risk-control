@@ -17,8 +17,11 @@ var (
 	reBase64Eval    = regexp.MustCompile(`(?i)\bbase64\b[^\n]*(-d|-D|--decode)\b`)
 	reEvalOrShell   = regexp.MustCompile(`(?i)(\beval\b|\|\s*(sudo\s+)?((/usr)?/bin/)?(sh|bash|zsh)\b|\$\([^\n]*base64)`)
 	reNohupDisown   = regexp.MustCompile(`(?:^|[\s;&|])(nohup|disown)(?:$|[\s;&|])`)
-	rePathAssign    = regexp.MustCompile(`(?:^|[\s;])(?:export\s+)?PATH\s*=\s*(.+)$`)
-	reAliasHijack   = regexp.MustCompile(`(?:^|[\s;])alias\s+['"]?(sudo|ssh|op|brew|npm)['"]?\s*=`)
+	rePathAssign           = regexp.MustCompile(`(?:^|[\s;])(?:export\s+)?PATH\s*=\s*(.+)$`)
+	reAliasHijack          = regexp.MustCompile(`(?:^|[\s;])alias\s+['"]?(sudo|ssh|op|brew|npm)['"]?\s*=`)
+	reSuspiciousLineTokens = regexp.MustCompile(`(?i)(&&|\|\||[;|&` + "`" + `]|\$\(|\b(curl|wget|eval|base64)\b|/tmp\b|/private/tmp\b|/var/tmp\b)`)
+	reCleanPathExportLine  = regexp.MustCompile(`^(?:export\s+)?PATH\s*=\s*(.+)$`)
+	reHomeShimPath         = regexp.MustCompile(`^(?:\$HOME|\$\{HOME\}|~|/(?:Users|home)/([^/\s]+))/\.riskcontrol/shims/?$`)
 )
 
 var standardDevHiddenDirs = map[string]bool{
@@ -257,6 +260,9 @@ func inspectShellRCContent(lang, content string) []rcPatternMatch {
 }
 
 func detectPathHijack(lang, line string) (string, bool) {
+	if isCleanRiskControlShimPathLine(line) {
+		return "", false
+	}
 	m := rePathAssign.FindStringSubmatch(line)
 	if len(m) < 2 {
 		return "", false
@@ -305,6 +311,48 @@ func detectPathHijack(lang, line string) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func isCleanRiskControlShimPathLine(line string) bool {
+	trimmed := strings.TrimSpace(line)
+	if trimmed == "" || reSuspiciousLineTokens.MatchString(trimmed) {
+		return false
+	}
+	m := reCleanPathExportLine.FindStringSubmatch(trimmed)
+	if len(m) < 2 {
+		return false
+	}
+	rhs := strings.Trim(strings.TrimSpace(m[1]), `"'`)
+	if rhs == "" {
+		return false
+	}
+
+	hasShim := false
+	for _, rawSeg := range strings.Split(rhs, ":") {
+		seg := strings.Trim(rawSeg, `"'`)
+		if seg == "$PATH" || seg == "${PATH}" || seg == "$path" {
+			continue
+		}
+		if isRiskControlShimSegment(seg) {
+			hasShim = true
+			continue
+		}
+		return false
+	}
+	return hasShim
+}
+
+func isRiskControlShimSegment(seg string) bool {
+	m := reHomeShimPath.FindStringSubmatch(seg)
+	if m == nil {
+		return false
+	}
+	if user := m[1]; user != "" {
+		if user == "Shared" || strings.HasPrefix(user, ".") {
+			return false
+		}
+	}
+	return true
 }
 
 func nonStandardHiddenSegment(pathSeg string) (string, bool) {

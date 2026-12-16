@@ -27,6 +27,14 @@ struct NodeFocusOverlayView: View {
         case other
     }
 
+    private enum PersistenceStatusFilter: String, CaseIterable {
+        case all
+        case unsigned
+        case signed
+        case untrusted
+        case trusted
+    }
+
     @ObservedObject var viewModel: AppViewModel
     let node: FocusedNode
 
@@ -46,6 +54,8 @@ struct NodeFocusOverlayView: View {
     @State private var entryFilter: EntryTrustFilter = .all
     @State private var entrySort: EntrySortOption = .risk
     @State private var mcpFilter: MCPFilterMode = .all
+    @State private var persistenceStatusFilter: PersistenceStatusFilter = .all
+    @State private var persistenceSeverityFilter: String = "all"
 
     private var lang: AppLanguage { viewModel.appLanguage }
 
@@ -208,7 +218,7 @@ struct NodeFocusOverlayView: View {
         case .assetsSandbox:
             HStack(spacing: 8) {
                 let sandboxed = viewModel.sandboxedMCPCount
-                let pending = viewModel.eligibleUnwrappedMCPCount + viewModel.pendingCleanupCount
+                let pending = viewModel.pendingCleanupCount
                 FlowStatusPill(
                     text: sandboxed > 0
                         ? "\(viewModel.t(.flowNode03SandboxProtected)) (\(sandboxed))"
@@ -221,14 +231,36 @@ struct NodeFocusOverlayView: View {
                 )
 
                 if pending > 0 {
-                    FlowStatusPill(
-                        text: String(format: viewModel.t(.flowNode03PendingCleanupFormat), pending),
-                        dotColor: RCColor.highText,
-                        breathingDot: true,
-                        tint: RCColor.highText,
-                        surface: RCColor.highSurface,
-                        isCapsule: false
-                    )
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            viewModel.assetsTab = .software
+                            viewModel.softwareEcosystemFilter = "pending_cleanup"
+                            viewModel.softwareInstallHookOnly = false
+                            viewModel.softwareStaleOnly = false
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            BreathingStatusDot(color: RCColor.highText, size: 6, isBreathing: true)
+                            Text(String(format: viewModel.t(.flowNode03PendingCleanupFormat), pending))
+                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right")
+                                .font(.system(size: 9, weight: .semibold))
+                        }
+                        .foregroundStyle(RCColor.highText)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous)
+                                .fill(RCColor.highSurface)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous)
+                                .strokeBorder(RCColor.highText.opacity(0.24), lineWidth: 0.75)
+                        )
+                    }
+                    .buttonStyle(.warmPlain)
+                    .pointerOnHover()
                 }
             }
 
@@ -1563,7 +1595,11 @@ struct NodeFocusOverlayView: View {
                 softwareListContent
             }
         case .persistence:
-            persistenceListContent
+            VStack(spacing: 0) {
+                persistenceFilterBar
+                hairline
+                persistenceListContent
+            }
         }
     }
 
@@ -1925,15 +1961,39 @@ struct NodeFocusOverlayView: View {
     }
 
     private var softwareFilterStrip: some View {
-        HStack(spacing: 8) {
-            filterTogglePill(
-                title: viewModel.t(.filterInstallHookOnly),
-                isOn: $viewModel.softwareInstallHookOnly
-            )
-            filterTogglePill(
-                title: viewModel.t(.filterStaleOnly),
-                isOn: $viewModel.softwareStaleOnly
-            )
+        let allSoftware = viewModel.report?.softwareAssets ?? []
+        let pendingCount = viewModel.pendingCleanupCount
+        let showPendingPill = pendingCount > 0 || viewModel.softwareEcosystemFilter == "pending_cleanup"
+
+        return HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    softwareScopePill(
+                        id: "all",
+                        label: viewModel.t(.focusAssetsFilterAll),
+                        count: allSoftware.count,
+                        isAmber: false
+                    )
+
+                    if showPendingPill {
+                        softwareScopePill(
+                            id: "pending_cleanup",
+                            label: viewModel.t(.softwareFilterPendingCleanup),
+                            count: pendingCount,
+                            isAmber: true
+                        )
+                    }
+
+                    filterTogglePill(
+                        title: viewModel.t(.filterInstallHookOnly),
+                        isOn: $viewModel.softwareInstallHookOnly
+                    )
+                    filterTogglePill(
+                        title: viewModel.t(.filterStaleOnly),
+                        isOn: $viewModel.softwareStaleOnly
+                    )
+                }
+            }
 
             Spacer(minLength: 8)
 
@@ -1960,6 +2020,42 @@ struct NodeFocusOverlayView: View {
         .background(RCColor.canvasBackground.opacity(0.4))
     }
 
+    private func softwareScopePill(id: String, label: String, count: Int, isAmber: Bool) -> some View {
+        let isSelected = viewModel.softwareEcosystemFilter == id
+        let fg: Color = {
+            if isSelected { return .white }
+            if isAmber { return RCColor.highText }
+            return RCColor.textSecondary
+        }()
+        let bg: Color = {
+            if isSelected { return isAmber ? RCColor.highText : RCColor.accent }
+            if isAmber { return RCColor.highSurface }
+            return RCColor.surfaceSecondary
+        }()
+        let stroke: Color = {
+            if isSelected { return Color.clear }
+            if isAmber { return RCColor.highText.opacity(0.35) }
+            return RCColor.hairline
+        }()
+
+        return Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                viewModel.softwareEcosystemFilter = id
+            }
+        } label: {
+            Text("\(label) (\(count))")
+                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .foregroundStyle(fg)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(bg))
+                .overlay(Capsule(style: .continuous).strokeBorder(stroke, lineWidth: 0.75))
+        }
+        .buttonStyle(.warmPlain)
+        .pointerOnHover()
+    }
+
     private func filterTogglePill(title: String, isOn: Binding<Bool>) -> some View {
         Button {
             isOn.wrappedValue.toggle()
@@ -1972,6 +2068,7 @@ struct NodeFocusOverlayView: View {
                 .background(Capsule(style: .continuous).fill(isOn.wrappedValue ? RCColor.accent : RCColor.surfaceSecondary))
         }
         .buttonStyle(.warmPlain)
+        .pointerOnHover()
     }
 
     @ViewBuilder
@@ -2097,14 +2194,150 @@ struct NodeFocusOverlayView: View {
         .frame(minHeight: 56)
     }
 
+    private var persistenceFilterBar: some View {
+        let baseItems = basePersistenceItems
+        let allCount = baseItems.count
+        let unsignedCount = baseItems.filter { !$0.signed }.count
+        let signedCount = baseItems.filter { $0.signed }.count
+        let untrustedCount = baseItems.filter { !$0.signed && !isPersistenceTrusted($0) }.count
+        let trustedCount = baseItems.filter { isPersistenceTrusted($0) }.count
+
+        let statusOptions: [(filter: PersistenceStatusFilter, label: String, count: Int)] = [
+            (.all, viewModel.t(.entryFilterAll), allCount),
+            (.unsigned, viewModel.t(.entryFilterUnsigned), unsignedCount),
+            (.signed, viewModel.t(.entryFilterSigned), signedCount),
+            (.untrusted, viewModel.t(.persistenceFilterUntrusted), untrustedCount),
+            (.trusted, viewModel.t(.entryFilterTrusted), trustedCount)
+        ]
+
+        let severityOptions: [(id: String, label: String)] = [
+            ("all", viewModel.t(.persistenceFilterSeverityAll)),
+            (RiskLevel.critical.rawValue, L10n.severity(.critical, lang: lang)),
+            (RiskLevel.high.rawValue, L10n.severity(.high, lang: lang)),
+            (RiskLevel.medium.rawValue, L10n.severity(.medium, lang: lang)),
+            (RiskLevel.low.rawValue, L10n.severity(.low, lang: lang)),
+            (RiskLevel.info.rawValue, L10n.severity(.info, lang: lang))
+        ]
+        let isSeverityActive = persistenceSeverityFilter != "all"
+
+        return HStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(statusOptions, id: \.filter) { opt in
+                        persistenceStatusPill(filter: opt.filter, label: opt.label, count: opt.count)
+                    }
+                }
+            }
+
+            Spacer(minLength: 8)
+
+            Menu {
+                ForEach(severityOptions, id: \.id) { opt in
+                    Button {
+                        withAnimation(.easeOut(duration: 0.16)) {
+                            persistenceSeverityFilter = opt.id
+                        }
+                    } label: {
+                        if persistenceSeverityFilter == opt.id {
+                            Label(opt.label, systemImage: "checkmark")
+                        } else {
+                            Text(opt.label)
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "line.3.horizontal.decrease.circle")
+                        .font(.system(size: 10.5, weight: .semibold))
+                        .foregroundStyle(isSeverityActive ? RCColor.accent : RCColor.textSecondary)
+                    Text("\(viewModel.t(.persistenceSeverityMenuLabel)): \(persistenceSeverityTitle(persistenceSeverityFilter))")
+                        .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                        .foregroundStyle(isSeverityActive ? RCColor.accent : RCColor.textPrimary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(isSeverityActive ? RCColor.accent : RCColor.textTertiary)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(isSeverityActive ? RCColor.accentSurface : RCColor.surfacePrimary))
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(isSeverityActive ? RCColor.accent.opacity(0.35) : RCColor.hairline, lineWidth: 0.8)
+                )
+            }
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .pointerOnHover()
+            .help(viewModel.t(.persistenceSeverityMenuLabel))
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 9)
+        .background(RCColor.canvasBackground.opacity(0.35))
+    }
+
+    private func persistenceStatusPill(filter: PersistenceStatusFilter, label: String, count: Int) -> some View {
+        let isSelected = persistenceStatusFilter == filter
+        let isWarningPill = filter == .untrusted
+        let fg: Color = {
+            if isSelected { return .white }
+            if isWarningPill && count > 0 { return RCColor.highText }
+            return RCColor.textSecondary
+        }()
+        let bg: Color = {
+            if isSelected { return isWarningPill ? RCColor.highText : RCColor.accent }
+            if isWarningPill && count > 0 { return RCColor.highSurface }
+            return RCColor.surfaceSecondary
+        }()
+        let stroke: Color = {
+            if isSelected { return Color.clear }
+            if isWarningPill && count > 0 { return RCColor.highText.opacity(0.35) }
+            return RCColor.hairline
+        }()
+
+        return Button {
+            withAnimation(.easeOut(duration: 0.16)) {
+                persistenceStatusFilter = filter
+            }
+        } label: {
+            Text("\(label) (\(count))")
+                .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                .foregroundStyle(fg)
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 5)
+                .background(Capsule(style: .continuous).fill(bg))
+                .overlay(Capsule(style: .continuous).strokeBorder(stroke, lineWidth: 0.75))
+        }
+        .buttonStyle(.warmPlain)
+        .pointerOnHover()
+    }
+
+    private func persistenceSeverityTitle(_ value: String) -> String {
+        guard value != "all", let level = RiskLevel(rawValue: value) else {
+            return viewModel.t(.persistenceFilterSeverityAll)
+        }
+        return L10n.severity(level, lang: lang)
+    }
+
+    private func isPersistenceTrusted(_ item: PersistenceItem) -> Bool {
+        (item.trustStatus ?? "") == "trusted"
+    }
+
     @ViewBuilder
     private var persistenceListContent: some View {
         let items = filteredPersistence
+        let hasUnfilteredItems = !(viewModel.report?.persistenceItems ?? []).isEmpty
         if items.isEmpty {
+            let isFilteredEmpty = hasUnfilteredItems
+                || !searchQuery.isEmpty
+                || persistenceStatusFilter != .all
+                || persistenceSeverityFilter != "all"
             EmptyStateView(
                 icon: "bolt.shield",
-                title: viewModel.t(.emptyAllClearTitle),
-                subtitle: viewModel.t(.emptyAllClearSubtitle)
+                title: isFilteredEmpty ? viewModel.t(.emptyNoMatchesTitle) : viewModel.t(.emptyAllClearTitle),
+                subtitle: isFilteredEmpty ? viewModel.t(.emptyNoMatchesSubtitle) : viewModel.t(.emptyAllClearSubtitle)
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
@@ -3696,20 +3929,56 @@ struct NodeFocusOverlayView: View {
     }
 
     private var filteredSoftware: [SoftwareAsset] {
-        (viewModel.report?.softwareAssets ?? []).filter { item in
+        let filtered = (viewModel.report?.softwareAssets ?? []).filter { item in
+            if viewModel.softwareEcosystemFilter == "pending_cleanup" {
+                guard viewModel.isSoftwarePendingCleanup(item) else { return false }
+            } else if viewModel.softwareEcosystemFilter != "all" && item.ecosystem != viewModel.softwareEcosystemFilter {
+                return false
+            }
             if viewModel.softwareInstallHookOnly && !item.hasInstallHook { return false }
             if viewModel.softwareStaleOnly && !item.stale { return false }
             guard !searchQuery.isEmpty else { return true }
             return [item.name, item.ecosystem, item.path, item.version ?? "", item.notes ?? ""]
                 .contains { $0.lowercased().contains(searchQuery) }
         }
+        return filtered.sorted { lhs, rhs in
+            let lPending = viewModel.isSoftwarePendingCleanup(lhs)
+            let rPending = viewModel.isSoftwarePendingCleanup(rhs)
+            if lPending != rPending { return lPending }
+            if lhs.riskLevel != rhs.riskLevel { return lhs.riskLevel < rhs.riskLevel }
+            let nameCmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+            if nameCmp != .orderedSame { return nameCmp == .orderedAscending }
+            return lhs.id < rhs.id
+        }
     }
 
-    private var filteredPersistence: [PersistenceItem] {
+    private var basePersistenceItems: [PersistenceItem] {
         (viewModel.report?.persistenceItems ?? []).filter { item in
             guard !searchQuery.isEmpty else { return true }
             return [item.name, item.path, item.command ?? "", item.category, item.signer ?? ""]
                 .contains { $0.lowercased().contains(searchQuery) }
+        }
+    }
+
+    private var filteredPersistence: [PersistenceItem] {
+        basePersistenceItems.filter { item in
+            switch persistenceStatusFilter {
+            case .all:
+                break
+            case .unsigned:
+                guard !item.signed else { return false }
+            case .signed:
+                guard item.signed else { return false }
+            case .untrusted:
+                guard !item.signed && !isPersistenceTrusted(item) else { return false }
+            case .trusted:
+                guard isPersistenceTrusted(item) else { return false }
+            }
+
+            if persistenceSeverityFilter != "all" {
+                guard item.riskLevel.rawValue == persistenceSeverityFilter else { return false }
+            }
+            return true
         }
     }
 

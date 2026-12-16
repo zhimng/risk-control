@@ -123,7 +123,9 @@ struct SmokeTest {
             .focusAssetsGuideScopeTitle, .focusAssetsGuideScopeBody,
             .focusAssetsGuideRestoreTitle, .focusAssetsGuideRestoreBody,
             .focusAssetsFilterAll, .focusAssetsFilterUnisolated,
-            .focusAssetsFilterIsolated, .focusAssetsFilterOther
+            .focusAssetsFilterIsolated, .focusAssetsFilterOther,
+            .softwareFilterPendingCleanup, .persistenceFilterUntrusted,
+            .persistenceFilterSeverityAll, .persistenceSeverityMenuLabel
         ]
         for key in assetsGuideAndFilterKeys {
             if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {
