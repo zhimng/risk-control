@@ -31,6 +31,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.shared = self
         Self.applyAppearance(viewModel.appearance)
         Self.applyBundleAppIcon()
+        Self.migrateLegacyLoginAgentIfNeeded()
+        viewModel.launchAtLogin = Self.isLaunchAtLoginEnabled()
 
         setupStatusBarItem()
         syncStatusBar(
@@ -236,49 +238,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    // MARK: - Native Launch at Login (Per-User LaunchAgent)
+    // MARK: - Native Launch at Login (SMAppService.mainApp)
 
-    private static let launchAgentLabel = "com.riskcontrol.app.login"
+    private static let legacyLoginAgentLabel = "com.riskcontrol.app.login"
 
-    private static var launchAgentPlistURL: URL {
+    private static var legacyLoginAgentPlistURL: URL {
         FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Library/LaunchAgents/\(launchAgentLabel).plist")
+            .appendingPathComponent("Library/LaunchAgents/\(legacyLoginAgentLabel).plist")
+    }
+
+    static func migrateLegacyLoginAgentIfNeeded() {
+        let fm = FileManager.default
+        let plistURL = legacyLoginAgentPlistURL
+        guard fm.fileExists(atPath: plistURL.path) else { return }
+        if SMAppService.mainApp.status != .enabled {
+            try? SMAppService.mainApp.register()
+        }
+        try? fm.removeItem(at: plistURL)
     }
 
     static func isLaunchAtLoginEnabled() -> Bool {
-        FileManager.default.fileExists(atPath: launchAgentPlistURL.path)
+        SMAppService.mainApp.status == .enabled
+            || FileManager.default.fileExists(atPath: legacyLoginAgentPlistURL.path)
     }
 
     static func setLaunchAtLogin(enabled: Bool) throws {
         let fm = FileManager.default
-        let plistURL = launchAgentPlistURL
+        let legacyURL = legacyLoginAgentPlistURL
+        if fm.fileExists(atPath: legacyURL.path) {
+            try? fm.removeItem(at: legacyURL)
+        }
         if enabled {
-            let dirURL = plistURL.deletingLastPathComponent()
-            if !fm.fileExists(atPath: dirURL.path) {
-                try fm.createDirectory(at: dirURL, withIntermediateDirectories: true)
+            if SMAppService.mainApp.status != .enabled {
+                try SMAppService.mainApp.register()
             }
-            let bundlePath = Bundle.main.bundlePath
-            let programArgs: [String]
-            if bundlePath.hasSuffix(".app") {
-                programArgs = ["/usr/bin/open", "-a", bundlePath]
-            } else if let execPath = Bundle.main.executablePath {
-                programArgs = [execPath]
-            } else {
-                programArgs = ["/usr/bin/open", "-a", "RiskControl"]
-            }
-            let plist: [String: Any] = [
-                "Label": launchAgentLabel,
-                "AssociatedBundleIdentifiers": ["com.riskcontrol.app"],
-                "ProgramArguments": programArgs,
-                "RunAtLoad": true,
-                "KeepAlive": false,
-                "LimitLoadToSessionType": "Aqua"
-            ]
-            let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
-            try data.write(to: plistURL, options: .atomic)
         } else {
-            if fm.fileExists(atPath: plistURL.path) {
-                try fm.removeItem(at: plistURL)
+            if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
+                try SMAppService.mainApp.unregister()
             }
         }
     }
