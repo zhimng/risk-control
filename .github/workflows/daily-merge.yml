@@ -1,0 +1,138 @@
+name: Daily Auto-Merge Approved PRs
+
+on:
+  schedule:
+    # 23:00 CST (UTC+8) = 15:00 UTC every day
+    - cron: '0 15 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: daily-auto-merge-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  merge-approved-prs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Squash-merge owner-approved PRs into main
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { data: prs } = await github.rest.pulls.list({
+              owner,
+              repo,
+              state: 'open',
+              base: 'main',
+              sort: 'created',
+              direction: 'asc',
+              per_page: 50,
+            });
+
+            if (prs.length === 0) {
+              core.info('No open PRs targeting main.');
+              return;
+            }
+
+            const merged = [];
+            const skipped = [];
+
+            for (const summary of prs) {
+              if (summary.draft) {
+                skipped.push(`#${summary.number} (draft)`);
+                continue;
+              }
+
+              const { data: pr } = await github.rest.pulls.get({
+                owner,
+                repo,
+                pull_number: summary.number,
+              });
+
+              const { data: reviews } = await github.rest.pulls.listReviews({
+                owner,
+                repo,
+                pull_number: pr.number,
+                per_page: 100,
+              });
+
+              // Compute each reviewer's latest decisive review state
+              const latestByUser = new Map();
+              for (const r of reviews) {
+                if (!r.user) continue;
+                if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) {
+                  latestByUser.set(r.user.login.toLowerCase(), r.state);
+                }
+              }
+
+              const ownerLogin = owner.toLowerCase();
+              const ownerApproved = latestByUser.get(ownerLogin) === 'APPROVED';
+              const hasChangesRequested = [...latestByUser.values()].includes('CHANGES_REQUESTED');
+
+              if (!ownerApproved || hasChangesRequested) {
+                skipped.push(`#${pr.number} (ownerApproved=${ownerApproved}, changesRequested=${hasChangesRequested})`);
+                continue;
+              }
+
+              // Wait briefly if GitHub is still computing mergeability
+              let mergeable = pr.mergeable;
+              let mergeableState = pr.mergeable_state;
+              if (mergeable === null) {
+                await new Promise((r) => setTimeout(r, 2500));
+                const refreshed = await github.rest.pulls.get({ owner, repo, pull_number: pr.number });
+                mergeable = refreshed.data.mergeable;
+                mergeableState = refreshed.data.mergeable_state;
+              }
+
+              if (mergeable === false || mergeableState === 'dirty') {
+                skipped.push(`#${pr.number} (merge conflict: ${mergeableState})`);
+                continue;
+              }
+
+              // Ensure no failing/pending check runs on head SHA
+              const { data: checkRuns } = await github.rest.checks.listForRef({
+                owner,
+                repo,
+                ref: pr.head.sha,
+              });
+              const blockingCheck = checkRuns.check_runs.find(
+                (c) =>
+                  c.status !== 'completed' ||
+                  !['success', 'neutral', 'skipped'].includes(c.conclusion || '')
+              );
+              if (blockingCheck) {
+                skipped.push(`#${pr.number} (check ${blockingCheck.name}: ${blockingCheck.status}/${blockingCheck.conclusion})`);
+                continue;
+              }
+
+              core.info(`Squash-merging PR #${pr.number}: ${pr.title}`);
+              await github.rest.pulls.merge({
+                owner,
+                repo,
+                pull_number: pr.number,
+                merge_method: 'squash',
+                commit_title: `${pr.title} (#${pr.number})`,
+              });
+              merged.push(`#${pr.number} ${pr.title}`);
+
+              // Delete head branch if it belongs to this repository
+              if (pr.head.repo && pr.head.repo.full_name === `${owner}/${repo}` && pr.head.ref !== 'main') {
+                try {
+                  await github.rest.git.deleteRef({
+                    owner,
+                    repo,
+                    ref: `heads/${pr.head.ref}`,
+                  });
+                } catch (err) {
+                  core.warning(`Could not delete branch ${pr.head.ref}: ${err.message}`);
+                }
+              }
+            }
+
+            core.info(`Merged (${merged.length}): ${merged.join(', ') || 'none'}`);
+            core.info(`Skipped (${skipped.length}): ${skipped.join(', ') || 'none'}`);

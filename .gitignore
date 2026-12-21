@@ -10,3 +10,6 @@ dist/
 # Logs & temporary files
 *.log
 /tmp/
+
+# Secrets & private keys
+*.pem
