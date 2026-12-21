@@ -1436,6 +1436,13 @@ struct MCPWrapResult: Codable, Hashable {
     }
 }
 
+struct SentinelWatchedTarget: Codable, Hashable, Identifiable {
+    var id: String { path }
+    let path: String
+    let category: String
+    let sha256: String?
+}
+
 struct SentinelStatus: Codable, Hashable {
     let enabled: Bool
     let running: Bool
@@ -1445,6 +1452,7 @@ struct SentinelStatus: Codable, Hashable {
     let canaryEnabled: Bool
     let canaryPath: String?
     let watchedCount: Int
+    let watchedTargets: [SentinelWatchedTarget]
     let alertCount: Int
     let lastCheckAt: Date?
 
@@ -1458,6 +1466,7 @@ struct SentinelStatus: Codable, Hashable {
             canaryEnabled: canaryEnabled,
             canaryPath: canaryPath,
             watchedCount: watchedCount,
+            watchedTargets: watchedTargets,
             alertCount: alertCount,
             lastCheckAt: lastCheckAt
         )
@@ -1470,6 +1479,7 @@ struct SentinelStatus: Codable, Hashable {
         case canaryEnabled = "canary_enabled"
         case canaryPath = "canary_path"
         case watchedCount = "watched_count"
+        case watchedTargets = "watched_targets"
         case alertCount = "alert_count"
         case lastCheckAt = "last_check_at"
     }
@@ -1483,6 +1493,7 @@ struct SentinelStatus: Codable, Hashable {
         canaryEnabled: Bool = false,
         canaryPath: String? = nil,
         watchedCount: Int = 0,
+        watchedTargets: [SentinelWatchedTarget] = [],
         alertCount: Int = 0,
         lastCheckAt: Date? = nil
     ) {
@@ -1494,6 +1505,7 @@ struct SentinelStatus: Codable, Hashable {
         self.canaryEnabled = canaryEnabled
         self.canaryPath = canaryPath
         self.watchedCount = watchedCount
+        self.watchedTargets = watchedTargets
         self.alertCount = alertCount
         self.lastCheckAt = lastCheckAt
     }
@@ -1508,6 +1520,7 @@ struct SentinelStatus: Codable, Hashable {
         canaryEnabled = try c.decodeIfPresent(Bool.self, forKey: .canaryEnabled) ?? false
         canaryPath = try c.decodeIfPresent(String.self, forKey: .canaryPath)
         watchedCount = try c.decodeIfPresent(Int.self, forKey: .watchedCount) ?? 0
+        watchedTargets = try c.decodeIfPresent([SentinelWatchedTarget].self, forKey: .watchedTargets) ?? []
         alertCount = try c.decodeIfPresent(Int.self, forKey: .alertCount) ?? 0
         if let decodedDate = try c.decodeIfPresent(Date.self, forKey: .lastCheckAt),
            decodedDate.timeIntervalSince1970 > 0 {
