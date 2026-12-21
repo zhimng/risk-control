@@ -1152,12 +1152,12 @@ final class AppViewModel: ObservableObject {
             let status = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
             self.sentinelStatus = status
 
-            // Auto-migrate existing Sentinel LaunchAgent plist to `riskcontrol-core` + `AssociatedBundleIdentifiers`
+            // Auto-migrate existing Sentinel LaunchAgent plist to `RiskControlCore.app` + `AssociatedBundleIdentifiers`
             if !hasMigratedSentinelPlist,
                status.enabled,
                !status.launchAgentPath.isEmpty,
                let raw = try? String(contentsOfFile: status.launchAgentPath, encoding: .utf8),
-               (!raw.contains("AssociatedBundleIdentifiers") || !raw.contains("riskcontrol-core")) {
+               (!raw.contains("AssociatedBundleIdentifiers") || !raw.contains("RiskControlCore.app")) {
                 hasMigratedSentinelPlist = true
                 if let migrated = try? await client.enableSentinel(lang: effectiveLanguageCode) {
                     self.sentinelStatus = migrated

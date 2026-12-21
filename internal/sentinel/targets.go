@@ -410,6 +410,7 @@ func renderSentinelPlist(binaryPath, stateDir string, interval time.Duration) ([
 	buf.WriteString("\t<string>" + xmlEscape(sentinelLaunchLabel) + "</string>\n")
 	buf.WriteString("\t<key>AssociatedBundleIdentifiers</key>\n")
 	buf.WriteString("\t<array>\n")
+	buf.WriteString("\t\t<string>com.riskcontrol.core</string>\n")
 	buf.WriteString("\t\t<string>com.riskcontrol.app</string>\n")
 	buf.WriteString("\t</array>\n")
 	buf.WriteString("\t<key>ProgramArguments</key>\n")
