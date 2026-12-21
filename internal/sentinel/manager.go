@@ -138,6 +138,44 @@ func (m *Manager) statusLocked() (model.SentinelStatus, error) {
 		intervalSecs = int(defaultInterval.Seconds())
 	}
 
+	var watchedTargets []model.SentinelWatchedTarget
+	if stateFile, hasState, stateErr := m.loadState(); stateErr == nil && hasState {
+		watchedTargets = make([]model.SentinelWatchedTarget, 0, len(stateFile.Files)+1)
+		for _, f := range stateFile.Files {
+			watchedTargets = append(watchedTargets, model.SentinelWatchedTarget{
+				Path:     f.Path,
+				Category: f.Category,
+				SHA256:   f.SHA256,
+			})
+		}
+		if st.CanaryEnabled {
+			cPath := m.canaryPath()
+			cHash := ""
+			if stateFile.Canary != nil {
+				if stateFile.Canary.Path != "" {
+					cPath = stateFile.Canary.Path
+				}
+				cHash = stateFile.Canary.SHA256
+			}
+			watchedTargets = append(watchedTargets, model.SentinelWatchedTarget{
+				Path:     cPath,
+				Category: "canary",
+				SHA256:   cHash,
+			})
+		}
+		sort.Slice(watchedTargets, func(i, j int) bool {
+			if watchedTargets[i].Category != watchedTargets[j].Category {
+				return watchedTargets[i].Category < watchedTargets[j].Category
+			}
+			return watchedTargets[i].Path < watchedTargets[j].Path
+		})
+	}
+
+	watchedCount := st.WatchedCount
+	if len(watchedTargets) > 0 {
+		watchedCount = len(watchedTargets)
+	}
+
 	return model.SentinelStatus{
 		Enabled:         enabled,
 		Running:         running,
@@ -146,7 +184,8 @@ func (m *Manager) statusLocked() (model.SentinelStatus, error) {
 		IntervalSeconds: intervalSecs,
 		CanaryEnabled:   st.CanaryEnabled,
 		CanaryPath:      m.canaryPath(),
-		WatchedCount:    st.WatchedCount,
+		WatchedCount:    watchedCount,
+		WatchedTargets:  watchedTargets,
 		AlertCount:      len(alerts),
 		LastCheckAt:     st.LastCheckAt,
 	}, nil

@@ -331,17 +331,24 @@ type MCPWrapResult struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 }
 
+type SentinelWatchedTarget struct {
+	Path     string `json:"path"`
+	Category string `json:"category"` // "launch_agent", "launch_daemon", "shell_rc", "mcp_config", "ssh_config", "canary"
+	SHA256   string `json:"sha256,omitempty"`
+}
+
 type SentinelStatus struct {
-	Enabled         bool      `json:"enabled"`
-	Running         bool      `json:"running"`
-	PID             int       `json:"pid,omitempty"`
-	LaunchAgentPath string    `json:"launch_agent_path"`
-	IntervalSeconds int       `json:"interval_seconds"`
-	CanaryEnabled   bool      `json:"canary_enabled"`
-	CanaryPath      string    `json:"canary_path,omitempty"`
-	WatchedCount    int       `json:"watched_count"`
-	AlertCount      int       `json:"alert_count"`
-	LastCheckAt     time.Time `json:"last_check_at,omitempty"`
+	Enabled         bool                    `json:"enabled"`
+	Running         bool                    `json:"running"`
+	PID             int                     `json:"pid,omitempty"`
+	LaunchAgentPath string                  `json:"launch_agent_path"`
+	IntervalSeconds int                     `json:"interval_seconds"`
+	CanaryEnabled   bool                    `json:"canary_enabled"`
+	CanaryPath      string                  `json:"canary_path,omitempty"`
+	WatchedCount    int                     `json:"watched_count"`
+	WatchedTargets  []SentinelWatchedTarget `json:"watched_targets,omitempty"`
+	AlertCount      int                     `json:"alert_count"`
+	LastCheckAt     time.Time               `json:"last_check_at,omitempty"`
 }
 
 type SentinelAlert struct {

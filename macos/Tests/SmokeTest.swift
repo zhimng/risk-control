@@ -55,6 +55,9 @@ struct SmokeTest {
             if zh.contains("套箱") || zh.contains("套上沙箱") || zh.contains("影子缓存") || zh.contains("潜伏启动项") || zh.contains("Skill 技能") || zh.contains("Plugin 插件") {
                 fail("zh-Hans string still contains deprecated Node 03 jargon/tautology for \(key.rawValue): \(zh)")
             }
+            if zh.localizedCaseInsensitiveContains("Canary") || zh.contains("蜜罐") {
+                fail("zh-Hans string still contains opaque 'Canary/蜜罐' jargon (use '防窃密诱饵') for \(key.rawValue): \(zh)")
+            }
             if containsCJK(en) {
                 fail("en string contains CJK characters for \(key.rawValue): \(en)")
             }
@@ -152,7 +155,8 @@ struct SmokeTest {
             .focusSeatbeltGuideRulesTitle, .focusSeatbeltGuideRulesBody,
             .focusSeatbeltSBPLInlineExplain,
             .focusSeatbeltExpandScript, .focusSeatbeltCollapseScript,
-            .prefsLaunchAtLogin, .launchAtLoginEnabledToast, .launchAtLoginDisabledToast
+            .prefsLaunchAtLogin, .launchAtLoginEnabledToast, .launchAtLoginDisabledToast,
+            .sentinelWatchedListTitle, .sentinelWatchedListEmpty
         ]
         for key in vaultSentinelSeatbeltGuideKeys {
             if L10n.string(key, lang: .zhHans).isEmpty || L10n.string(key, lang: .en).isEmpty {

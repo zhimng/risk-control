@@ -320,6 +320,26 @@ func TestCanaryModificationAtimeTripwireAndDeletion(t *testing.T) {
 	if !st.CanaryEnabled || st.CanaryPath == "" {
 		t.Fatalf("unexpected canary status: %+v", st)
 	}
+	if _, err := mgr.CheckOnce(context.Background(), i18n.LangEN); err != nil {
+		t.Fatalf("CheckOnce after SetCanaryEnabled: %v", err)
+	}
+	stAfterCheck, err := mgr.Status(i18n.LangEN)
+	if err != nil {
+		t.Fatalf("Status after CheckOnce: %v", err)
+	}
+	if stAfterCheck.WatchedCount == 0 || len(stAfterCheck.WatchedTargets) != stAfterCheck.WatchedCount {
+		t.Fatalf("expected WatchedTargets (%d) to match WatchedCount (%d)", len(stAfterCheck.WatchedTargets), stAfterCheck.WatchedCount)
+	}
+	hasCanaryTarget := false
+	for _, tgt := range stAfterCheck.WatchedTargets {
+		if tgt.Category == "canary" && tgt.Path == stAfterCheck.CanaryPath {
+			hasCanaryTarget = true
+			break
+		}
+	}
+	if !hasCanaryTarget {
+		t.Fatalf("expected canary target %q in WatchedTargets: %+v", stAfterCheck.CanaryPath, stAfterCheck.WatchedTargets)
+	}
 	canaryRaw, err := os.ReadFile(st.CanaryPath)
 	if err != nil {
 		t.Fatalf("read canary file: %v", err)

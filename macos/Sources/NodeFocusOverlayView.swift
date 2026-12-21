@@ -47,6 +47,7 @@ struct NodeFocusOverlayView: View {
     @State private var showAssetsGuide: Bool = false
     @State private var showVaultGuide: Bool = false
     @State private var showSentinelGuide: Bool = false
+    @State private var showWatchedTargets: Bool = false
     @State private var showSeatbeltGuide: Bool = false
     @State private var isGatewaySimulatorExpanded: Bool = false
     @State private var showSBPLScript: Bool = false
@@ -3258,15 +3259,36 @@ struct NodeFocusOverlayView: View {
                 )
 
                 if let status = viewModel.sentinelStatus {
-                    TagPill(
-                        text: "\(viewModel.t(.sentinelWatchedCountLabel)): \(status.watchedCount)",
-                        tint: RCColor.textSecondary,
-                        surface: RCColor.surfaceSecondary
-                    )
+                    Button {
+                        withAnimation(.easeOut(duration: 0.18)) {
+                            showWatchedTargets.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text("\(viewModel.t(.sentinelWatchedCountLabel)): \(status.watchedCount)")
+                                .font(.system(size: 11, weight: .medium, design: .rounded))
+                                .lineLimit(1)
+                            Image(systemName: showWatchedTargets ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 9.5, weight: .semibold))
+                        }
+                        .foregroundStyle(showWatchedTargets ? RCColor.accent : RCColor.textSecondary)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 3.5)
+                        .background(
+                            RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous)
+                                .fill(showWatchedTargets ? RCColor.accentSurface : RCColor.surfaceSecondary)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous)
+                                .strokeBorder(showWatchedTargets ? RCColor.accent.opacity(0.32) : RCColor.textSecondary.opacity(0.18), lineWidth: 0.7)
+                        )
+                    }
+                    .buttonStyle(.warmPlain)
+                    .pointerOnHover()
 
                     if let last = status.lastCheckAt {
                         TagPill(
-                            text: "\(viewModel.t(.sentinelLastCheckLabel)): \(Self.hmsFormatter.string(from: last))",
+                            text: "\(viewModel.t(.sentinelLastCheckLabel)): \(Self.fullDateTimeFormatter.string(from: last))",
                             tint: RCColor.textSecondary,
                             surface: RCColor.surfaceSecondary
                         )
@@ -3300,6 +3322,12 @@ struct NodeFocusOverlayView: View {
             }
             .padding(.horizontal, 24)
             .padding(.top, 14)
+
+            if showWatchedTargets, let status = viewModel.sentinelStatus {
+                watchedTargetsPanel(status.watchedTargets)
+                    .padding(.horizontal, 24)
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
             if viewModel.sentinelAlerts.isEmpty {
                 ScrollView {
@@ -3338,6 +3366,98 @@ struct NodeFocusOverlayView: View {
             }
             }
         }
+    }
+
+    private func watchedTargetsPanel(_ targets: [SentinelWatchedTarget]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "checklist")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(RCColor.accent)
+                Text("\(viewModel.t(.sentinelWatchedListTitle)) (\(targets.count))")
+                    .font(.system(size: 12.5, weight: .semibold, design: .rounded))
+                    .foregroundStyle(RCColor.textPrimary)
+                Spacer(minLength: 8)
+                Button {
+                    withAnimation(.easeOut(duration: 0.18)) {
+                        showWatchedTargets = false
+                    }
+                } label: {
+                    Text(viewModel.t(.focusGatewaySimCollapse))
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundStyle(RCColor.textSecondary)
+                }
+                .buttonStyle(.warmPlain)
+                .pointerOnHover()
+            }
+
+            if targets.isEmpty {
+                Text(viewModel.t(.sentinelWatchedListEmpty))
+                    .font(RCTypography.caption)
+                    .foregroundStyle(RCColor.textSecondary)
+                    .padding(.vertical, 6)
+            } else {
+                ScrollView {
+                    LazyVStack(spacing: 6) {
+                        ForEach(targets) { target in
+                            HStack(spacing: 10) {
+                                SurgeBadge(
+                                    text: L10n.sentinelCategory(target.category, lang: lang),
+                                    tint: target.category == "canary" ? RCColor.healthy : RCColor.textSecondary,
+                                    surface: target.category == "canary" ? RCColor.healthySurface : RCColor.surfaceSecondary
+                                )
+
+                                Text(target.path)
+                                    .font(RCTypography.monoSmall)
+                                    .foregroundStyle(RCColor.textPrimary)
+                                    .textSelection(.enabled)
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+
+                                Spacer(minLength: 8)
+
+                                if let sha = target.sha256, !sha.isEmpty {
+                                    Text(String(sha.prefix(12)))
+                                        .font(RCTypography.monoSmall)
+                                        .foregroundStyle(RCColor.textTertiary)
+                                        .lineLimit(1)
+                                }
+
+                                Button {
+                                    viewModel.openInFinder(target.path)
+                                } label: {
+                                    Image(systemName: "folder")
+                                        .font(.system(size: 11.5, weight: .medium))
+                                }
+                                .buttonStyle(WarmIconButtonStyle(size: 24))
+                                .help(viewModel.t(.actionRevealInFinder))
+                            }
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 6)
+                            .background(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .fill(RCColor.surfacePrimary.opacity(0.85))
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                    .strokeBorder(RCColor.hairline, lineWidth: 0.6)
+                            )
+                        }
+                    }
+                }
+                .frame(maxHeight: 210)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(RCColor.canvasBackground.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(RCColor.accent.opacity(0.24), lineWidth: 0.85)
+        )
     }
 
     private func canaryIntactRow(path: String) -> some View {
@@ -3420,7 +3540,7 @@ struct NodeFocusOverlayView: View {
                         .background(RoundedRectangle(cornerRadius: RCRadius.sm, style: .continuous).fill(RCColor.surfaceSecondary))
                 }
 
-                Text(Self.hmsFormatter.string(from: alert.timestamp))
+                Text(Self.fullDateTimeFormatter.string(from: alert.timestamp))
                     .font(RCTypography.monoSmall)
                     .foregroundStyle(RCColor.textTertiary)
 
@@ -4005,6 +4125,12 @@ struct NodeFocusOverlayView: View {
     private static let hmsFormatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
+        return f
+    }()
+
+    private static let fullDateTimeFormatter: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
         return f
     }()
 }
