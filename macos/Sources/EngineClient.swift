@@ -37,15 +37,7 @@ final class EngineClient: Sendable {
             }
         }
 
-        // 2. Bundled inside RiskControl.app/Contents/Helpers/RiskControlCore.app (preferred for macOS Login Items icon)
-        let helperBin = Bundle.main.bundleURL
-            .appendingPathComponent("Contents/Helpers/RiskControlCore.app/Contents/MacOS/riskcontrol-core")
-        searched.append(helperBin.path)
-        if fm.isExecutableFile(atPath: helperBin.path) {
-            return helperBin
-        }
-
-        // 2b. Fallback: RiskControl.app/Contents/MacOS/riskcontrol-core or riskctl
+        // 2. Bundled inside RiskControl.app/Contents/MacOS/riskcontrol-core (fallback: riskctl)
         if let execURL = Bundle.main.executableURL {
             let macOSDir = execURL.deletingLastPathComponent()
             for name in ["riskcontrol-core", "riskctl"] {

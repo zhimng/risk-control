@@ -1143,26 +1143,48 @@ final class AppViewModel: ObservableObject {
         await refreshMCPWrapStatuses()
     }
 
+    private static let sentinelExplicitlyDisabledKey = "RiskControl.SentinelExplicitlyDisabled"
     private var hasMigratedSentinelPlist = false
+
+    private func reconcileBundledSentinelStatus(_ raw: SentinelStatus) -> SentinelStatus {
+        guard AppDelegate.hasBundledSentinelAgent else { return raw }
+        let smEnabled = AppDelegate.isBundledSentinelEnabled()
+        return raw.withBundledAgentState(
+            enabled: smEnabled || raw.running,
+            launchAgentPath: AppDelegate.bundledSentinelPlistURL.path
+        )
+    }
 
     func refreshSentinelStatus() async {
         isLoadingSentinel = true
         defer { isLoadingSentinel = false }
         do {
-            let status = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
-            self.sentinelStatus = status
+            var status = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
 
-            // Auto-migrate existing Sentinel LaunchAgent plist to `RiskControlCore.app` + `AssociatedBundleIdentifiers`
-            if !hasMigratedSentinelPlist,
-               status.enabled,
-               !status.launchAgentPath.isEmpty,
-               let raw = try? String(contentsOfFile: status.launchAgentPath, encoding: .utf8),
-               (!raw.contains("AssociatedBundleIdentifiers") || !raw.contains("RiskControlCore.app")) {
+            // Migrate legacy ~/Library/LaunchAgents/com.riskcontrol.sentinel.plist (which shows generic `exec` icon
+            // under ad-hoc signing) to bundled `SMAppService.agent`, which groups under RiskControl's App Icon.
+            let legacyPlistExists = !status.launchAgentPath.isEmpty
+                && !status.launchAgentPath.contains(".app/Contents/Library/LaunchAgents/")
+                && FileManager.default.fileExists(atPath: status.launchAgentPath)
+            let needsCanaryAgentRestore = status.canaryEnabled
+                && !AppDelegate.isBundledSentinelEnabled()
+                && !UserDefaults.standard.bool(forKey: Self.sentinelExplicitlyDisabledKey)
+
+            if AppDelegate.hasBundledSentinelAgent,
+               !hasMigratedSentinelPlist,
+               (legacyPlistExists || needsCanaryAgentRestore) {
                 hasMigratedSentinelPlist = true
-                if let migrated = try? await client.enableSentinel(lang: effectiveLanguageCode) {
-                    self.sentinelStatus = migrated
+                if legacyPlistExists {
+                    _ = try? await client.disableSentinel(lang: effectiveLanguageCode)
+                }
+                try? AppDelegate.setBundledSentinel(enabled: true)
+                try? await Task.sleep(nanoseconds: 400_000_000)
+                if let refreshed = try? await client.fetchSentinelStatus(lang: effectiveLanguageCode) {
+                    status = refreshed
                 }
             }
+
+            self.sentinelStatus = reconcileBundledSentinelStatus(status)
         } catch {
             if self.sentinelStatus != nil {
                 self.errorMessage = error.localizedDescription
@@ -1178,11 +1200,41 @@ final class AppViewModel: ObservableObject {
 
         do {
             let currentlyEnabled = sentinelStatus?.enabled ?? false
-            let updated = currentlyEnabled
-                ? try await client.disableSentinel(lang: effectiveLanguageCode)
-                : try await client.enableSentinel(lang: effectiveLanguageCode)
-            self.sentinelStatus = updated
-            showToast(updated.enabled ? t(.sentinelEnabledToast) : t(.sentinelDisabledToast))
+            if AppDelegate.hasBundledSentinelAgent {
+                if currentlyEnabled {
+                    UserDefaults.standard.set(true, forKey: Self.sentinelExplicitlyDisabledKey)
+                    try? AppDelegate.setBundledSentinel(enabled: false)
+                    let updated = try await client.disableSentinel(lang: effectiveLanguageCode)
+                    self.sentinelStatus = updated.withBundledAgentState(
+                        enabled: false,
+                        running: false,
+                        launchAgentPath: AppDelegate.bundledSentinelPlistURL.path
+                    )
+                    showToast(t(.sentinelDisabledToast))
+                } else {
+                    UserDefaults.standard.set(false, forKey: Self.sentinelExplicitlyDisabledKey)
+                    if let legacyPath = sentinelStatus?.launchAgentPath,
+                       !legacyPath.isEmpty,
+                       !legacyPath.contains(".app/Contents/Library/LaunchAgents/"),
+                       FileManager.default.fileExists(atPath: legacyPath) {
+                        _ = try? await client.disableSentinel(lang: effectiveLanguageCode)
+                    }
+                    try AppDelegate.setBundledSentinel(enabled: true)
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    let refreshed = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
+                    self.sentinelStatus = refreshed.withBundledAgentState(
+                        enabled: true,
+                        launchAgentPath: AppDelegate.bundledSentinelPlistURL.path
+                    )
+                    showToast(t(.sentinelEnabledToast))
+                }
+            } else {
+                let updated = currentlyEnabled
+                    ? try await client.disableSentinel(lang: effectiveLanguageCode)
+                    : try await client.enableSentinel(lang: effectiveLanguageCode)
+                self.sentinelStatus = updated
+                showToast(updated.enabled ? t(.sentinelEnabledToast) : t(.sentinelDisabledToast))
+            }
         } catch {
             self.errorMessage = error.localizedDescription
         }
@@ -1196,7 +1248,7 @@ final class AppViewModel: ObservableObject {
 
         do {
             let updated = try await client.setSentinelCanary(enabled: enable, lang: effectiveLanguageCode)
-            self.sentinelStatus = updated
+            self.sentinelStatus = reconcileBundledSentinelStatus(updated)
             showToast(updated.canaryEnabled ? t(.sentinelCanaryEnabledToast) : t(.sentinelCanaryDisabledToast))
         } catch {
             self.errorMessage = error.localizedDescription

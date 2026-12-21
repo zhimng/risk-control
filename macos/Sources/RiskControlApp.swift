@@ -1,4 +1,5 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 @MainActor
@@ -200,6 +201,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 DispatchQueue.main.async {
                     NSApplication.shared.activate(ignoringOtherApps: true)
                 }
+            }
+        }
+    }
+
+    // MARK: - Native SMAppService Background Agent (Bundles Under RiskControl App Icon in Login Items)
+
+    private static let sentinelBundledPlistName = "com.riskcontrol.sentinel.plist"
+
+    static var bundledSentinelPlistURL: URL {
+        Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Library/LaunchAgents/\(sentinelBundledPlistName)")
+    }
+
+    static var hasBundledSentinelAgent: Bool {
+        FileManager.default.fileExists(atPath: bundledSentinelPlistURL.path)
+    }
+
+    static func isBundledSentinelEnabled() -> Bool {
+        guard hasBundledSentinelAgent else { return false }
+        return SMAppService.agent(plistName: sentinelBundledPlistName).status == .enabled
+    }
+
+    static func setBundledSentinel(enabled: Bool) throws {
+        let svc = SMAppService.agent(plistName: sentinelBundledPlistName)
+        if enabled {
+            if svc.status != .enabled {
+                try svc.register()
+            }
+        } else {
+            if svc.status == .enabled || svc.status == .requiresApproval {
+                try svc.unregister()
             }
         }
     }

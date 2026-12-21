@@ -1448,6 +1448,21 @@ struct SentinelStatus: Codable, Hashable {
     let alertCount: Int
     let lastCheckAt: Date?
 
+    func withBundledAgentState(enabled: Bool, running overrideRunning: Bool? = nil, launchAgentPath overridePath: String? = nil) -> SentinelStatus {
+        SentinelStatus(
+            enabled: enabled,
+            running: overrideRunning ?? running,
+            pid: (overrideRunning == false) ? nil : pid,
+            launchAgentPath: overridePath ?? launchAgentPath,
+            intervalSeconds: intervalSeconds,
+            canaryEnabled: canaryEnabled,
+            canaryPath: canaryPath,
+            watchedCount: watchedCount,
+            alertCount: alertCount,
+            lastCheckAt: lastCheckAt
+        )
+    }
+
     enum CodingKeys: String, CodingKey {
         case enabled, running, pid
         case launchAgentPath = "launch_agent_path"
