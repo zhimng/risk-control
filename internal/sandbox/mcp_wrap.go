@@ -500,7 +500,8 @@ func parseWrappedCommand(command string, args []string, binaryPath string) (isWr
 		return false, "", "", nil
 	}
 
-	isRiskctl := strings.EqualFold(filepath.Base(cmdTrim), "riskctl")
+	baseCmd := filepath.Base(cmdTrim)
+	isRiskctl := strings.EqualFold(baseCmd, "riskctl") || strings.EqualFold(baseCmd, "riskcontrol-core")
 	if !isRiskctl && strings.TrimSpace(binaryPath) != "" {
 		isRiskctl = filepath.Clean(cmdTrim) == filepath.Clean(binaryPath)
 	}

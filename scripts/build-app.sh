@@ -16,7 +16,7 @@ echo "[1/6] Generating AppIcon.icns..."
 swift -module-cache-path "$MODULE_CACHE" "$ROOT_DIR/scripts/gen-icon.swift" "$RESOURCES_DIR/AppIcon.icns"
 /usr/bin/sips -g format -g pixelWidth -g pixelHeight "$RESOURCES_DIR/AppIcon.icns"
 
-echo "[2/6] Preparing riskctl engine binary..."
+echo "[2/6] Preparing riskcontrol-core engine binary..."
 if [[ "${SKIP_GO_BUILD:-0}" != "1" ]]; then
     GOCACHE=/tmp/riskctl-gocache go build -o "$ROOT_DIR/bin/riskctl" ./cmd/riskctl
 fi
@@ -24,8 +24,9 @@ if [[ ! -x "$ROOT_DIR/bin/riskctl" ]]; then
     echo "error: bin/riskctl not found or not executable" >&2
     exit 1
 fi
-cp "$ROOT_DIR/bin/riskctl" "$MACOS_DIR/riskctl"
-chmod +x "$MACOS_DIR/riskctl"
+cp "$ROOT_DIR/bin/riskctl" "$MACOS_DIR/riskcontrol-core"
+chmod +x "$MACOS_DIR/riskcontrol-core"
+ln -sf "riskcontrol-core" "$MACOS_DIR/riskctl"
 
 echo "[3/6] Compiling RiskControl macOS app..."
 SWIFT_SOURCES=("$ROOT_DIR"/macos/Sources/*.swift)

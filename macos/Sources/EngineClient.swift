@@ -37,12 +37,15 @@ final class EngineClient: Sendable {
             }
         }
 
-        // 2. Bundled inside RiskControl.app/Contents/MacOS/riskctl
+        // 2. Bundled inside RiskControl.app/Contents/MacOS/riskcontrol-core (fallback: riskctl)
         if let execURL = Bundle.main.executableURL {
-            let sibling = execURL.deletingLastPathComponent().appendingPathComponent("riskctl")
-            searched.append(sibling.path)
-            if fm.isExecutableFile(atPath: sibling.path) {
-                return sibling
+            let macOSDir = execURL.deletingLastPathComponent()
+            for name in ["riskcontrol-core", "riskctl"] {
+                let sibling = macOSDir.appendingPathComponent(name)
+                searched.append(sibling.path)
+                if fm.isExecutableFile(atPath: sibling.path) {
+                    return sibling
+                }
             }
         }
 

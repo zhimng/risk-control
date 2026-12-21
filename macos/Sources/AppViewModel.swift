@@ -1143,11 +1143,26 @@ final class AppViewModel: ObservableObject {
         await refreshMCPWrapStatuses()
     }
 
+    private var hasMigratedSentinelPlist = false
+
     func refreshSentinelStatus() async {
         isLoadingSentinel = true
         defer { isLoadingSentinel = false }
         do {
-            self.sentinelStatus = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
+            let status = try await client.fetchSentinelStatus(lang: effectiveLanguageCode)
+            self.sentinelStatus = status
+
+            // Auto-migrate existing Sentinel LaunchAgent plist to `riskcontrol-core` + `AssociatedBundleIdentifiers`
+            if !hasMigratedSentinelPlist,
+               status.enabled,
+               !status.launchAgentPath.isEmpty,
+               let raw = try? String(contentsOfFile: status.launchAgentPath, encoding: .utf8),
+               (!raw.contains("AssociatedBundleIdentifiers") || !raw.contains("riskcontrol-core")) {
+                hasMigratedSentinelPlist = true
+                if let migrated = try? await client.enableSentinel(lang: effectiveLanguageCode) {
+                    self.sentinelStatus = migrated
+                }
+            }
         } catch {
             if self.sentinelStatus != nil {
                 self.errorMessage = error.localizedDescription

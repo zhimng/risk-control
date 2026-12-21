@@ -29,13 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.shared = self
         Self.applyAppearance(viewModel.appearance)
-        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
-           let iconImage = NSImage(contentsOf: iconURL) {
-            NSApplication.shared.applicationIconImage = iconImage
-        }
-
-        let hideDock = viewModel.hideDockIcon
-        Self.applyDockVisibility(hidden: hideDock)
+        Self.applyBundleAppIcon()
 
         setupStatusBarItem()
         syncStatusBar(
@@ -44,9 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         )
         installEscapeKeyMonitor()
 
-        if !hideDock {
-            NSApplication.shared.activate(ignoringOtherApps: true)
-        }
+        Self.syncDockVisibility(activateIfShown: true)
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -101,6 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if viewModel.isMainWindowFullScreen != fullScreen {
             viewModel.isMainWindowFullScreen = fullScreen
         }
+        Self.syncDockVisibility(activateIfShown: true)
     }
 
     private func enforceWindowChrome(_ window: NSWindow) {
@@ -132,6 +125,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowDidBecomeKey(_ notification: Notification) {
         if let window = notification.object as? NSWindow, window === primaryWindow {
             enforceWindowChrome(window)
+            Self.syncDockVisibility()
         }
     }
 
@@ -155,10 +149,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return true
         }
         sender.orderOut(nil)
+        Self.syncDockVisibility()
         return false
     }
 
     // MARK: - Native AppKit Appearance & Dock Policy
+
+    static func applyBundleAppIcon() {
+        if let iconURL = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"),
+           let iconImage = NSImage(contentsOf: iconURL) {
+            NSApplication.shared.applicationIconImage = iconImage
+        }
+    }
 
     static func applyAppearance(_ appearance: AppAppearance) {
         guard lastAppliedAppearance != appearance else { return }
@@ -175,13 +177,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     static func applyDockVisibility(hidden: Bool) {
-        let targetPolicy: NSApplication.ActivationPolicy = hidden ? .accessory : .regular
-        if NSApplication.shared.activationPolicy() != targetPolicy {
+        syncDockVisibility(activateIfShown: !hidden)
+    }
+
+    /// Shows the Dock icon whenever the user enables persistent Dock residency OR the main window is currently open/minimized.
+    /// When `hideDockIcon` is enabled, closing the main window transitions back to `.accessory` (Menu Bar only).
+    static func syncDockVisibility(activateIfShown: Bool = false) {
+        let hideWhenClosed = shared?.viewModel.hideDockIcon ?? false
+        let hasActiveMainWindow = mainAppWindows().contains { $0.isVisible || $0.isMiniaturized }
+        let shouldShowDock = !hideWhenClosed || hasActiveMainWindow
+        let targetPolicy: NSApplication.ActivationPolicy = shouldShowDock ? .regular : .accessory
+        let policyChanged = NSApplication.shared.activationPolicy() != targetPolicy
+
+        if policyChanged {
             NSApplication.shared.setActivationPolicy(targetPolicy)
         }
-        if !hidden {
-            DispatchQueue.main.async {
-                NSApplication.shared.activate(ignoringOtherApps: true)
+        if shouldShowDock {
+            if policyChanged {
+                applyBundleAppIcon()
+            }
+            if activateIfShown {
+                DispatchQueue.main.async {
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                }
             }
         }
     }
@@ -218,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
             let plist: [String: Any] = [
                 "Label": launchAgentLabel,
+                "AssociatedBundleIdentifiers": ["com.riskcontrol.app"],
                 "ProgramArguments": programArgs,
                 "RunAtLoad": true,
                 "KeepAlive": false,
@@ -240,12 +259,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     static func showMainWindow() {
         shared?.closePopover()
+        let wasAccessory = NSApplication.shared.activationPolicy() != .regular
+        if wasAccessory {
+            NSApplication.shared.setActivationPolicy(.regular)
+            applyBundleAppIcon()
+        }
         if let target = shared?.primaryWindow ?? mainAppWindows().first {
             if target.isMiniaturized {
                 target.deminiaturize(nil)
             }
             target.makeKeyAndOrderFront(nil)
             NSApplication.shared.activate(ignoringOtherApps: true)
+            if wasAccessory {
+                DispatchQueue.main.async {
+                    target.makeKeyAndOrderFront(nil)
+                    NSApplication.shared.activate(ignoringOtherApps: true)
+                }
+            }
         }
     }
 
@@ -257,6 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         for window in mainAppWindows() where window.isVisible {
             window.orderOut(nil)
         }
+        syncDockVisibility()
     }
 
     // MARK: - Native NSStatusItem + Left-Aligned Floating Panel

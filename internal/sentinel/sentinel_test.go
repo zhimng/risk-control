@@ -436,6 +436,16 @@ func TestEnableDisableLaunchAgentPlistAndSelfToggleIgnore(t *testing.T) {
 	if len(parsed.ProgramArguments) != 5 || parsed.ProgramArguments[0] != env.binaryPath || parsed.ProgramArguments[1] != "sentinel" || parsed.ProgramArguments[2] != "run" || parsed.ProgramArguments[4] != "7s" {
 		t.Fatalf("unexpected ProgramArguments: %v", parsed.ProgramArguments)
 	}
+	if !strings.Contains(string(plistBytes), "<key>AssociatedBundleIdentifiers</key>") || !strings.Contains(string(plistBytes), "<string>com.riskcontrol.app</string>") {
+		t.Fatalf("expected AssociatedBundleIdentifiers com.riskcontrol.app in plist:\n%s", string(plistBytes))
+	}
+	corePlist, err := renderSentinelPlist("/Applications/RiskControl.app/Contents/MacOS/riskcontrol-core", env.stateDir, 7*time.Second)
+	if err != nil {
+		t.Fatalf("renderSentinelPlist(riskcontrol-core): %v", err)
+	}
+	if !isManagedSentinelPlist(corePlist, "", "") {
+		t.Fatalf("expected riskcontrol-core sentinel plist to be recognized as managed")
+	}
 
 	// Self-toggle must NOT emit false tamper alert.
 	if alerts, err := mgr.CheckOnce(context.Background(), i18n.LangEN); err != nil || len(alerts) != 0 {

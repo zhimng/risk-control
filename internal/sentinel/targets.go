@@ -210,7 +210,8 @@ func isManagedSentinelPlist(raw []byte, binaryPath, managedBinaryPath string) bo
 	if managedBinaryPath != "" && normCmd == normalizePath(managedBinaryPath) {
 		return true
 	}
-	if binaryPath == "" && managedBinaryPath == "" && filepath.Base(cmd) == "riskctl" {
+	base := strings.ToLower(filepath.Base(cmd))
+	if binaryPath == "" && managedBinaryPath == "" && (base == "riskctl" || base == "riskcontrol-core") {
 		return true
 	}
 	return false
@@ -407,6 +408,10 @@ func renderSentinelPlist(binaryPath, stateDir string, interval time.Duration) ([
 	buf.WriteString(`<dict>` + "\n")
 	buf.WriteString("\t<key>Label</key>\n")
 	buf.WriteString("\t<string>" + xmlEscape(sentinelLaunchLabel) + "</string>\n")
+	buf.WriteString("\t<key>AssociatedBundleIdentifiers</key>\n")
+	buf.WriteString("\t<array>\n")
+	buf.WriteString("\t\t<string>com.riskcontrol.app</string>\n")
+	buf.WriteString("\t</array>\n")
 	buf.WriteString("\t<key>ProgramArguments</key>\n")
 	buf.WriteString("\t<array>\n")
 	buf.WriteString("\t\t<string>" + xmlEscape(binaryPath) + "</string>\n")
