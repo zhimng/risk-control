@@ -661,6 +661,10 @@ func TestBilingualPurityZhAndEn(t *testing.T) {
 					if reMixedZhBracket.MatchString(text) {
 						t.Errorf("zh-Hans text has forbidden mixed brackets: %q", text)
 					}
+					prose := strings.ReplaceAll(text, a.Path, "")
+					if strings.Contains(prose, "哨兵") || strings.Contains(strings.ToLower(prose), "canary") || strings.Contains(prose, "蜜罐") {
+						t.Errorf("zh-Hans text contains forbidden legacy jargon (哨兵/Canary/蜜罐): %q", text)
+					}
 				} else {
 					if containsCJK(text) {
 						t.Errorf("en text contains CJK characters: %q", text)
@@ -669,4 +673,98 @@ func TestBilingualPurityZhAndEn(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestExtractAppBundlePath(t *testing.T) {
+	cases := []struct {
+		bin  string
+		want string
+	}{
+		{"/Applications/RiskControl.app/Contents/MacOS/riskcontrol-core", "/Applications/RiskControl.app"},
+		{"/Users/bee/Documents/risk-control/dist/RiskControl.app/Contents/MacOS/riskctl", "/Users/bee/Documents/risk-control/dist/RiskControl.app"},
+		{"/usr/local/bin/riskctl", ""},
+		{"", ""},
+	}
+	for _, tc := range cases {
+		if got := extractAppBundlePath(tc.bin); got != tc.want {
+			t.Errorf("extractAppBundlePath(%q) = %q, want %q", tc.bin, got, tc.want)
+		}
+	}
+}
+
+func TestAppFirstNotifierRouting(t *testing.T) {
+	sample := model.SentinelAlert{
+		ID:       "snt-20261222T100000-abcdef",
+		Category: "mcp_config",
+		Title:    "AI MCP 与 Hook 配置 被修改：config.toml",
+		Detail:   "检测到受监控文件内容或校验值变更：/Users/bee/.codex/config.toml",
+	}
+
+	t.Run("AppRunningSkipsOpenAndFallback", func(t *testing.T) {
+		fb := &mockNotifier{}
+		openCalled := false
+		n := &AppFirstNotifier{
+			Fallback:       fb,
+			isAppRunningFn: func(context.Context) bool { return true },
+			findAppBundleFn: func() string {
+				return "/Applications/RiskControl.app"
+			},
+			openAlertURLFn: func(context.Context, string, string) error {
+				openCalled = true
+				return nil
+			},
+		}
+		if err := n.Notify(context.Background(), sample, i18n.LangZhHans); err != nil {
+			t.Fatalf("Notify: %v", err)
+		}
+		if openCalled {
+			t.Fatalf("expected open not to be called when RiskControl.app is already running")
+		}
+		if fb.count() != 0 {
+			t.Fatalf("expected fallback osascript not to be called when RiskControl.app is running, got %d", fb.count())
+		}
+	})
+
+	t.Run("AppInstalledButClosedWakesViaURLScheme", func(t *testing.T) {
+		fb := &mockNotifier{}
+		var gotBundle, gotURL string
+		n := &AppFirstNotifier{
+			Fallback:        fb,
+			isAppRunningFn:  func(context.Context) bool { return false },
+			findAppBundleFn: func() string { return "/Applications/RiskControl.app" },
+			openAlertURLFn: func(_ context.Context, bundlePath, alertURL string) error {
+				gotBundle = bundlePath
+				gotURL = alertURL
+				return nil
+			},
+		}
+		if err := n.Notify(context.Background(), sample, i18n.LangZhHans); err != nil {
+			t.Fatalf("Notify: %v", err)
+		}
+		if gotBundle != "/Applications/RiskControl.app" {
+			t.Fatalf("gotBundle = %q, want /Applications/RiskControl.app", gotBundle)
+		}
+		wantURL := BuildSentinelAlertURL(sample.ID)
+		if gotURL != wantURL {
+			t.Fatalf("gotURL = %q, want %q", gotURL, wantURL)
+		}
+		if fb.count() != 0 {
+			t.Fatalf("expected fallback osascript not to be called when URL wake succeeded")
+		}
+	})
+
+	t.Run("PureCLIFallsBackToOSAScript", func(t *testing.T) {
+		fb := &mockNotifier{}
+		n := &AppFirstNotifier{
+			Fallback:        fb,
+			isAppRunningFn:  func(context.Context) bool { return false },
+			findAppBundleFn: func() string { return "" },
+		}
+		if err := n.Notify(context.Background(), sample, i18n.LangZhHans); err != nil {
+			t.Fatalf("Notify: %v", err)
+		}
+		if fb.count() != 1 {
+			t.Fatalf("expected fallback notifier to be called once in pure CLI mode, got %d", fb.count())
+		}
+	})
 }

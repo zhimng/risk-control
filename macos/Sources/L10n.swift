@@ -373,6 +373,8 @@ enum L10nKey: String, CaseIterable {
     case sentinelCanaryDisabledToast
     case sentinelCheckCleanToast
     case sentinelCheckAlertsToastFormat
+    case sentinelNotificationTitle
+    case sentinelNotificationMultiFormat
 
     case sentinelAlertsTitle
     case sentinelAlertsSubtitle
@@ -1239,6 +1241,8 @@ enum L10n {
         .sentinelCanaryDisabledToast: "防窃密诱饵文件已停用",
         .sentinelCheckCleanToast: "检查完成，未发现文件篡改",
         .sentinelCheckAlertsToastFormat: "检查完成，新发现 %d 条异常告警",
+        .sentinelNotificationTitle: "RiskControl 安全告警",
+        .sentinelNotificationMultiFormat: "检测到 %d 项变更，最高风险：%@",
 
         .sentinelAlertsTitle: "实时异常告警",
         .sentinelAlertsSubtitle: "核查变更前后的 SHA-256 指纹、受影响路径与处置建议",
@@ -1924,6 +1928,8 @@ enum L10n {
         .sentinelCanaryDisabledToast: "Canary tripwire disabled",
         .sentinelCheckCleanToast: "Check complete, no tampering detected",
         .sentinelCheckAlertsToastFormat: "Check complete, %d new alert(s) detected",
+        .sentinelNotificationTitle: "RiskControl Security Alert",
+        .sentinelNotificationMultiFormat: "Detected %d changes; highest severity: %@",
 
         .sentinelAlertsTitle: "Sentinel Alerts",
         .sentinelAlertsSubtitle: "Inspect before/after SHA-256 hashes, affected path, and remediation",

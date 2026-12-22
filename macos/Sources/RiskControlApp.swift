@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private weak var primaryWindow: NSWindow?
     private var configuredWindowNumbers = Set<Int>()
     private var keyMonitor: Any?
+    private var launchedForBackgroundNotification = false
 
     override init() {
         super.init()
@@ -32,6 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Self.applyAppearance(viewModel.appearance)
         Self.applyBundleAppIcon()
         Self.migrateLegacyLoginAgentIfNeeded()
+        Self.refreshBundledSentinelRegistrationIfUpgraded()
         viewModel.launchAtLogin = Self.isLaunchAtLoginEnabled()
 
         setupStatusBarItem()
@@ -40,11 +42,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             score: viewModel.report?.summary.securityScore
         )
         installEscapeKeyMonitor()
+        SentinelNotificationManager.shared.start(viewModel: viewModel)
 
-        Self.syncDockVisibility(activateIfShown: true)
+        let startedHidden = NSApplication.shared.isHidden || launchedForBackgroundNotification
+        Self.syncDockVisibility(activateIfShown: !startedHidden)
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            if let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               comps.queryItems?.contains(where: { $0.name == "notify" && $0.value == "1" }) == true {
+                if primaryWindow?.isVisible != true {
+                    launchedForBackgroundNotification = true
+                }
+            }
+            _ = SentinelNotificationManager.shared.handleIncomingURL(url)
+        }
+    }
+
+    func markInteractiveForegroundUse() {
+        launchedForBackgroundNotification = false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        SentinelNotificationManager.shared.stop()
         removePopoverDismissMonitors()
         if let monitor = keyMonitor {
             NSEvent.removeMonitor(monitor)
@@ -96,7 +117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if viewModel.isMainWindowFullScreen != fullScreen {
             viewModel.isMainWindowFullScreen = fullScreen
         }
-        Self.syncDockVisibility(activateIfShown: true)
+        if launchedForBackgroundNotification || NSApplication.shared.isHidden {
+            window.orderOut(nil)
+            Self.syncDockVisibility(activateIfShown: false)
+        } else {
+            Self.syncDockVisibility(activateIfShown: true)
+        }
     }
 
     private func enforceWindowChrome(_ window: NSWindow) {
@@ -210,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     // MARK: - Native SMAppService Background Agent (Bundles Under RiskControl App Icon in Login Items)
 
     private static let sentinelBundledPlistName = "com.riskcontrol.sentinel.plist"
+    private static let registeredSentinelBundleVersionKey = "RiskControl.RegisteredSentinelBundleVersion"
 
     static var bundledSentinelPlistURL: URL {
         Bundle.main.bundleURL
@@ -225,11 +252,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         return SMAppService.agent(plistName: sentinelBundledPlistName).status == .enabled
     }
 
+    static func refreshBundledSentinelRegistrationIfUpgraded() {
+        guard hasBundledSentinelAgent else { return }
+        let svc = SMAppService.agent(plistName: sentinelBundledPlistName)
+        guard svc.status == .enabled else { return }
+        let currentVersion = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        guard !currentVersion.isEmpty else { return }
+        let lastVersion = UserDefaults.standard.string(forKey: registeredSentinelBundleVersionKey)
+        if lastVersion != currentVersion {
+            try? svc.unregister()
+            try? svc.register()
+            UserDefaults.standard.set(currentVersion, forKey: registeredSentinelBundleVersionKey)
+        }
+    }
+
     static func setBundledSentinel(enabled: Bool) throws {
         let svc = SMAppService.agent(plistName: sentinelBundledPlistName)
+        let currentVersion = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
         if enabled {
             if svc.status != .enabled {
                 try svc.register()
+            }
+            if !currentVersion.isEmpty {
+                UserDefaults.standard.set(currentVersion, forKey: registeredSentinelBundleVersionKey)
             }
         } else {
             if svc.status == .enabled || svc.status == .requiresApproval {
@@ -286,7 +331,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     static func showMainWindow() {
+        shared?.markInteractiveForegroundUse()
         shared?.closePopover()
+        if NSApplication.shared.isHidden {
+            NSApplication.shared.unhide(nil)
+        }
         let wasAccessory = NSApplication.shared.activationPolicy() != .regular
         if wasAccessory {
             NSApplication.shared.setActivationPolicy(.regular)
@@ -514,6 +563,7 @@ struct RiskControlApp: App {
                 .ignoresSafeArea(.container, edges: .top)
         }
         .defaultSize(width: 1360, height: 840)
+        .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(replacing: .appSettings) {
                 Button(L10n.string(.prefsTitle, lang: lang)) {

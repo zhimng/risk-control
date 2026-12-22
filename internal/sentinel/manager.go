@@ -74,7 +74,7 @@ func NewManager(opts Options) (*Manager, error) {
 
 	notifier := opts.Notifier
 	if notifier == nil {
-		notifier = &OSAScriptNotifier{}
+		notifier = NewAppFirstNotifier(binPath)
 	}
 
 	cooldown := opts.NotifyCooldown
@@ -97,7 +97,7 @@ func (m *Manager) SetNotifier(n Notifier) {
 	m.notifyMu.Lock()
 	defer m.notifyMu.Unlock()
 	if n == nil {
-		m.notifier = &OSAScriptNotifier{}
+		m.notifier = NewAppFirstNotifier(m.binaryPath)
 		return
 	}
 	m.notifier = n
@@ -696,28 +696,28 @@ func buildCanaryAlert(path, oldHash, newHash, triggerMode, lang string, now time
 	var title, detail, remediation string
 	switch {
 	case triggerMode == "deleted":
-		title = i18n.Pick(lang, "Canary 诱饵文件被删除", "Canary Honeyfile Deleted")
+		title = i18n.Pick(lang, "防窃密诱饵文件被删除", "Decoy Credential File Deleted")
 		detail = i18n.Pick(lang,
-			fmt.Sprintf("检测到 Canary 诱饵凭据文件已被删除：%s", path),
-			fmt.Sprintf("Canary decoy credential file was deleted: %s", path),
+			fmt.Sprintf("检测到防窃密诱饵文件已被删除：%s", path),
+			fmt.Sprintf("Decoy credential file was deleted: %s", path),
 		)
 	case strings.Contains(triggerMode, "modified"):
-		title = i18n.Pick(lang, "Canary 诱饵文件被篡改", "Canary Honeyfile Modified")
+		title = i18n.Pick(lang, "防窃密诱饵文件被篡改", "Decoy Credential File Modified")
 		detail = i18n.Pick(lang,
-			fmt.Sprintf("检测到 Canary 诱饵凭据文件被修改：%s", path),
-			fmt.Sprintf("Canary decoy credential file was modified: %s", path),
+			fmt.Sprintf("检测到防窃密诱饵文件被修改：%s", path),
+			fmt.Sprintf("Decoy credential file was modified: %s", path),
 		)
 	case strings.Contains(triggerMode, "atime"):
-		title = i18n.Pick(lang, "Canary 诱饵文件被读取访问", "Canary Honeyfile Accessed")
+		title = i18n.Pick(lang, "防窃密诱饵文件被读取访问", "Decoy Credential File Accessed")
 		detail = i18n.Pick(lang,
-			fmt.Sprintf("检测到 Canary 诱饵凭据文件的访问时间发生推进：%s", path),
-			fmt.Sprintf("Canary decoy credential file access timestamp advanced: %s", path),
+			fmt.Sprintf("检测到防窃密诱饵文件的访问时间发生推进：%s", path),
+			fmt.Sprintf("Decoy credential file access timestamp advanced: %s", path),
 		)
 	default:
-		title = i18n.Pick(lang, "Canary 诱饵警报已触发", "Canary Tripwire Triggered")
+		title = i18n.Pick(lang, "防窃密诱饵警报已触发", "Decoy Tripwire Triggered")
 		detail = i18n.Pick(lang,
-			fmt.Sprintf("检测到 Canary 诱饵凭据文件发生异常变更：%s", path),
-			fmt.Sprintf("Unexpected activity detected on Canary decoy file: %s", path),
+			fmt.Sprintf("检测到防窃密诱饵文件发生异常变更：%s", path),
+			fmt.Sprintf("Unexpected activity detected on decoy credential file: %s", path),
 		)
 	}
 
@@ -783,7 +783,7 @@ func localizedCategoryLabel(lang, category string) string {
 	case "ssh_config":
 		return i18n.Pick(lang, "SSH 授权与配置", "SSH Config & Keys")
 	case "canary":
-		return i18n.Pick(lang, "Canary 诱饵文件", "Canary Honeyfile")
+		return i18n.Pick(lang, "防窃密诱饵文件", "Decoy Credential File")
 	default:
 		return i18n.Pick(lang, "受监控目标", "Watched Target")
 	}

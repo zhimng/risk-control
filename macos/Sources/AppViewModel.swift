@@ -328,6 +328,19 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    func openSentinelAlertsFromNotification(alertID: String? = nil) {
+        bypassTab = .sentinel
+        openNode(.sentinel)
+        Task {
+            await refreshSentinelStatus()
+            await refreshSentinelAlerts()
+            if let alertID, !alertID.isEmpty,
+               let matched = sentinelAlerts.first(where: { $0.id == alertID }) {
+                inspectorSelection = .sentinelAlert(matched)
+            }
+        }
+    }
+
     func openSearchModal() {
         withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
             focusedNode = nil

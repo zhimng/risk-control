@@ -68,6 +68,7 @@ xcrun --sdk macosx swiftc -O \
     -target arm64-apple-macosx14.0 \
     -framework SwiftUI \
     -framework AppKit \
+    -framework UserNotifications \
     -o "$MACOS_DIR/RiskControl" \
     "${SWIFT_SOURCES[@]}"
 chmod +x "$MACOS_DIR/RiskControl"
@@ -111,6 +112,17 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <true/>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.riskcontrol.app.url</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>riskcontrol</string>
+            </array>
+        </dict>
+    </array>
 </dict>
 </plist>
 PLIST
