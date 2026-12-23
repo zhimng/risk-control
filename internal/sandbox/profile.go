@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"riskcontrol/internal/i18n"
@@ -31,24 +32,24 @@ var MandatoryCredentialSubpaths = []string{
 	"~/Library/Group Containers/2BUA8C4S2C.com.1password",
 	"~/Library/Application Support/1Password",
 	"~/Library/Keychains",
-	"~/Library/Application Support/Google/Chrome/Default/Cookies",
-	"~/Library/Application Support/Google/Chrome/Default/Network/Cookies",
-	"~/Library/Application Support/Google/Chrome/Default/Login Data",
-	"~/Library/Application Support/Google/Chrome/Default/Login Data For Account",
-	"~/Library/Cookies/Cookies.binarycookies",
+	// Whole browser data directories, so every profile is covered and not only "Default".
+	"~/Library/Application Support/Google/Chrome",
+	"~/Library/Application Support/Chromium",
+	"~/Library/Application Support/Arc",
+	"~/Library/Application Support/BraveSoftware",
+	"~/Library/Application Support/Microsoft Edge",
+	"~/Library/Application Support/Vivaldi",
+	"~/Library/Application Support/Firefox",
+	"~/Library/Cookies",
 	"~/Library/Safari",
-	"~/Library/Containers/com.apple.Safari/Data/Library/Cookies",
-	"~/Library/Containers/com.apple.Safari/Data/Library/Safari/Passwords.plist",
-	"~/Library/Application Support/Arc/User Data/Default/Cookies",
-	"~/Library/Application Support/Arc/User Data/Default/Network/Cookies",
-	"~/Library/Application Support/Arc/User Data/Default/Login Data",
-	"~/Library/Application Support/Firefox/Profiles",
-	"~/Library/Application Support/BraveSoftware/Brave-Browser/Default/Cookies",
-	"~/Library/Application Support/BraveSoftware/Brave-Browser/Default/Network/Cookies",
-	"~/Library/Application Support/BraveSoftware/Brave-Browser/Default/Login Data",
-	"~/Library/Application Support/Microsoft Edge/Default/Cookies",
-	"~/Library/Application Support/Microsoft Edge/Default/Network/Cookies",
-	"~/Library/Application Support/Microsoft Edge/Default/Login Data",
+	"~/Library/Containers/com.apple.Safari",
+	"~/.config/gh",
+	"~/.config/gcloud",
+	"~/.config/git/credentials",
+	"~/.git-credentials",
+	"~/.azure",
+	"~/.docker/config.json",
+	"~/.cargo/credentials.toml",
 	"~/.npmrc",
 	"~/.pypirc",
 	"~/.netrc",
@@ -66,6 +67,96 @@ var PersistenceWriteDenySubpaths = []string{
 	"~/.zprofile",
 	"~/.bashrc",
 	"~/.bash_profile",
+	"~/.bash_login",
+	"~/.profile",
+	// RiskControl's own policy, and the client configs that hold the sandbox wrapper itself.
+	"~/.riskcontrol",
+	"~/.claude.json",
+	"~/.claude/settings.json",
+	"~/Library/Application Support/Claude/claude_desktop_config.json",
+	"~/.gemini/antigravity/mcp_config.json",
+	"~/.gemini/config/mcp.json",
+	"~/.cursor/mcp.json",
+	"~/.codex/config.toml",
+	"~/.codex/config.json",
+	"~/.codeium/windsurf/mcp_config.json",
+}
+
+// packageCacheSubpaths are writable so that MCP servers started through npx, uvx, pnpm dlx
+// or bunx can run without a workspace directory.
+var packageCacheSubpaths = []string{
+	"~/.npm",
+	"~/.cache/npm",
+	"~/.cache/uv",
+	"~/Library/Caches/pnpm",
+	"~/Library/pnpm/store",
+	"~/.bun/install/cache",
+}
+
+// packageCacheEnv maps the variables that relocate those caches to the directory used below them.
+var packageCacheEnv = []struct{ name, sub string }{
+	{"npm_config_cache", ""},
+	{"NPM_CONFIG_CACHE", ""},
+	{"UV_CACHE_DIR", ""},
+	{"BUN_INSTALL_CACHE_DIR", ""},
+	{"XDG_CACHE_HOME", "uv"},
+	{"XDG_CACHE_HOME", "pnpm"},
+}
+
+func packageCachePaths(homeDir string) []string {
+	paths := append([]string(nil), packageCacheSubpaths...)
+	for _, env := range packageCacheEnv {
+		dir := os.Getenv(env.name)
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		dir = filepath.Join(dir, env.sub)
+		if !coversHome(dir, homeDir) {
+			paths = append(paths, dir)
+		}
+	}
+	return normalizeExpandedPaths(paths, homeDir)
+}
+
+// coversHome reports whether dir is the home directory or a parent of it. Making such a
+// directory writable would leave the sandbox without a purpose.
+func coversHome(dir, homeDir string) bool {
+	return isSubpath(homeDir, dir) || isSubpath(resolveExistingPathPrefix(homeDir), resolveExistingPathPrefix(dir))
+}
+
+// Dotenv files are denied wherever they are; templates without real values stay readable.
+const (
+	envFilePattern         = `/\.env(rc|\.[^/]+)?$`
+	envFileTemplatePattern = `/\.env\.(example|sample|template|dist)$`
+)
+
+var (
+	reEnvFile         = regexp.MustCompile(envFilePattern)
+	reEnvFileTemplate = regexp.MustCompile(envFileTemplatePattern)
+)
+
+func isEnvFile(p string) bool {
+	return reEnvFile.MatchString(p) && !reEnvFileTemplate.MatchString(p)
+}
+
+func envFileRule() string {
+	return fmt.Sprintf(`(deny file-read* file-write* (require-all (regex #"%s") (require-not (regex #"%s"))))`,
+		envFilePattern, envFileTemplatePattern)
+}
+
+// uvToolScratchPattern matches what uvx writes next to installed uv tools: the directories
+// themselves, the lock and temporary files. The installed tools stay read-only.
+func uvToolScratchPattern(homeDir string) string {
+	if homeDir == "" || strings.Contains(homeDir, `"`) {
+		return ""
+	}
+	return "^" + regexp.QuoteMeta(filepath.Join(homeDir, ".local", "share", "uv")) +
+		`(/tools(/\.(lock|gitignore|tmp[^/]*)(/.*)?)?)?$`
+}
+
+func isUVToolScratch(p, homeDir string) bool {
+	pattern := uvToolScratchPattern(homeDir)
+	return pattern != "" && regexp.MustCompile(pattern).MatchString(p)
 }
 
 var strictSystemReadSubpaths = []string{
@@ -130,10 +221,10 @@ func GenerateProfile(spec model.SandboxProfileSpec, protectedPaths []string, hom
 	}
 
 	deniedPaths := collectDeniedPaths(protectedPaths, norm.ExtraDeniedPaths, home)
-	writeDeniedPaths := normalizeExpandedPaths(PersistenceWriteDenySubpaths, home)
-	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths)
+	writeDeniedPaths := collectWriteDeniedPaths(home)
+	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths, home)
 
-	sbpl := renderSBPL(norm, deniedPaths, writeDeniedPaths, writableDirs)
+	sbpl := renderSBPL(norm, deniedPaths, writeDeniedPaths, writableDirs, home)
 	if err := ValidateSBPL(sbpl); err != nil {
 		return model.SandboxProfileResult{}, fmt.Errorf("%s", i18n.Pick(lang,
 			fmt.Sprintf("生成的 SBPL 配置校验失败：%v", err),
@@ -306,16 +397,39 @@ func collectDeniedPaths(protectedPaths, extraDenied []string, homeDir string) []
 	combined = append(combined, MandatoryCredentialSubpaths...)
 	combined = append(combined, protectedPaths...)
 	combined = append(combined, extraDenied...)
-	return normalizeExpandedPaths(combined, homeDir)
+	return withResolvedPaths(normalizeExpandedPaths(combined, homeDir))
 }
 
-func collectWritableDirs(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths []string) []string {
+func collectWriteDeniedPaths(homeDir string) []string {
+	return withResolvedPaths(normalizeExpandedPaths(PersistenceWriteDenySubpaths, homeDir))
+}
+
+// withResolvedPaths adds the symlink targets of paths. Seatbelt matches the real path, so a
+// rule for ~/.aws alone does nothing when ~/.aws links into a dotfiles directory.
+func withResolvedPaths(paths []string) []string {
+	out := append([]string(nil), paths...)
+	seen := make(map[string]struct{}, len(paths))
+	for _, p := range paths {
+		seen[p] = struct{}{}
+	}
+	for _, r := range resolveSubpaths(paths) {
+		if _, ok := seen[r]; !ok {
+			seen[r] = struct{}{}
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+func collectWritableDirs(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths []string, homeDir string) []string {
 	candidates := make([]string, 0, 1+len(baseWritableDirs)+len(norm.ExtraWritePaths))
 	if norm.WorkDir != "" {
 		candidates = append(candidates, norm.WorkDir)
 	}
 	candidates = append(candidates, baseWritableDirs...)
+	candidates = append(candidates, packageCachePaths(homeDir)...)
 	candidates = append(candidates, norm.ExtraWritePaths...)
+	candidates = withResolvedPaths(candidates)
 
 	out := make([]string, 0, len(candidates))
 	seen := make(map[string]struct{}, len(candidates))
@@ -336,7 +450,7 @@ func collectWritableDirs(norm model.SandboxProfileSpec, deniedPaths, writeDenied
 	return out
 }
 
-func renderSBPL(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths, writableDirs []string) string {
+func renderSBPL(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths, writableDirs []string, homeDir string) string {
 	var b strings.Builder
 	b.WriteString("(version 1)\n")
 	b.WriteString("(deny default)\n\n")
@@ -380,6 +494,9 @@ func renderSBPL(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths, wr
 	for _, w := range writableDirs {
 		writeSBPLPathFilter(&b, w)
 	}
+	if pattern := uvToolScratchPattern(homeDir); pattern != "" {
+		fmt.Fprintf(&b, "  (regex #\"%s\")\n", pattern)
+	}
 	b.WriteString(")\n\n")
 
 	b.WriteString("; Explicit persistence and shell startup write denials\n")
@@ -392,6 +509,7 @@ func renderSBPL(norm model.SandboxProfileSpec, deniedPaths, writeDeniedPaths, wr
 	for _, p := range deniedPaths {
 		fmt.Fprintf(&b, "(deny file-read* file-write* (subpath %s))\n", quoteSBPLString(p))
 	}
+	b.WriteString(envFileRule() + "\n")
 
 	return b.String()
 }

@@ -750,7 +750,7 @@ func printUsage(w io.Writer, lang string) {
       模拟评估指定路径或网络目标的沙箱访问权限
   riskctl sandbox exec [--preset standard|strict] [--workdir <目录>] [--net outbound|loopback|none] -- <命令> <参数...>
       在 Seatbelt 内核沙箱中隔离执行指定命令
-  riskctl sandbox list-mcp|wrap-mcp|unwrap-mcp [--json] [--lang <zh-Hans|en>] [--id <资产编号>] [--preset standard|strict]
+  riskctl sandbox list-mcp|wrap-mcp|unwrap-mcp [--json] [--lang <zh-Hans|en>] [--id <资产编号>] [--preset standard|strict] [--workdir <项目目录>]
       列出、一键包装或解除包装支持 stdio 的 MCP 服务
 
   riskctl sentinel status|enable|disable|canary|check|run|alerts|clear-alerts [--json] [--lang <zh-Hans|en>]
@@ -812,7 +812,7 @@ Usage:
       Simulate sandbox access evaluation for a file path or network host
   riskctl sandbox exec [--preset standard|strict] [--workdir <dir>] [--net outbound|loopback|none] -- <cmd> <args...>
       Execute a command inside the Seatbelt kernel sandbox
-  riskctl sandbox list-mcp|wrap-mcp|unwrap-mcp [--json] [--lang <zh-Hans|en>] [--id <asset_id>] [--preset standard|strict]
+  riskctl sandbox list-mcp|wrap-mcp|unwrap-mcp [--json] [--lang <zh-Hans|en>] [--id <asset_id>] [--preset standard|strict] [--workdir <project_dir>]
       List, wrap, or unwrap eligible stdio MCP servers
 
   riskctl sentinel status|enable|disable|canary|check|run|alerts|clear-alerts [--json] [--lang <zh-Hans|en>]

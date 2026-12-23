@@ -83,7 +83,7 @@ func (e *Engine) ListMCPSandboxStatus(ctx context.Context, lang string) ([]model
 }
 
 // WrapMCPSandbox wraps an eligible stdio MCP server inside RiskControl's Seatbelt sandbox and invalidates cached reports.
-func (e *Engine) WrapMCPSandbox(ctx context.Context, assetID string, preset string, lang string) (*model.MCPWrapResult, error) {
+func (e *Engine) WrapMCPSandbox(ctx context.Context, assetID string, preset string, workDir string, lang string) (*model.MCPWrapResult, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -92,7 +92,7 @@ func (e *Engine) WrapMCPSandbox(ctx context.Context, assetID string, preset stri
 	if err != nil {
 		return nil, fmt.Errorf("load report for mcp wrap: %w", err)
 	}
-	res, err := e.mcpSandboxMgr.Wrap(report, assetID, preset, resolvedLang)
+	res, err := e.mcpSandboxMgr.Wrap(report, assetID, preset, workDir, resolvedLang)
 	if err == nil && res != nil {
 		e.InvalidateReport()
 	}

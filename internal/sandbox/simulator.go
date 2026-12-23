@@ -53,6 +53,9 @@ func EvaluateAccess(spec model.SandboxProfileSpec, protectedPaths []string, home
 
 func evaluateFileRead(norm model.SandboxProfileSpec, protectedPaths []string, home, rawTarget, lang string) model.SandboxAccessEval {
 	cleanTarget := normalizeExpandedPath(rawTarget, home)
+	if isEnvFile(cleanTarget) || isEnvFile(resolveExistingPathPrefix(cleanTarget)) {
+		return envFileDenial(OpFileRead, cleanTarget, norm.Preset, lang)
+	}
 	deniedPaths := collectDeniedPaths(protectedPaths, norm.ExtraDeniedPaths, home)
 
 	if matched, ok := findMatchingSubpath(cleanTarget, deniedPaths); ok {
@@ -98,8 +101,8 @@ func evaluateFileRead(norm model.SandboxProfileSpec, protectedPaths []string, ho
 	}
 
 	// Strict preset: only system/runtime paths, WorkDir, ExtraReadPaths, and writableDirs are readable.
-	writeDeniedPaths := normalizeExpandedPaths(PersistenceWriteDenySubpaths, home)
-	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths)
+	writeDeniedPaths := collectWriteDeniedPaths(home)
+	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths, home)
 	readRoots := collectStrictReadRoots(norm, writableDirs)
 	if matched, ok := findMatchingSubpath(cleanTarget, readRoots); ok {
 		return model.SandboxAccessEval{
@@ -128,8 +131,11 @@ func evaluateFileRead(norm model.SandboxProfileSpec, protectedPaths []string, ho
 
 func evaluateFileWrite(norm model.SandboxProfileSpec, protectedPaths []string, home, rawTarget, lang string) model.SandboxAccessEval {
 	cleanTarget := normalizeExpandedPath(rawTarget, home)
+	if isEnvFile(cleanTarget) || isEnvFile(resolveExistingPathPrefix(cleanTarget)) {
+		return envFileDenial(OpFileWrite, cleanTarget, norm.Preset, lang)
+	}
 	deniedPaths := collectDeniedPaths(protectedPaths, norm.ExtraDeniedPaths, home)
-	writeDeniedPaths := normalizeExpandedPaths(PersistenceWriteDenySubpaths, home)
+	writeDeniedPaths := collectWriteDeniedPaths(home)
 
 	if matched, ok := findMatchingSubpath(cleanTarget, deniedPaths); ok {
 		return model.SandboxAccessEval{
@@ -184,7 +190,7 @@ func evaluateFileWrite(norm model.SandboxProfileSpec, protectedPaths []string, h
 		}
 	}
 
-	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths)
+	writableDirs := collectWritableDirs(norm, deniedPaths, writeDeniedPaths, home)
 	if matched, ok := findMatchingSubpath(cleanTarget, writableDirs); ok {
 		filterKind := "subpath"
 		if matched == "/dev/null" || matched == "/dev/tty" {
@@ -202,15 +208,41 @@ func evaluateFileWrite(norm model.SandboxProfileSpec, protectedPaths []string, h
 		}
 	}
 
+	if isUVToolScratch(cleanTarget, home) {
+		return model.SandboxAccessEval{
+			Operation:   OpFileWrite,
+			Target:      cleanTarget,
+			Allowed:     true,
+			MatchedRule: fmt.Sprintf(`(allow file-write* (regex #"%s"))`, uvToolScratchPattern(home)),
+			Reason: i18n.Pick(lang,
+				"允许写入包运行器所需的锁文件与临时文件",
+				"Lock and temporary files needed by the package runner are writable"),
+			Preset: norm.Preset,
+		}
+	}
+
 	return model.SandboxAccessEval{
 		Operation:   OpFileWrite,
 		Target:      cleanTarget,
 		Allowed:     false,
 		MatchedRule: "(deny default)",
 		Reason: i18n.Pick(lang,
-			"沙箱仅允许写入指定工作目录与系统临时目录，其他路径默认拒绝写入",
-			"Sandbox restricts writes to the configured workspace and temporary directories; all other paths are denied"),
+			"沙箱仅允许写入指定工作目录、包管理器缓存与系统临时目录，其他路径默认拒绝写入",
+			"Sandbox restricts writes to the configured workspace, package caches, and temporary directories; all other paths are denied"),
 		Preset: norm.Preset,
+	}
+}
+
+func envFileDenial(op, target, preset, lang string) model.SandboxAccessEval {
+	return model.SandboxAccessEval{
+		Operation:   op,
+		Target:      target,
+		Allowed:     false,
+		MatchedRule: envFileRule(),
+		Reason: i18n.Pick(lang,
+			"环境变量文件通常包含密钥，沙箱内禁止访问",
+			"Dotenv files usually hold secrets and are blocked inside the sandbox"),
+		Preset: preset,
 	}
 }
 

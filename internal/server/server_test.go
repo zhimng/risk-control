@@ -1140,7 +1140,7 @@ func (p *phase3MockBackend) ListMCPSandboxStatus(ctx context.Context, lang strin
 	return out, nil
 }
 
-func (p *phase3MockBackend) WrapMCPSandbox(ctx context.Context, assetID string, preset string, lang string) (*model.MCPWrapResult, error) {
+func (p *phase3MockBackend) WrapMCPSandbox(ctx context.Context, assetID string, preset string, workDir string, lang string) (*model.MCPWrapResult, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for i := range p.mcpList {
@@ -1161,6 +1161,7 @@ func (p *phase3MockBackend) WrapMCPSandbox(ctx context.Context, assetID string, 
 				ConfigPath: p.mcpList[i].ConfigPath,
 				IsWrapped:  true,
 				Preset:     preset,
+				WorkDir:    workDir,
 				BackupID:   "sbx-1",
 				Message:    "wrapped:" + lang,
 				UpdatedAt:  time.Now().UTC(),

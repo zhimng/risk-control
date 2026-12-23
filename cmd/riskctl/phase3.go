@@ -220,6 +220,7 @@ func runSandboxWrapMCPCmd(args []string, stdout, stderr io.Writer) error {
 	jsonOut := fs.Bool("json", false, "output as JSON")
 	langFlag := fs.String("lang", "", "output language (zh-Hans or en)")
 	assetID := fs.String("id", "", "MCP server asset ID")
+	workDir := fs.String("workdir", "", "project directory the MCP server may write to")
 	preset := fs.String("preset", sandbox.PresetStandard, "sandbox preset: standard or strict")
 	if _, err := parseInterspersed(fs, args); err != nil {
 		return err
@@ -242,7 +243,7 @@ func runSandboxWrapMCPCmd(args []string, stdout, stderr io.Writer) error {
 	ctx, cancel := newCLIContext()
 	defer cancel()
 
-	res, err := eng.WrapMCPSandbox(ctx, *assetID, *preset, lang)
+	res, err := eng.WrapMCPSandbox(ctx, *assetID, *preset, *workDir, lang)
 	if err != nil {
 		return err
 	}
@@ -710,6 +711,9 @@ func printMCPWrapStatuses(w io.Writer, items []model.MCPWrapStatus, lang string)
 		if it.Reason != "" {
 			fmt.Fprintf(w, "    %s\n", it.Reason)
 		}
+		if it.WorkDir != "" {
+			fmt.Fprintf(w, "    %s%s\n", i18n.Pick(lang, "可写项目目录: ", "Writable workspace: "), it.WorkDir)
+		}
 	}
 }
 
@@ -725,6 +729,13 @@ func printMCPWrapResult(w io.Writer, res *model.MCPWrapResult, lang string) {
 	fmt.Fprintln(w, i18n.Pick(lang, "配置文件: ", "Config path: ")+res.ConfigPath)
 	if res.Preset != "" {
 		fmt.Fprintln(w, i18n.Pick(lang, "预设模式: ", "Preset: ")+localizeSandboxPreset(res.Preset, lang))
+	}
+	if res.IsWrapped {
+		workDir := res.WorkDir
+		if workDir == "" {
+			workDir = i18n.Pick(lang, "未指定（仅可写包管理器缓存与临时目录）", "none (only package caches and temporary directories are writable)")
+		}
+		fmt.Fprintln(w, i18n.Pick(lang, "可写项目目录: ", "Writable workspace: ")+workDir)
 	}
 	if res.BackupID != "" {
 		fmt.Fprintln(w, i18n.Pick(lang, "备份编号: ", "Backup ID: ")+res.BackupID)

@@ -127,8 +127,9 @@ make build
 ./bin/riskctl shim enable --mode A
 
 # Isolate MCP servers in macOS Seatbelt sandboxes
-./bin/riskctl mcp status
-./bin/riskctl mcp wrap --id <asset-id> --preset standard
+./bin/riskctl sandbox list-mcp
+./bin/riskctl sandbox wrap-mcp --id <asset-id> --preset standard
+./bin/riskctl sandbox wrap-mcp --id <asset-id> --workdir ~/code/my-project
 
 # Background Guard & Anti-Theft Decoy
 ./bin/riskctl sentinel enable

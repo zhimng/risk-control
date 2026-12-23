@@ -315,6 +315,7 @@ type MCPWrapStatus struct {
 	CurrentArgs     []string `json:"current_args,omitempty"`
 	IsWrapped       bool     `json:"is_wrapped"`
 	Preset          string   `json:"preset,omitempty"`
+	WorkDir         string   `json:"work_dir,omitempty"`
 	OriginalCommand string   `json:"original_command,omitempty"`
 	OriginalArgs    []string `json:"original_args,omitempty"`
 	Eligible        bool     `json:"eligible"`
@@ -328,6 +329,7 @@ type MCPWrapResult struct {
 	ConfigPath string    `json:"config_path"`
 	IsWrapped  bool      `json:"is_wrapped"`
 	Preset     string    `json:"preset,omitempty"`
+	WorkDir    string    `json:"work_dir,omitempty"`
 	BackupID   string    `json:"backup_id,omitempty"`
 	Message    string    `json:"message"`
 	UpdatedAt  time.Time `json:"updated_at"`

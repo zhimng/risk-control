@@ -120,13 +120,12 @@ func TestGenerateProfileAndValidation(t *testing.T) {
 			filepath.Join(home, "Library", "Group Containers", "2BUA8C4S2C.com.1password"),
 			filepath.Join(home, "Library", "Application Support", "1Password"),
 			filepath.Join(home, "Library", "Keychains"),
-			filepath.Join(home, "Library", "Application Support", "Google", "Chrome", "Default", "Cookies"),
-			filepath.Join(home, "Library", "Application Support", "Google", "Chrome", "Default", "Login Data"),
+			filepath.Join(home, "Library", "Application Support", "Google", "Chrome"),
 			filepath.Join(home, "Library", "Safari"),
-			filepath.Join(home, "Library", "Application Support", "Arc", "User Data", "Default", "Login Data"),
-			filepath.Join(home, "Library", "Application Support", "Firefox", "Profiles"),
-			filepath.Join(home, "Library", "Application Support", "BraveSoftware", "Brave-Browser", "Default", "Cookies"),
-			filepath.Join(home, "Library", "Application Support", "Microsoft Edge", "Default", "Login Data"),
+			filepath.Join(home, "Library", "Application Support", "Arc"),
+			filepath.Join(home, "Library", "Application Support", "Firefox"),
+			filepath.Join(home, "Library", "Application Support", "BraveSoftware"),
+			filepath.Join(home, "Library", "Application Support", "Microsoft Edge"),
 			filepath.Join(home, ".npmrc"),
 			filepath.Join(home, ".pypirc"),
 			filepath.Join(home, ".netrc"),
@@ -458,7 +457,7 @@ func TestMCPManagerJSONAndClaudeProjectScope(t *testing.T) {
 	}
 
 	// Wrap top-level demo_stdio.
-	wrapRes, err := mgr.Wrap(report, topID, PresetStandard, i18n.LangZhHans)
+	wrapRes, err := mgr.Wrap(report, topID, PresetStandard, "", i18n.LangZhHans)
 	if err != nil {
 		t.Fatalf("Wrap error: %v", err)
 	}
@@ -488,7 +487,7 @@ func TestMCPManagerJSONAndClaudeProjectScope(t *testing.T) {
 	}
 
 	// Idempotent second Wrap with same preset must NOT double-wrap!
-	wrapAgain, err := mgr.Wrap(report, topID, PresetStandard, i18n.LangEN)
+	wrapAgain, err := mgr.Wrap(report, topID, PresetStandard, "", i18n.LangEN)
 	if err != nil {
 		t.Fatalf("idempotent Wrap error: %v", err)
 	}
@@ -499,7 +498,7 @@ func TestMCPManagerJSONAndClaudeProjectScope(t *testing.T) {
 	}
 
 	// Wrap project-scoped demo_stdio with strict preset!
-	projWrapRes, err := mgr.Wrap(report, projID, PresetStrict, i18n.LangEN)
+	projWrapRes, err := mgr.Wrap(report, projID, PresetStrict, "", i18n.LangEN)
 	if err != nil {
 		t.Fatalf("project Wrap error: %v", err)
 	}
@@ -530,7 +529,7 @@ func TestMCPManagerJSONAndClaudeProjectScope(t *testing.T) {
 	}
 
 	// Switch top-level preset from standard -> strict without double-wrapping.
-	if _, err := mgr.Wrap(report, topID, PresetStrict, i18n.LangEN); err != nil {
+	if _, err := mgr.Wrap(report, topID, PresetStrict, "", i18n.LangEN); err != nil {
 		t.Fatalf("re-wrap preset switch error: %v", err)
 	}
 	statusesAfterSwitch, _ := mgr.ListStatus(report, i18n.LangEN)
@@ -566,7 +565,7 @@ func TestMCPManagerJSONAndClaudeProjectScope(t *testing.T) {
 	}
 
 	// Attempting to wrap non-stdio HTTP server must fail cleanly.
-	if _, err := mgr.Wrap(report, remoteID, PresetStandard, i18n.LangZhHans); err == nil {
+	if _, err := mgr.Wrap(report, remoteID, PresetStandard, "", i18n.LangZhHans); err == nil {
 		t.Fatal("expected error wrapping remote HTTP MCP server")
 	} else {
 		assertPureLang(t, i18n.LangZhHans, "WrapRemoteErr", err.Error())
@@ -625,7 +624,7 @@ args = ["beta-mcp==0.1.0"]
 		t.Fatal(err)
 	}
 
-	if _, err := mgr.Wrap(report, alphaID, PresetStrict, i18n.LangEN); err != nil {
+	if _, err := mgr.Wrap(report, alphaID, PresetStrict, "", i18n.LangEN); err != nil {
 		t.Fatalf("TOML Wrap error: %v", err)
 	}
 
@@ -707,10 +706,10 @@ func TestMCPManagerJSONNoArgsAndTOMLInlineTable(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := mgr.Wrap(report, cursorID, PresetStandard, i18n.LangEN); err != nil {
+	if _, err := mgr.Wrap(report, cursorID, PresetStandard, "", i18n.LangEN); err != nil {
 		t.Fatalf("cursor Wrap error: %v", err)
 	}
-	if _, err := mgr.Wrap(report, inlineID, PresetStandard, i18n.LangEN); err != nil {
+	if _, err := mgr.Wrap(report, inlineID, PresetStandard, "", i18n.LangEN); err != nil {
 		t.Fatalf("inline TOML Wrap error: %v", err)
 	}
 
