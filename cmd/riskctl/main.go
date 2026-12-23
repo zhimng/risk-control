@@ -733,7 +733,7 @@ func printUsage(w io.Writer, lang string) {
       按字节原样恢复隔离备份
 
   riskctl shim status|enable|disable [--json]
-      查看、启用或停用拦截保护垫片（受管 PATH 区块写入 ~/.zshenv）
+      查看、启用或停用拦截保护垫片（受管 PATH 区块写入 zsh 与 bash 启动文件）
 
   riskctl intercept evaluate [--json] [--lang <zh-Hans|en>] [--caller-ai] [--ai-agent <名称>] -- <工具> <参数...>
       模拟评估一条安装命令的风险与模式 A/B 审批结论，不执行命令
@@ -795,7 +795,7 @@ Usage:
       Restore a quarantine backup byte-for-byte
 
   riskctl shim status|enable|disable [--json]
-      Show, enable, or disable Shim Guard (managed PATH block in ~/.zshenv)
+      Show, enable, or disable Shim Guard (managed PATH block in zsh and bash startup files)
 
   riskctl intercept evaluate [--json] [--lang <zh-Hans|en>] [--caller-ai] [--ai-agent <name>] -- <tool> <args...>
       Simulate risk scoring and the Mode A/B approval verdict without executing

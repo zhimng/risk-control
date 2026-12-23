@@ -102,7 +102,8 @@ func (m *Manager) collectWatchedFiles(managedBinaryPath string) map[string]watch
 				// Ignore files containing only RiskControl's Shim Guard block or 0-byte leftovers after disable.
 				continue
 			}
-			content = []byte(stripped)
+			// Shim Guard normalizes trailing newlines when it adds or removes its block.
+			content = []byte(strings.TrimRight(stripped, "\n") + "\n")
 		}
 		files[fullPath] = watchedFileState{
 			Path:        fullPath,

@@ -231,13 +231,15 @@ type BackupMeta struct {
 }
 
 type ShimStatus struct {
-	Enabled       bool     `json:"enabled"`
-	ShimDir       string   `json:"shim_dir"`
-	ShellRCPath   string   `json:"shell_rc_path"`
-	ManagedTools  []string `json:"managed_tools"`
-	ActiveTools   []string `json:"active_tools"`
-	BinaryPath    string   `json:"binary_path"`
-	InterceptMode string   `json:"intercept_mode"`
+	Enabled        bool     `json:"enabled"`
+	ShimDir        string   `json:"shim_dir"`
+	ShellRCPath    string   `json:"shell_rc_path"`
+	ShellRCPaths   []string `json:"shell_rc_paths"`
+	MissingRCPaths []string `json:"missing_rc_paths"` // startup files without the managed PATH block
+	ManagedTools   []string `json:"managed_tools"`
+	ActiveTools    []string `json:"active_tools"`
+	BinaryPath     string   `json:"binary_path"`
+	InterceptMode  string   `json:"intercept_mode"`
 }
 
 type InstallEvent struct {
@@ -276,9 +278,9 @@ type InterceptEval struct {
 }
 
 type SandboxProfileSpec struct {
-	Preset           string   `json:"preset"`                       // "standard" or "strict"
-	WorkDir          string   `json:"work_dir,omitempty"`           // allowed read/write workspace dir
-	NetworkMode      string   `json:"network_mode"`                 // "outbound", "loopback", or "none"
+	Preset           string   `json:"preset"`             // "standard" or "strict"
+	WorkDir          string   `json:"work_dir,omitempty"` // allowed read/write workspace dir
+	NetworkMode      string   `json:"network_mode"`       // "outbound", "loopback", or "none"
 	ExtraReadPaths   []string `json:"extra_read_paths,omitempty"`
 	ExtraWritePaths  []string `json:"extra_write_paths,omitempty"`
 	ExtraDeniedPaths []string `json:"extra_denied_paths,omitempty"`
