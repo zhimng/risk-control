@@ -114,7 +114,7 @@ func TestPhase3MCPSandboxWrapUnwrapInvalidatesCache(t *testing.T) {
 		t.Fatalf("expected cached report on disk: %v", err)
 	}
 
-	wrapRes, err := eng.WrapMCPSandbox(ctx, targetID, "strict", "en")
+	wrapRes, err := eng.WrapMCPSandbox(ctx, targetID, "strict", "", "en")
 	if err != nil {
 		t.Fatalf("WrapMCPSandbox: %v", err)
 	}

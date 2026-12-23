@@ -136,7 +136,7 @@ func (m *MCPManager) ListStatus(report *model.ScanReport, lang string) ([]model.
 		}
 
 		transport := normalizeMCPTransport(asset.Transport, curCmd)
-		wrapped, preset, origCmd, origArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
+		wrapped, preset, workDir, origCmd, origArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
 		rec, hasRec := state.Records[asset.ID]
 		if wrapped && hasRec {
 			if rec.OriginalCommand != "" {
@@ -160,6 +160,7 @@ func (m *MCPManager) ListStatus(report *model.ScanReport, lang string) ([]model.
 		}
 		if wrapped {
 			status.Preset = preset
+			status.WorkDir = workDir
 			status.OriginalCommand = origCmd
 			status.OriginalArgs = origArgs
 		}
@@ -195,8 +196,9 @@ func (m *MCPManager) ListStatus(report *model.ScanReport, lang string) ([]model.
 
 // Wrap backs up the target MCP server's config file, records the original
 // command and args, and surgically rewrites only that server's command and args
-// to execute via `riskctl sandbox exec --preset <preset> -- <origCmd> ...`.
-func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset string, lang string) (*model.MCPWrapResult, error) {
+// to execute via `riskctl sandbox exec --preset <preset> [--workdir <dir>] -- <origCmd> ...`.
+// An empty workDir grants no workspace, or keeps the current one when already wrapped.
+func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset string, workDir string, lang string) (*model.MCPWrapResult, error) {
 	lang = i18n.Normalize(lang)
 	assetID = strings.TrimSpace(assetID)
 	if assetID == "" {
@@ -204,6 +206,11 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 	}
 
 	normPreset, err := normalizeWrapPreset(preset, lang)
+	if err != nil {
+		return nil, err
+	}
+
+	workDir, err = m.normalizeWrapWorkDir(workDir, lang)
 	if err != nil {
 		return nil, err
 	}
@@ -251,7 +258,7 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 	}
 	existingRec, hasRec := state.Records[asset.ID]
 
-	alreadyWrapped, curPreset, parsedOrigCmd, parsedOrigArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
+	alreadyWrapped, curPreset, curWorkDir, parsedOrigCmd, parsedOrigArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
 	if alreadyWrapped {
 		origCmd := parsedOrigCmd
 		origArgs := parsedOrigArgs
@@ -260,8 +267,12 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 			origArgs = append([]string(nil), existingRec.OriginalArgs...)
 		}
 
-		// Idempotent return when already wrapped with the same preset.
-		if curPreset == normPreset {
+		if workDir == "" {
+			workDir = curWorkDir
+		}
+
+		// Idempotent return when already wrapped with the same settings.
+		if curPreset == normPreset && curWorkDir == workDir {
 			if !hasRec || existingRec.OriginalCommand == "" {
 				state.Records[asset.ID] = mcpWrapRecord{
 					AssetID:         asset.ID,
@@ -286,6 +297,7 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 				ConfigPath: asset.ConfigPath,
 				IsWrapped:  true,
 				Preset:     curPreset,
+				WorkDir:    curWorkDir,
 				BackupID:   existingRec.BackupID,
 				Message: i18n.Pick(lang,
 					fmt.Sprintf("MCP 服务 %s 已处于 %s 沙箱保护中，跳过重复包装", asset.Name, curPreset),
@@ -306,8 +318,12 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 			fmt.Sprintf("failed to backup config file: %v", err)))
 	}
 
-	wrappedArgs := make([]string, 0, 6+len(curArgs))
-	wrappedArgs = append(wrappedArgs, "sandbox", "exec", "--preset", normPreset, "--", curCmd)
+	wrappedArgs := make([]string, 0, 8+len(curArgs))
+	wrappedArgs = append(wrappedArgs, "sandbox", "exec", "--preset", normPreset)
+	if workDir != "" {
+		wrappedArgs = append(wrappedArgs, "--workdir", workDir)
+	}
+	wrappedArgs = append(wrappedArgs, "--", curCmd)
 	wrappedArgs = append(wrappedArgs, curArgs...)
 
 	updatedData, err := rewriteMCPServerCommand(data, asset, scopeKey, m.binaryPath, wrappedArgs, lang)
@@ -345,6 +361,7 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 		ConfigPath: asset.ConfigPath,
 		IsWrapped:  true,
 		Preset:     normPreset,
+		WorkDir:    workDir,
 		BackupID:   backupID,
 		Message: i18n.Pick(lang,
 			fmt.Sprintf("已为 MCP 服务 %s 启用 Seatbelt 内核沙箱包装（预设：%s）", asset.Name, normPreset),
@@ -406,7 +423,7 @@ func (m *MCPManager) Unwrap(assetID string, lang string) (*model.MCPWrapResult, 
 		scopeKey = rec.ScopeKey
 	}
 
-	isWrapped, _, parsedOrigCmd, parsedOrigArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
+	isWrapped, _, _, parsedOrigCmd, parsedOrigArgs := parseWrappedCommand(curCmd, curArgs, m.binaryPath)
 	origCmd := rec.OriginalCommand
 	origArgs := append([]string(nil), rec.OriginalArgs...)
 	if isWrapped && origCmd == "" {
@@ -458,6 +475,28 @@ func (m *MCPManager) Unwrap(assetID string, lang string) (*model.MCPWrapResult, 
 	}, nil
 }
 
+// normalizeWrapWorkDir expands workDir and rejects values that would open up the whole home
+// directory or disk, which would leave the sandbox without a purpose.
+func (m *MCPManager) normalizeWrapWorkDir(workDir, lang string) (string, error) {
+	if strings.TrimSpace(workDir) == "" {
+		return "", nil
+	}
+	dir := normalizeExpandedPath(workDir, m.homeDir)
+	info, err := os.Stat(dir)
+	if err != nil || !info.IsDir() {
+		return "", fmt.Errorf("%s", i18n.Pick(lang,
+			fmt.Sprintf("工作目录不存在或不是目录：%s", dir),
+			fmt.Sprintf("workspace is not an existing directory: %s", dir)))
+	}
+	resolvedDir, resolvedHome := resolveExistingPathPrefix(dir), resolveExistingPathPrefix(m.homeDir)
+	if isSubpath(m.homeDir, dir) || isSubpath(resolvedHome, resolvedDir) {
+		return "", fmt.Errorf("%s", i18n.Pick(lang,
+			fmt.Sprintf("工作目录范围过大：%s。请指定具体的项目目录，不能是用户主目录或其上级目录", dir),
+			fmt.Sprintf("workspace %s is too broad; choose a project directory, not the home directory or a parent of it", dir)))
+	}
+	return dir, nil
+}
+
 func normalizeWrapPreset(preset, lang string) (string, error) {
 	p := strings.ToLower(strings.TrimSpace(preset))
 	if p == "" {
@@ -494,10 +533,10 @@ func findMCPAsset(report *model.ScanReport, assetID string) (model.AIAsset, bool
 	return model.AIAsset{}, false
 }
 
-func parseWrappedCommand(command string, args []string, binaryPath string) (isWrapped bool, preset string, origCmd string, origArgs []string) {
+func parseWrappedCommand(command string, args []string, binaryPath string) (isWrapped bool, preset string, workDir string, origCmd string, origArgs []string) {
 	cmdTrim := strings.TrimSpace(command)
 	if cmdTrim == "" {
-		return false, "", "", nil
+		return false, "", "", "", nil
 	}
 
 	baseCmd := filepath.Base(cmdTrim)
@@ -506,11 +545,11 @@ func parseWrappedCommand(command string, args []string, binaryPath string) (isWr
 		isRiskctl = filepath.Clean(cmdTrim) == filepath.Clean(binaryPath)
 	}
 	if !isRiskctl {
-		return false, "", "", nil
+		return false, "", "", "", nil
 	}
 
 	if len(args) < 4 || args[0] != "sandbox" || args[1] != "exec" {
-		return false, "", "", nil
+		return false, "", "", "", nil
 	}
 
 	preset = PresetStandard
@@ -518,9 +557,9 @@ func parseWrappedCommand(command string, args []string, binaryPath string) (isWr
 		arg := args[i]
 		if arg == "--" {
 			if i+1 < len(args) && strings.TrimSpace(args[i+1]) != "" {
-				return true, preset, args[i+1], append([]string(nil), args[i+2:]...)
+				return true, preset, workDir, args[i+1], append([]string(nil), args[i+2:]...)
 			}
-			return false, "", "", nil
+			return false, "", "", "", nil
 		}
 		switch {
 		case arg == "--preset" && i+1 < len(args):
@@ -528,11 +567,16 @@ func parseWrappedCommand(command string, args []string, binaryPath string) (isWr
 			i++
 		case strings.HasPrefix(arg, "--preset="):
 			preset = strings.ToLower(strings.TrimSpace(strings.TrimPrefix(arg, "--preset=")))
-		case (arg == "--workdir" || arg == "--net" || arg == "--lang") && i+1 < len(args):
+		case arg == "--workdir" && i+1 < len(args):
+			workDir = args[i+1]
+			i++
+		case strings.HasPrefix(arg, "--workdir="):
+			workDir = strings.TrimPrefix(arg, "--workdir=")
+		case (arg == "--net" || arg == "--lang") && i+1 < len(args):
 			i++
 		}
 	}
-	return false, "", "", nil
+	return false, "", "", "", nil
 }
 
 func (m *MCPManager) statePath() string {
@@ -817,7 +861,7 @@ func (m *MCPManager) discoverWrappedByAssetID(assetID string) (mcpWrapRecord, bo
 			servers := parseAllTOMLMCPServers(data)
 			for name, srv := range servers {
 				if stableAIID("ai:"+c.client+":mcp", name, c.path, "") == assetID {
-					if wrapped, preset, origCmd, origArgs := parseWrappedCommand(srv.command, srv.args, m.binaryPath); wrapped {
+					if wrapped, preset, _, origCmd, origArgs := parseWrappedCommand(srv.command, srv.args, m.binaryPath); wrapped {
 						return mcpWrapRecord{
 							AssetID:         assetID,
 							Client:          c.client,
@@ -884,7 +928,7 @@ func matchJSONServerMap(m map[string]json.RawMessage, client, cfgPath, scopeKey,
 		if json.Unmarshal(raw, &dto) != nil {
 			continue
 		}
-		if wrapped, preset, origCmd, origArgs := parseWrappedCommand(dto.Command, dto.Args, binaryPath); wrapped {
+		if wrapped, preset, _, origCmd, origArgs := parseWrappedCommand(dto.Command, dto.Args, binaryPath); wrapped {
 			return mcpWrapRecord{
 				AssetID:         targetID,
 				Client:          client,

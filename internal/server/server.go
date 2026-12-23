@@ -67,7 +67,7 @@ type Phase3Backend interface {
 	GenerateSandboxProfile(spec model.SandboxProfileSpec, lang string) (model.SandboxProfileResult, error)
 	CheckSandboxAccess(spec model.SandboxProfileSpec, op string, target string, lang string) (model.SandboxAccessEval, error)
 	ListMCPSandboxStatus(ctx context.Context, lang string) ([]model.MCPWrapStatus, error)
-	WrapMCPSandbox(ctx context.Context, assetID string, preset string, lang string) (*model.MCPWrapResult, error)
+	WrapMCPSandbox(ctx context.Context, assetID string, preset string, workDir string, lang string) (*model.MCPWrapResult, error)
 	UnwrapMCPSandbox(assetID string, lang string) (*model.MCPWrapResult, error)
 	SentinelStatus(lang string) (model.SentinelStatus, error)
 	SetSentinelEnabled(enabled bool, intervalSec int, lang string) (model.SentinelStatus, error)
@@ -1017,6 +1017,7 @@ func (s *Server) handleSandboxMCPWrap(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		AssetID string `json:"asset_id"`
 		Preset  string `json:"preset,omitempty"`
+		WorkDir string `json:"work_dir,omitempty"`
 		Lang    string `json:"lang,omitempty"`
 	}
 	if !decodeJSONStrict(w, r, &req) {
@@ -1039,7 +1040,7 @@ func (s *Server) handleSandboxMCPWrap(w http.ResponseWriter, r *http.Request) {
 	if lang == "" {
 		lang = strings.TrimSpace(req.Lang)
 	}
-	res, err := p3.WrapMCPSandbox(r.Context(), req.AssetID, req.Preset, lang)
+	res, err := p3.WrapMCPSandbox(r.Context(), req.AssetID, req.Preset, req.WorkDir, lang)
 	if err != nil {
 		writeJSONError(w, http.StatusBadRequest, fmt.Sprintf("wrap mcp sandbox: %v", err))
 		return

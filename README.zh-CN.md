@@ -121,8 +121,9 @@ make build
 ./bin/riskctl shim enable --mode A
 
 # MCP 隔离保护
-./bin/riskctl mcp status
-./bin/riskctl mcp wrap --id <资产ID> --preset standard
+./bin/riskctl sandbox list-mcp
+./bin/riskctl sandbox wrap-mcp --id <资产ID> --preset standard
+./bin/riskctl sandbox wrap-mcp --id <资产ID> --workdir ~/code/my-project
 
 # 后台守护与防窃密诱饵
 ./bin/riskctl sentinel enable
