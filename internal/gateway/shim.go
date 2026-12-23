@@ -56,27 +56,26 @@ func GetShimStatus(opts ShimOptions, interceptMode string) (model.ShimStatus, er
 	managed := ManagedTools()
 	active := listActiveShims(resolved.shimDir, managed)
 
-	rcContent, err := os.ReadFile(resolved.shellRCPath)
-	hasBlock := false
-	if err == nil {
-		hasBlock = hasManagedBlock(string(rcContent))
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return model.ShimStatus{}, fmt.Errorf("read %s: %w", resolved.shellRCPath, err)
+	missing, err := missingRCPaths(resolved.shellRCPaths)
+	if err != nil {
+		return model.ShimStatus{}, err
 	}
 
 	mode := normalizeInterceptMode(interceptMode)
 	return model.ShimStatus{
-		Enabled:       hasBlock && len(active) == len(managed),
-		ShimDir:       resolved.shimDir,
-		ShellRCPath:   resolved.shellRCPath,
-		ManagedTools:  managed,
-		ActiveTools:   active,
-		BinaryPath:    resolved.binaryPath,
-		InterceptMode: mode,
+		Enabled:        len(missing) == 0 && len(active) == len(managed),
+		ShimDir:        resolved.shimDir,
+		ShellRCPath:    resolved.shellRCPaths[0],
+		ShellRCPaths:   resolved.shellRCPaths,
+		MissingRCPaths: missing,
+		ManagedTools:   managed,
+		ActiveTools:    active,
+		BinaryPath:     resolved.binaryPath,
+		InterceptMode:  mode,
 	}, nil
 }
 
-// EnableShims creates executable shim wrappers in <StateDir>/shims and idempotently adds the PATH guard block to <HomeDir>/.zshenv.
+// EnableShims creates executable shim wrappers in <StateDir>/shims and idempotently adds the PATH guard block to the zsh and bash startup files.
 func EnableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, error) {
 	resolved, err := resolveShimOptions(opts, true)
 	if err != nil {
@@ -99,7 +98,13 @@ func EnableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, erro
 		}
 	}
 
-	if err := upsertManagedShellBlock(resolved.homeDir, resolved.shellRCPath, resolved.shimDir); err != nil {
+	// Cover as many shells as possible even if one file is not writable; the status stays
+	// "not enabled" until every file has the block.
+	var rcErrs []error
+	for _, rcPath := range resolved.shellRCPaths {
+		rcErrs = append(rcErrs, upsertManagedShellBlock(resolved.homeDir, rcPath, resolved.shimDir))
+	}
+	if err := errors.Join(rcErrs...); err != nil {
 		return model.ShimStatus{}, err
 	}
 
@@ -110,14 +115,23 @@ func EnableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, erro
 	}, interceptMode)
 }
 
-// DisableShims removes the managed PATH guard block from <HomeDir>/.zshenv and deletes managed shim wrappers.
+// DisableShims removes the managed PATH guard block from the shell startup files and deletes managed shim wrappers.
 func DisableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, error) {
 	resolved, err := resolveShimOptions(opts, false)
 	if err != nil {
 		return model.ShimStatus{}, err
 	}
 
-	if err := removeManagedShellBlock(resolved.shellRCPath); err != nil {
+	// Clean every bash login file, since the one bash reads may have changed since enabling.
+	rcPaths := append([]string(nil), resolved.shellRCPaths...)
+	for _, name := range bashLoginFiles {
+		rcPaths = append(rcPaths, filepath.Join(resolved.homeDir, name))
+	}
+	var rcErrs []error
+	for _, rcPath := range rcPaths {
+		rcErrs = append(rcErrs, removeManagedShellBlock(rcPath))
+	}
+	if err := errors.Join(rcErrs...); err != nil {
 		return model.ShimStatus{}, err
 	}
 
@@ -190,11 +204,11 @@ func StripShimDirFromPATH(shimDir, envPATH string) string {
 }
 
 type resolvedShimOpts struct {
-	stateDir    string
-	homeDir     string
-	binaryPath  string
-	shimDir     string
-	shellRCPath string
+	stateDir     string
+	homeDir      string
+	binaryPath   string
+	shimDir      string
+	shellRCPaths []string
 }
 
 func resolveShimOptions(opts ShimOptions, requireBinary bool) (resolvedShimOpts, error) {
@@ -234,11 +248,11 @@ func resolveShimOptions(opts ShimOptions, requireBinary bool) (resolvedShimOpts,
 	}
 
 	return resolvedShimOpts{
-		stateDir:    stateDir,
-		homeDir:     homeDir,
-		binaryPath:  binPath,
-		shimDir:     filepath.Join(stateDir, shimsSubdir),
-		shellRCPath: filepath.Join(homeDir, ".zshenv"),
+		stateDir:     stateDir,
+		homeDir:      homeDir,
+		binaryPath:   binPath,
+		shimDir:      filepath.Join(stateDir, shimsSubdir),
+		shellRCPaths: managedRCPaths(homeDir),
 	}, nil
 }
 
@@ -301,35 +315,107 @@ func hasManagedBlock(content string) bool {
 	return endIdx > 0
 }
 
+// managedRCPaths returns the startup files that must carry the PATH block, .zshenv first.
+//
+// .zshenv alone is not enough: macOS runs path_helper from /etc/zprofile afterwards, and
+// "brew shellenv" or version managers prepend their own directories in later files.
+func managedRCPaths(homeDir string) []string {
+	return []string{
+		filepath.Join(homeDir, ".zshenv"),
+		filepath.Join(homeDir, ".zprofile"),
+		filepath.Join(homeDir, ".zshrc"),
+		bashLoginRCPath(homeDir),
+		filepath.Join(homeDir, ".bashrc"),
+	}
+}
+
+var bashLoginFiles = []string{".bash_profile", ".bash_login", ".profile"}
+
+// bashLoginRCPath picks the only file a bash login shell will read. Creating .bash_profile
+// next to an existing .bash_login or .profile would silently disable the user's file.
+func bashLoginRCPath(homeDir string) string {
+	for _, name := range bashLoginFiles {
+		p := filepath.Join(homeDir, name)
+		if _, err := os.Lstat(p); err == nil {
+			return p
+		}
+	}
+	return filepath.Join(homeDir, bashLoginFiles[0])
+}
+
+func missingRCPaths(rcPaths []string) ([]string, error) {
+	missing := []string{}
+	for _, p := range rcPaths {
+		content, err := os.ReadFile(p)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("read %s: %w", p, err)
+		}
+		if !hasManagedBlock(string(content)) {
+			missing = append(missing, p)
+		}
+	}
+	return missing, nil
+}
+
+// resolveRCTarget follows symlinks so that atomic writes update a dotfiles repository's file
+// instead of replacing the link with a regular file.
+func resolveRCTarget(rcPath string) (string, error) {
+	info, err := os.Lstat(rcPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return rcPath, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("inspect %s: %w", rcPath, err)
+	}
+	if info.Mode()&os.ModeSymlink == 0 {
+		return rcPath, nil
+	}
+	target, err := filepath.EvalSymlinks(rcPath)
+	if err != nil {
+		return "", fmt.Errorf("resolve symlink %s: %w", rcPath, err)
+	}
+	return target, nil
+}
+
+func rcBackupPath(rcPath string) string {
+	return rcPath + ".riskcontrol.bak"
+}
+
+// upsertManagedShellBlock puts the block at the end of rcPath, moving it there if the user
+// or an installer has appended other PATH changes after it.
 func upsertManagedShellBlock(homeDir, rcPath, shimDir string) error {
 	if err := os.MkdirAll(homeDir, 0o755); err != nil {
 		return fmt.Errorf("ensure home dir %s: %w", homeDir, err)
 	}
+	target, err := resolveRCTarget(rcPath)
+	if err != nil {
+		return err
+	}
 
 	block := renderManagedBlock(shimDir)
-	existingBytes, err := os.ReadFile(rcPath)
+	existingBytes, err := os.ReadFile(target)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("read %s: %w", rcPath, err)
 		}
-		content := block + "\n"
-		return writeFileWithMode(filepath.Dir(rcPath), rcPath, []byte(content), 0o644)
+		return writeFileWithMode(filepath.Dir(target), target, []byte(block+"\n"), 0o644)
 	}
 
 	mode := os.FileMode(0o644)
-	if info, statErr := os.Stat(rcPath); statErr == nil {
+	if info, statErr := os.Stat(target); statErr == nil {
 		mode = info.Mode().Perm()
 	}
 
 	existing := string(existingBytes)
-	updated, replaced := replaceOrAppendBlock(existing, block)
+	userContent, hadBlock := stripManagedBlock(existing)
+	updated := appendManagedBlock(userContent, block)
 	if updated == existing {
 		return nil
 	}
 
-	// Back up original .zshenv before first RiskControl modification.
-	backupPath := rcPath + ".riskcontrol.bak"
-	if !replaced {
+	// Back up the original file before the first RiskControl modification.
+	backupPath := rcBackupPath(rcPath)
+	if !hadBlock {
 		if _, bakErr := os.Stat(backupPath); errors.Is(bakErr, os.ErrNotExist) {
 			if err := writeFileWithMode(filepath.Dir(rcPath), backupPath, existingBytes, mode); err != nil {
 				return fmt.Errorf("backup %s: %w", rcPath, err)
@@ -337,11 +423,18 @@ func upsertManagedShellBlock(homeDir, rcPath, shimDir string) error {
 		}
 	}
 
-	return writeFileWithMode(filepath.Dir(rcPath), rcPath, []byte(updated), mode)
+	return writeFileWithMode(filepath.Dir(target), target, []byte(updated), mode)
 }
 
 func removeManagedShellBlock(rcPath string) error {
-	existingBytes, err := os.ReadFile(rcPath)
+	target, err := resolveRCTarget(rcPath)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil // dangling symlink: there is no content to clean
+		}
+		return err
+	}
+	existingBytes, err := os.ReadFile(target)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil
@@ -349,33 +442,35 @@ func removeManagedShellBlock(rcPath string) error {
 		return fmt.Errorf("read %s: %w", rcPath, err)
 	}
 
-	mode := os.FileMode(0o644)
-	if info, statErr := os.Stat(rcPath); statErr == nil {
-		mode = info.Mode().Perm()
-	}
-
-	existing := string(existingBytes)
-	cleaned, changed := stripManagedBlock(existing)
+	cleaned, changed := stripManagedBlock(string(existingBytes))
 	if !changed {
 		return nil
 	}
-	return writeFileWithMode(filepath.Dir(rcPath), rcPath, []byte(cleaned), mode)
+
+	// No backup means RiskControl created this file. Remove it rather than leave an empty
+	// .bash_profile behind that would hide a .profile added later.
+	if cleaned == "" && target == rcPath {
+		if _, bakErr := os.Stat(rcBackupPath(rcPath)); errors.Is(bakErr, os.ErrNotExist) {
+			if err := os.Remove(rcPath); err != nil {
+				return fmt.Errorf("remove %s: %w", rcPath, err)
+			}
+			return nil
+		}
+	}
+
+	mode := os.FileMode(0o644)
+	if info, statErr := os.Stat(target); statErr == nil {
+		mode = info.Mode().Perm()
+	}
+	return writeFileWithMode(filepath.Dir(target), target, []byte(cleaned), mode)
 }
 
-func replaceOrAppendBlock(content, block string) (string, bool) {
-	if start, end, ok := findManagedBlockSpan(content); ok {
-		updated := content[:start] + block + content[end:]
-		if !strings.HasSuffix(updated, "\n") {
-			updated += "\n"
-		}
-		return updated, true
-	}
-
+func appendManagedBlock(content, block string) string {
 	trimmed := strings.TrimRight(content, "\n")
 	if trimmed == "" {
-		return block + "\n", false
+		return block + "\n"
 	}
-	return trimmed + "\n\n" + block + "\n", false
+	return trimmed + "\n\n" + block + "\n"
 }
 
 func stripManagedBlock(content string) (string, bool) {

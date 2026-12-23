@@ -276,7 +276,7 @@ func runShimCmd(args []string, stdout, stderr io.Writer) error {
 	case "disable":
 		fmt.Fprintln(stdout, i18n.Pick(lang,
 			"已停用拦截保护垫片，并已从终端配置文件中移除受管 PATH 区块。",
-			"Shim Guard disabled and the managed PATH block was removed from the shell profile."))
+			"Shim Guard disabled and the managed PATH block was removed from the shell profiles."))
 	}
 	printShimStatus(stdout, st, lang)
 	return nil
@@ -592,7 +592,10 @@ func printShimStatus(w io.Writer, st model.ShimStatus, lang string) {
 	fmt.Fprintln(w, i18n.Pick(lang, "拦截保护垫片状态: "+state, "Shim Guard status: "+state))
 	fmt.Fprintln(w, i18n.Pick(lang, "拦截模式: ", "Intercept mode: ")+localizeMode(st.InterceptMode, lang))
 	fmt.Fprintln(w, i18n.Pick(lang, "垫片目录: ", "Shim directory: ")+st.ShimDir)
-	fmt.Fprintln(w, i18n.Pick(lang, "终端配置文件: ", "Shell profile: ")+st.ShellRCPath)
+	fmt.Fprintln(w, i18n.Pick(lang, "终端配置文件: ", "Shell profiles: ")+joinOrDash(st.ShellRCPaths))
+	if len(st.ActiveTools) > 0 && len(st.MissingRCPaths) > 0 {
+		fmt.Fprintln(w, i18n.Pick(lang, "尚未覆盖的配置文件（重新启用即可补全）: ", "Profiles not covered yet (enable again to fix): ")+joinOrDash(st.MissingRCPaths))
+	}
 	fmt.Fprintln(w, i18n.Pick(lang, "拦截核心程序: ", "Intercept binary: ")+st.BinaryPath)
 	fmt.Fprintln(w, i18n.Pick(lang, "受管工具: ", "Managed tools: ")+joinOrDash(st.ManagedTools))
 	fmt.Fprintln(w, i18n.Pick(lang, "已生效工具: ", "Active tools: ")+joinOrDash(st.ActiveTools))

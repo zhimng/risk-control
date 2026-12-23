@@ -117,7 +117,7 @@ func (e *Engine) ShimStatus() (model.ShimStatus, error) {
 	return normalizeShimStatus(st), err
 }
 
-// SetShimEnabled installs or removes Shim Guard wrappers and the managed ~/.zshenv PATH block.
+// SetShimEnabled installs or removes Shim Guard wrappers and the managed PATH block in shell startup files.
 func (e *Engine) SetShimEnabled(enabled bool) (model.ShimStatus, error) {
 	mode := e.currentPolicy().InterceptMode
 	var (
@@ -135,6 +135,12 @@ func (e *Engine) SetShimEnabled(enabled bool) (model.ShimStatus, error) {
 func normalizeShimStatus(st model.ShimStatus) model.ShimStatus {
 	if st.ManagedTools == nil {
 		st.ManagedTools = []string{}
+	}
+	if st.ShellRCPaths == nil {
+		st.ShellRCPaths = []string{}
+	}
+	if st.MissingRCPaths == nil {
+		st.MissingRCPaths = []string{}
 	}
 	if st.ActiveTools == nil {
 		st.ActiveTools = []string{}

@@ -2199,7 +2199,7 @@
     const pathsSec = el('div', 'shim-paths');
     [
       [t('shimDirLabel'), st.shim_dir],
-      [t('shimShellRCLabel'), st.shell_rc_path],
+      [t('shimShellRCLabel'), (st.shell_rc_paths || []).join(', ') || st.shell_rc_path],
       [t('shimBinaryLabel'), st.binary_path],
     ].forEach(([lbl, val]) => {
       if (!val) return;

@@ -195,7 +195,7 @@ func TestShellRCShimGuardIgnoreAndTamperDetection(t *testing.T) {
 	zshrc := filepath.Join(env.homeDir, ".zshrc")
 	zshenv := filepath.Join(env.homeDir, ".zshenv")
 	mustWriteFile(t, zshrc, "export PATH=/opt/homebrew/bin:$PATH\n", 0o644)
-	mustWriteFile(t, zshenv, "export LANG=en_US.UTF-8\n", 0o644)
+	mustWriteFile(t, zshenv, "export LANG=en_US.UTF-8", 0o644) // no trailing newline
 
 	mgr, err := NewManager(Options{
 		StateDir:   env.stateDir,

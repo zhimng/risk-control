@@ -113,7 +113,7 @@
 11. **节点 03 快捷跳转、开机启动项双维筛选与自身 Shim 豁免**：
     - **可点击 `N 项待清理` 头部胶囊**：节点 03 面板头部 `N 项待清理` 风险胶囊升级为交互式快捷按钮，点击后一键切换至 `已装软件与缓存` 标签页并自动激活 `待清理` 筛选，免去手动翻找。
     - **`开机启动项` 状态 × 风险等级组合筛选栏**：在 `开机启动项` 标签页内置紧凑组合筛选栏，支持按签名与信任状态（`全部` / `未签名` / `已签名` / `未信任` / `已信任`）与风险等级（`全部等级` / `严重` / `高危` / `中危` / `低危` / `提示`）实时联动过滤，精准聚焦异常启动项。
-    - **自身 Shim `.zshenv` 白名单豁免**：持久化扫描器（`internal/persistence/shellrc.go`）精准豁免 RiskControl 自身写入的纯净 `PATH` 导出语句（指向 `<home>/.riskcontrol/shims`、`$HOME/.riskcontrol/shims` 或 `~/.riskcontrol/shims` 且无 `&&`/`||`/`;`/`|`/`curl`/`wget`/`eval`/`base64`/`/tmp` 等可疑串联），消除误报自警，同时保留对其它异常 `PATH` 劫持的高危拦截。
+    - **自身 Shim 启动文件白名单豁免**：持久化扫描器（`internal/persistence/shellrc.go`）精准豁免 RiskControl 自身写入的纯净 `PATH` 导出语句（指向 `<home>/.riskcontrol/shims`、`$HOME/.riskcontrol/shims` 或 `~/.riskcontrol/shims` 且无 `&&`/`||`/`;`/`|`/`curl`/`wget`/`eval`/`base64`/`/tmp` 等可疑串联），消除误报自警，同时保留对其它异常 `PATH` 劫持的高危拦截。
 
 ---
 
