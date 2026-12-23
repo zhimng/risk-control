@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-ci:
+    # daily-merge.yml requires a successful check with exactly this name.
+    name: macos-ci
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false # no third-party modules, so there is no go.sum to key on
+
+      - name: Go vet
+        run: make vet
+
+      - name: Go tests (race)
+        run: make test
+
+      - name: Swift strict typecheck
+        run: |
+          xcrun --sdk macosx swiftc -typecheck -warnings-as-errors \
+            -target arm64-apple-macosx14.0 -framework SwiftUI -framework AppKit \
+            macos/Sources/*.swift
+
+      - name: Swift smoke test
+        run: |
+          xcrun --sdk macosx swiftc -target arm64-apple-macosx14.0 \
+            -framework AppKit -framework Foundation \
+            macos/Sources/Models.swift macos/Sources/L10n.swift macos/Tests/SmokeTest.swift \
+            -o "$RUNNER_TEMP/rc-smoketest"
+          "$RUNNER_TEMP/rc-smoketest"
+
+      - name: Build and sign app bundle
+        run: make app
