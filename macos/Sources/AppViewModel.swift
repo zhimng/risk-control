@@ -1395,6 +1395,29 @@ final class AppViewModel: ObservableObject {
         }
     }
 
+    /// Changes the project directory a sandboxed plugin may write to; nil takes it back.
+    func setMCPWorkDir(_ status: MCPWrapStatus, path: String?) async {
+        guard wrappingAssetId == nil else { return }
+        wrappingAssetId = status.assetId
+        errorMessage = nil
+        defer { wrappingAssetId = nil }
+
+        do {
+            _ = try await client.wrapMCPSandbox(
+                id: status.assetId,
+                preset: status.preset ?? sandboxPreset,
+                workDir: path ?? "none",
+                lang: effectiveLanguageCode
+            )
+            await refreshMCPWrapStatuses()
+            await refreshReportAndBaselines()
+            let format = t(path == nil ? .mcpWorkDirClearedToastFormat : .mcpWorkDirSetToastFormat)
+            showToast(String(format: format, status.name))
+        } catch {
+            self.errorMessage = error.localizedDescription
+        }
+    }
+
     func unwrapMCPSandbox(assetId: String, name: String) async {
         await unwrapMCP(assetId: assetId, name: name)
     }

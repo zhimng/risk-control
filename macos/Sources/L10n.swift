@@ -434,6 +434,14 @@ enum L10nKey: String, CaseIterable {
     case mcpEmptySubtitle
     case mcpWrappedToastFormat
     case mcpUnwrappedToastFormat
+    case mcpWorkDirMenu
+    case mcpWorkDirChoose
+    case mcpWorkDirClear
+    case mcpWorkDirFormat
+    case mcpWorkDirPanelMessage
+    case mcpWorkDirPanelPrompt
+    case mcpWorkDirSetToastFormat
+    case mcpWorkDirClearedToastFormat
     case mcpOriginalCommandLabel
     case mcpSectionInspectorTitle
 
@@ -1302,6 +1310,14 @@ enum L10n {
         .mcpEmptySubtitle: "请先执行全局扫描或在 AI 客户端中配置 MCP 插件。",
         .mcpWrappedToastFormat: "已为 %@ 开启隔离保护",
         .mcpUnwrappedToastFormat: "已解除 %@ 的隔离并还原原始配置",
+        .mcpWorkDirMenu: "项目目录",
+        .mcpWorkDirChoose: "选择可写的项目目录…",
+        .mcpWorkDirClear: "取消目录写入权限",
+        .mcpWorkDirFormat: "可写目录：%@",
+        .mcpWorkDirPanelMessage: "选择允许该插件写入的项目目录。不能选择用户主目录或更上层的目录。",
+        .mcpWorkDirPanelPrompt: "允许写入",
+        .mcpWorkDirSetToastFormat: "已更新 %@ 的可写目录，重启对应客户端后生效",
+        .mcpWorkDirClearedToastFormat: "已取消 %@ 的目录写入权限，重启对应客户端后生效",
         .mcpOriginalCommandLabel: "原始命令",
         .mcpSectionInspectorTitle: "Seatbelt 内核沙箱状态",
 
@@ -1989,6 +2005,14 @@ enum L10n {
         .mcpEmptySubtitle: "Run a full scan or configure local MCP plugins in your AI clients first.",
         .mcpWrappedToastFormat: "Enabled isolation for %@",
         .mcpUnwrappedToastFormat: "Removed isolation and restored original config for %@",
+        .mcpWorkDirMenu: "Project Folder",
+        .mcpWorkDirChoose: "Choose Writable Project Folder…",
+        .mcpWorkDirClear: "Remove Folder Access",
+        .mcpWorkDirFormat: "Writable folder: %@",
+        .mcpWorkDirPanelMessage: "Choose the project folder this plugin may write to. Your home folder and its parents are not allowed.",
+        .mcpWorkDirPanelPrompt: "Allow Writing",
+        .mcpWorkDirSetToastFormat: "Updated the writable folder for %@. Restart its client to apply.",
+        .mcpWorkDirClearedToastFormat: "Removed folder access for %@. Restart its client to apply.",
         .mcpOriginalCommandLabel: "Original Command",
         .mcpSectionInspectorTitle: "Seatbelt Kernel Sandbox",
 

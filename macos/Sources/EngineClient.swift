@@ -261,13 +261,18 @@ final class EngineClient: Sendable {
         return try decode([MCPWrapStatus].self, from: data, command: "sandbox list-mcp --json")
     }
 
-    func wrapMCPSandbox(id: String, preset: String, lang: String) async throws -> MCPWrapResult {
-        let data = try await run(arguments: [
+    /// `workDir` is a directory, `"none"` to take the current one back, or nil to leave it unchanged.
+    func wrapMCPSandbox(id: String, preset: String, workDir: String? = nil, lang: String) async throws -> MCPWrapResult {
+        var args = [
             "sandbox", "wrap-mcp", "--json",
             "--lang", lang,
             "--id", id,
             "--preset", preset
-        ])
+        ]
+        if let workDir {
+            args.append(contentsOf: ["--workdir", workDir])
+        }
+        let data = try await run(arguments: args)
         return try decode(MCPWrapResult.self, from: data, command: "sandbox wrap-mcp --json")
     }
 
