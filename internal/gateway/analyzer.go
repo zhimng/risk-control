@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"riskcontrol/internal/i18n"
@@ -37,10 +38,29 @@ var popularPackages = []string{
 }
 
 var officialRegistryHosts = map[string]bool{
-	"registry.npmjs.org":    true,
-	"registry.yarnpkg.com":  true,
-	"pypi.org":              true,
+	"registry.npmjs.org":     true,
+	"registry.yarnpkg.com":   true,
+	"pypi.org":               true,
 	"files.pythonhosted.org": true,
+}
+
+// knownSimilarPackages are established packages one edit away from a popular name.
+// They are listed per ecosystem because the same name can be a squat elsewhere.
+var knownSimilarPackages = map[string]map[string]bool{
+	"js":     {"preact": true, "ulid": true, "request": true},
+	"python": {"ipython": true, "boto": true, "djongo": true, "torchx": true},
+	"brew":   {"ipython": true, "vitess": true},
+}
+
+func ecosystemOf(tool string) string {
+	switch tool {
+	case "brew":
+		return "brew"
+	case "pip", "pip3", "uv", "uvx", "pipx":
+		return "python"
+	default:
+		return "js"
+	}
 }
 
 // AnalyzeCommand inspects a package-manager or runner invocation for install activity and supply-chain risk.
@@ -93,7 +113,7 @@ func AnalyzeCommand(tool string, args []string, workingDir, callerType, lang str
 
 	// 2. Check typosquatting against curated popular packages.
 	for _, pkg := range parsed.packages {
-		if match, ok := detectTyposquat(pkg); ok {
+		if match, ok := detectTyposquat(normTool, pkg); ok {
 			addReason(
 				model.RiskCritical,
 				fmt.Sprintf("疑似仿冒热门包 %s：%s", match, pkg),
@@ -108,6 +128,14 @@ func AnalyzeCommand(tool string, args []string, workingDir, callerType, lang str
 			model.RiskHigh,
 			fmt.Sprintf("使用了非官方包源：%s", reg),
 			fmt.Sprintf("Uses non-official package registry or index: %s", reg),
+		)
+	}
+
+	for _, tap := range parsed.thirdPartyTaps {
+		addReason(
+			model.RiskHigh,
+			fmt.Sprintf("使用了第三方 Homebrew 软件源：%s", tap),
+			fmt.Sprintf("Uses a third-party Homebrew tap: %s", tap),
 		)
 	}
 
@@ -183,16 +211,17 @@ type parsedCommand struct {
 	packages         []string
 	remoteTargets    []string
 	customRegistries []string
+	thirdPartyTaps   []string
 }
 
 func parseToolCommand(tool string, args []string) parsedCommand {
 	var out parsedCommand
-	if len(args) == 0 {
+	if len(args) == 0 && tool != "yarn" { // bare "yarn" installs
 		return out
 	}
 
 	// Quick scan for global help/version invocations with no install subcommand.
-	if hasEarlyHelpOrVersion(args) {
+	if len(args) > 0 && hasEarlyHelpOrVersion(args) {
 		return out
 	}
 
@@ -231,6 +260,13 @@ func parseToolCommand(tool string, args []string) parsedCommand {
 
 	// Scan all args for shared critical/high indicators (URLs, shell metacharacters, unsafe-perm, custom registries).
 	scanCommonSecurityFlags(tool, args, &out)
+	if ecosystemOf(tool) == "js" {
+		for _, pkg := range out.packages {
+			if isJSRemoteSpec(pkg) && !isRemoteOrArchiveTarget(pkg) {
+				out.remoteTargets = append(out.remoteTargets, pkg)
+			}
+		}
+	}
 	return out
 }
 
@@ -317,10 +353,17 @@ func parseUVXArgs(args []string, out *parsedCommand) {
 	var positional []string
 	skipNext := false
 	consumeFromNext := false
+	var withPkgs []string
+	consumeWithNext := false
 
 	for _, raw := range args {
 		a := strings.TrimSpace(raw)
 		if a == "" {
+			continue
+		}
+		if consumeWithNext {
+			withPkgs = append(withPkgs, strings.Split(a, ",")...)
+			consumeWithNext = false
 			continue
 		}
 		if consumeFromNext {
@@ -343,7 +386,17 @@ func parseUVXArgs(args []string, out *parsedCommand) {
 			fromPkg = strings.TrimPrefix(a, "--from=")
 			continue
 		}
-		if a == "--with" || a == "--with-editable" || a == "--python" || a == "-p" ||
+		if len(positional) == 0 {
+			if val, ok := strings.CutPrefix(a, "--with="); ok {
+				withPkgs = append(withPkgs, strings.Split(val, ",")...)
+				continue
+			}
+			if a == "--with" {
+				consumeWithNext = true
+				continue
+			}
+		}
+		if a == "--with" || a == "--with-editable" || a == "--with-requirements" || a == "--python" || a == "-p" ||
 			a == "--index-url" || a == "--default-index" || a == "--extra-index-url" ||
 			a == "--index" || a == "--find-links" || a == "-f" ||
 			a == "--constraints" || a == "-c" || a == "--overrides" || a == "--env-file" {
@@ -361,70 +414,108 @@ func parseUVXArgs(args []string, out *parsedCommand) {
 	} else if len(positional) > 0 {
 		out.packages = append(out.packages, positional[0])
 	}
+	out.packages = append(out.packages, withPkgs...)
+}
+
+// nodeValueFlags are npm/pnpm options that consume the next argument.
+var nodeValueFlags = map[string]bool{
+	"--prefix": true, "-C": true, "--dir": true, "--filter": true, "-F": true, "--registry": true,
+	"--userconfig": true, "--globalconfig": true, "--cache": true, "--store-dir": true, "--tag": true,
+	"--loglevel": true, "--reporter": true, "--workspace": true, "-w": true, "--omit": true, "--include": true,
+	"--location": true, "--script-shell": true, "--node-options": true, "--before": true, "--otp": true,
 }
 
 func parseNodeManagerArgs(tool string, args []string, out *parsedCommand) {
-	subIdx, sub := findSubcommand(args, map[string]bool{
-		"--prefix": true, "-C": true, "--filter": true, "--registry": true, "--userconfig": true, "--cache": true,
-	})
+	valueFlags := nodeValueFlags
+	if tool == "pnpm" {
+		// pnpm's -w is a switch (--workspace-root), not an option with a value.
+		valueFlags = make(map[string]bool, len(nodeValueFlags))
+		for k, v := range nodeValueFlags {
+			valueFlags[k] = v && k != "-w"
+		}
+	}
+	subIdx, sub := findSubcommand(args, valueFlags)
 	if sub == "" {
 		return
 	}
+	rest := args[subIdx+1:]
 
+	runner := false
 	switch sub {
-	case "i", "install", "add", "isntall":
+	case "i", "install", "add", "in", "ins", "inst", "insta", "instal", "isnt", "isnta", "isntal", "isntall",
+		"install-test", "it",
+		"ci", "clean-install", "ic", "install-clean", "isntall-clean", "install-ci-test", "cit",
+		"update", "up", "upgrade", "udpate":
 		out.isInstallOp = true
+	case "audit":
+		// Only "audit fix" (npm) and "audit --fix" (pnpm) change dependencies.
+		if _, sub2 := findSubcommand(rest, valueFlags); sub2 != "fix" && !hasFlag(rest, "--fix") {
+			return
+		}
+		out.isInstallOp = true
+		rest = nil
 	case "dlx":
-		if tool == "pnpm" {
-			out.isInstallOp = true
-			out.dynamicExec = true
-		}
+		runner = tool == "pnpm"
 	case "exec", "x":
-		if tool == "npm" {
-			out.isInstallOp = true
-			out.dynamicExec = true
-		}
+		runner = tool == "npm"
 	case "create", "init":
+		// Without a template name, init only writes package.json.
+		runner = len(collectPositionalArgs(rest, valueFlags)) > 0
+	}
+	if runner {
 		out.isInstallOp = true
 		out.dynamicExec = true
-	default:
+	}
+	if !out.isInstallOp {
 		return
 	}
 
-	rest := args[subIdx+1:]
-	for _, a := range rest {
-		t := strings.TrimSpace(a)
-		if t == "-g" || t == "--global" || t == "--location=global" {
-			out.isGlobal = true
-		}
+	out.isGlobal = hasGlobalFlag(args)
+	if runner {
+		// Only the first positional is a package; the rest belongs to the executed program.
+		parseNPXArgs(rest, out)
+		return
 	}
-	// Also check global flags placed before subcommand (e.g. npm -g install foo).
-	for _, a := range args[:subIdx] {
-		t := strings.TrimSpace(a)
-		if t == "-g" || t == "--global" || t == "--location=global" {
-			out.isGlobal = true
-		}
-	}
+	out.packages = append(out.packages, collectPositionalArgs(rest, valueFlags)...)
+	out.bareJSInstall = len(out.packages) == 0
+}
 
-	pkgs := collectPositionalArgs(rest, map[string]bool{
-		"--registry": true, "--prefix": true, "--userconfig": true, "--cache": true, "--tag": true, "--filter": true,
-	})
-	out.packages = append(out.packages, pkgs...)
-	if (sub == "i" || sub == "install") && len(out.packages) == 0 {
-		out.bareJSInstall = true
+func hasFlag(args []string, flag string) bool {
+	for _, a := range args {
+		if strings.TrimSpace(a) == flag {
+			return true
+		}
 	}
+	return false
+}
+
+func hasGlobalFlag(args []string) bool {
+	for i, a := range args {
+		switch strings.TrimSpace(a) {
+		case "-g", "--global", "--location=global":
+			return true
+		case "--location":
+			if i+1 < len(args) && strings.TrimSpace(args[i+1]) == "global" {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func parseYarnArgs(args []string, out *parsedCommand) {
 	subIdx, sub := findSubcommand(args, map[string]bool{"--cwd": true, "--registry": true})
 	if sub == "" {
+		// "yarn" with no subcommand is "yarn install".
+		out.isInstallOp = true
+		out.bareJSInstall = true
 		return
 	}
 
 	rest := args[subIdx+1:]
 	if sub == "global" {
 		sub2Idx, sub2 := findSubcommand(rest, map[string]bool{"--cwd": true, "--registry": true})
-		if sub2 == "add" || sub2 == "install" {
+		if sub2 == "add" || sub2 == "install" || sub2 == "upgrade" {
 			out.isInstallOp = true
 			out.isGlobal = true
 			out.packages = collectPositionalArgs(rest[sub2Idx+1:], map[string]bool{"--registry": true, "--cwd": true})
@@ -432,29 +523,28 @@ func parseYarnArgs(args []string, out *parsedCommand) {
 		return
 	}
 
-	switch sub {
-	case "add", "install", "create":
-		out.isInstallOp = true
-		if sub == "create" {
-			out.dynamicExec = true
+	if sub == "workspace" { // yarn workspace <name> <command>
+		if len(rest) > 1 {
+			parseYarnArgs(rest[1:], out)
 		}
-	case "dlx":
+		return
+	}
+
+	switch sub {
+	case "add", "install", "up", "upgrade":
+		out.isInstallOp = true
+	case "dlx", "create":
 		out.isInstallOp = true
 		out.dynamicExec = true
+		parseNPXArgs(rest, out)
+		return
 	default:
 		return
 	}
 
-	for _, a := range args {
-		t := strings.TrimSpace(a)
-		if t == "-g" || t == "--global" {
-			out.isGlobal = true
-		}
-	}
+	out.isGlobal = hasGlobalFlag(args)
 	out.packages = collectPositionalArgs(rest, map[string]bool{"--registry": true, "--cwd": true})
-	if sub == "install" && len(out.packages) == 0 {
-		out.bareJSInstall = true
-	}
+	out.bareJSInstall = len(out.packages) == 0
 }
 
 func parseBunArgs(args []string, out *parsedCommand) {
@@ -464,42 +554,63 @@ func parseBunArgs(args []string, out *parsedCommand) {
 	}
 
 	switch sub {
-	case "add", "i", "install":
+	case "add", "a", "i", "install", "update":
 		out.isInstallOp = true
-	case "x", "create":
+	case "x", "create", "c":
 		out.isInstallOp = true
 		out.dynamicExec = true
+		parseNPXArgs(args[subIdx+1:], out)
+		return
 	default:
 		return
 	}
 
-	for _, a := range args {
-		t := strings.TrimSpace(a)
-		if t == "-g" || t == "--global" {
-			out.isGlobal = true
-		}
-	}
+	out.isGlobal = hasGlobalFlag(args)
 	out.packages = collectPositionalArgs(args[subIdx+1:], map[string]bool{"--registry": true, "--cwd": true})
-	if (sub == "i" || sub == "install") && len(out.packages) == 0 {
-		out.bareJSInstall = true
-	}
+	out.bareJSInstall = len(out.packages) == 0
 }
 
 func parseBrewArgs(args []string, out *parsedCommand) {
 	subIdx, sub := findSubcommand(args, nil)
-	if sub != "install" && sub != "reinstall" {
+	if sub == "" {
+		return
+	}
+	pkgs := collectPositionalArgs(args[subIdx+1:], map[string]bool{"--file": true})
+	switch sub {
+	case "install", "reinstall", "upgrade":
+		out.packages = pkgs
+		for _, pkg := range pkgs {
+			// <user>/<tap>/<formula>
+			if parts := strings.Split(pkg, "/"); len(parts) == 3 && !isRemoteOrArchiveTarget(pkg) && !strings.EqualFold(parts[0], "homebrew") {
+				out.thirdPartyTaps = append(out.thirdPartyTaps, parts[0]+"/"+parts[1])
+			}
+		}
+	case "tap":
+		if len(pkgs) == 0 {
+			return // lists taps
+		}
+		if !strings.HasPrefix(strings.ToLower(pkgs[0]), "homebrew/") {
+			out.thirdPartyTaps = append(out.thirdPartyTaps, pkgs[0])
+		}
+	case "bundle":
+		if len(pkgs) > 0 && pkgs[0] != "install" && pkgs[0] != "upgrade" {
+			return // check, list, dump, ...
+		}
+	default:
 		return
 	}
 	out.isInstallOp = true
 	out.isGlobal = true
-	out.packages = collectPositionalArgs(args[subIdx+1:], nil)
 }
 
 func parsePipArgs(args []string, out *parsedCommand) {
 	subIdx, sub := findSubcommand(args, map[string]bool{
 		"-i": true, "--index-url": true, "--extra-index-url": true, "--trusted-host": true, "--cache-dir": true,
+		"--proxy": true, "--timeout": true, "--retries": true, "--log": true, "--cert": true, "--client-cert": true,
+		"--python": true, "--exists-action": true,
 	})
-	if sub != "install" {
+	// download and wheel also run setup code from source packages.
+	if sub != "install" && sub != "download" && sub != "wheel" {
 		return
 	}
 	out.isInstallOp = true
@@ -520,12 +631,14 @@ func parsePipArgs(args []string, out *parsedCommand) {
 		"--prefix": true, "--root": true, "--platform": true,
 		"--python-version": true, "--implementation": true, "--abi": true,
 		"--cache-dir": true, "--trusted-host": true,
+		"-d": true, "--dest": true, "-w": true, "--wheel-dir": true, "--proxy": true, "--timeout": true, "--log": true,
 	})
 }
 
 func parseUVArgs(args []string, out *parsedCommand) {
 	subIdx, sub := findSubcommand(args, map[string]bool{
 		"--directory": true, "--project": true, "--python": true, "-p": true, "--index-url": true, "--default-index": true,
+		"--color": true, "--config-file": true, "--cache-dir": true, "--allow-insecure-host": true,
 	})
 	if sub == "" {
 		return
@@ -538,9 +651,13 @@ func parseUVArgs(args []string, out *parsedCommand) {
 		out.packages = collectPositionalArgs(rest, map[string]bool{
 			"-r": true, "--requirement": true, "--index": true, "--index-url": true, "--default-index": true, "--extra-index-url": true, "--python": true, "-p": true,
 		})
+	case "sync":
+		out.isInstallOp = true
+	case "run":
+		parseUVRunArgs(rest, out)
 	case "tool":
 		sub2Idx, sub2 := findSubcommand(rest, nil)
-		if sub2 == "install" {
+		if sub2 == "install" || sub2 == "upgrade" {
 			out.isInstallOp = true
 			out.isGlobal = true
 			out.packages = collectPositionalArgs(rest[sub2Idx+1:], map[string]bool{
@@ -553,7 +670,9 @@ func parseUVArgs(args []string, out *parsedCommand) {
 		}
 	case "pip":
 		sub2Idx, sub2 := findSubcommand(rest, nil)
-		if sub2 == "install" {
+		if sub2 == "sync" {
+			out.isInstallOp = true // positionals are requirement files, not packages
+		} else if sub2 == "install" {
 			out.isInstallOp = true
 			pipRest := rest[sub2Idx+1:]
 			for _, a := range pipRest {
@@ -570,10 +689,53 @@ func parseUVArgs(args []string, out *parsedCommand) {
 	}
 }
 
+// parseUVRunArgs treats "uv run" as an install only when it adds packages or runs a remote
+// script. Plain "uv run pytest" is everyday use of the project environment.
+func parseUVRunArgs(args []string, out *parsedCommand) {
+	valueFlags := map[string]bool{
+		"--python": true, "-p": true, "--extra": true, "--group": true, "--no-group": true, "--only-group": true,
+		"--env-file": true, "--directory": true, "--project": true, "--package": true, "--index": true,
+		"--index-url": true, "-i": true, "--default-index": true, "--extra-index-url": true, "--find-links": true, "-f": true,
+		"--module": true, "-m": true,
+	}
+	for i := 0; i < len(args); i++ {
+		a := strings.TrimSpace(args[i])
+		name, val, joined := strings.Cut(a, "=")
+		switch name {
+		case "--with", "--with-editable", "--with-requirements":
+			if !joined {
+				if i++; i >= len(args) {
+					return
+				}
+				val = strings.TrimSpace(args[i])
+			}
+			out.isInstallOp = true
+			if name == "--with" {
+				out.dynamicExec = true
+				out.packages = append(out.packages, strings.Split(val, ",")...)
+			}
+			continue
+		}
+		if a == "" {
+			continue
+		}
+		if strings.HasPrefix(a, "-") && a != "--" {
+			if valueFlags[a] {
+				i++
+			}
+			continue
+		}
+		if a != "--" && isRemoteOrArchiveTarget(a) {
+			out.isInstallOp = true
+		}
+		return // everything else belongs to the executed program
+	}
+}
+
 func parsePipxArgs(args []string, out *parsedCommand) {
 	subIdx, sub := findSubcommand(args, nil)
 	switch sub {
-	case "install", "inject":
+	case "install", "inject", "upgrade", "upgrade-all", "reinstall", "reinstall-all":
 		out.isInstallOp = true
 		out.isGlobal = true
 		out.packages = collectPositionalArgs(args[subIdx+1:], map[string]bool{
@@ -582,10 +744,30 @@ func parsePipxArgs(args []string, out *parsedCommand) {
 	case "run":
 		out.isInstallOp = true
 		out.dynamicExec = true
-		out.packages = collectPositionalArgs(args[subIdx+1:], map[string]bool{
-			"--spec": true, "--python": true, "--index-url": true, "-i": true, "--pip-args": true,
-		})
+		rest := args[subIdx+1:]
+		if spec := flagValue(rest, "--spec"); spec != "" {
+			out.packages = []string{spec}
+			break
+		}
+		if pos := collectPositionalArgs(rest, map[string]bool{
+			"--python": true, "--index-url": true, "-i": true, "--pip-args": true,
+		}); len(pos) > 0 {
+			out.packages = pos[:1]
+		}
 	}
+}
+
+func flagValue(args []string, flag string) string {
+	for i, raw := range args {
+		a := strings.TrimSpace(raw)
+		if a == flag && i+1 < len(args) {
+			return strings.TrimSpace(args[i+1])
+		}
+		if val, ok := strings.CutPrefix(a, flag+"="); ok {
+			return val
+		}
+	}
+	return ""
 }
 
 func findSubcommand(args []string, flagsWithVal map[string]bool) (int, string) {
@@ -673,8 +855,72 @@ func scanCommonSecurityFlags(tool string, args []string, out *parsedCommand) {
 
 		if !strings.HasPrefix(raw, "-") && isRemoteOrArchiveTarget(raw) {
 			out.remoteTargets = append(out.remoteTargets, raw)
+		} else if val := joinedSourceValue(tool, raw); val != "" && isRemoteOrArchiveTarget(val) {
+			out.remoteTargets = append(out.remoteTargets, val)
 		}
 	}
+}
+
+var sourceFlags = map[string]bool{
+	"--requirement": true, "--constraint": true, "--constraints": true, "--overrides": true,
+	"--find-links": true, "--editable": true, "--from": true, "--spec": true, "--package": true,
+	"--with": true, "--with-editable": true, "--with-requirements": true,
+}
+
+// joinedSourceValue returns the value of --flag=value or pip's -rVALUE when the flag names
+// something to install from.
+func joinedSourceValue(tool, arg string) string {
+	if name, val, ok := strings.Cut(arg, "="); ok && sourceFlags[strings.ToLower(name)] {
+		return val
+	}
+	if ecosystemOf(tool) == "python" && len(arg) > 2 {
+		switch arg[:2] {
+		case "-r", "-c", "-f", "-e":
+			return arg[2:]
+		}
+	}
+	return ""
+}
+
+// isJSRemoteSpec reports npm specs that fetch from git or a URL without looking like one:
+// user/repo, name@user/repo, name@https://... and git@host:path.
+func isJSRemoteSpec(spec string) bool {
+	s := strings.TrimSpace(spec)
+	if strings.HasPrefix(s, "git@") || strings.HasPrefix(s, "gist:") {
+		return true
+	}
+	if s == "" || strings.ContainsRune("./~", rune(s[0])) {
+		return false // local path
+	}
+	if s[0] == '@' { // @scope/name[@source]
+		_, rest, ok := strings.Cut(s, "/")
+		if !ok {
+			return false
+		}
+		s = rest
+	}
+	if _, source, ok := strings.Cut(s, "@"); ok {
+		if source == "" || strings.HasPrefix(source, "npm:") || strings.ContainsRune("./~", rune(source[0])) ||
+			strings.HasPrefix(source, "file:") || strings.HasPrefix(source, "workspace:") {
+			return false
+		}
+		return isRemoteOrArchiveTarget(source) || strings.Contains(source, "/")
+	}
+	if strings.HasPrefix(s, "file:") || strings.HasPrefix(s, "npm:") || strings.HasPrefix(s, "workspace:") {
+		return false
+	}
+	return strings.Contains(s, "/")
+}
+
+// unwrapNPMAlias returns the package that is really installed by name@npm:target.
+func unwrapNPMAlias(spec string) string {
+	if strings.HasPrefix(spec, "npm:") {
+		return spec[len("npm:"):]
+	}
+	if _, target, ok := strings.Cut(spec, "@npm:"); ok {
+		return target
+	}
+	return spec
 }
 
 func extractFlagValue(args []string, idx *int, flags ...string) (string, bool) {
@@ -755,55 +1001,28 @@ func findUnpinnedPackages(tool string, pkgs []string) []string {
 	return unpinned
 }
 
+var (
+	reExactSemver    = regexp.MustCompile(`^[v=]?\d+\.\d+\.\d+(-[0-9a-z.-]+)?(\+[0-9a-z.-]+)?$`)
+	reExactPyVersion = regexp.MustCompile(`^v?\d+(\.\d+)*([a-z0-9.+!-]*)$`)
+)
+
+// isPackageVersionPinned reports whether pkg names one exact version. Ranges and tags can
+// resolve to a newly published release on every run.
 func isPackageVersionPinned(tool, pkg string) bool {
-	trimmed := strings.TrimSpace(pkg)
-	if trimmed == "" || isRemoteOrArchiveTarget(trimmed) {
+	spec := strings.ToLower(strings.TrimSpace(pkg))
+	if spec == "" || isRemoteOrArchiveTarget(spec) {
 		return false
 	}
-
-	switch tool {
-	case "uvx", "uv", "pipx":
-		// Python tools pin via == or @ (e.g. ruff==0.6.0, mcp==1.2.0, tool@1.0.0).
-		if strings.Contains(trimmed, "==") {
-			return true
+	if ecosystemOf(tool) == "python" {
+		if _, ver, ok := strings.Cut(spec, "=="); ok {
+			return reExactPyVersion.MatchString(strings.TrimSpace(strings.TrimPrefix(ver, "=")))
 		}
-		if idx := strings.LastIndex(trimmed, "@"); idx > 0 && idx < len(trimmed)-1 {
-			ver := strings.ToLower(trimmed[idx+1:])
-			return ver != "latest"
-		}
-		return false
-	default:
-		// JS ecosystem (npx, pnpm dlx, yarn dlx, bun x): @version after optional @scope/.
-		namePart := trimmed
-		if strings.HasPrefix(namePart, "@") {
-			slash := strings.Index(namePart, "/")
-			if slash < 0 {
-				return false
-			}
-			rest := namePart[slash+1:]
-			at := strings.LastIndex(rest, "@")
-			if at <= 0 || at == len(rest)-1 {
-				return false
-			}
-			ver := strings.ToLower(rest[at+1:])
-			return isConcreteVersionTag(ver)
-		}
-		at := strings.LastIndex(namePart, "@")
-		if at <= 0 || at == len(namePart)-1 {
-			return false
-		}
-		ver := strings.ToLower(namePart[at+1:])
-		return isConcreteVersionTag(ver)
+		_, ver, ok := strings.Cut(spec, "@")
+		return ok && reExactPyVersion.MatchString(strings.TrimSpace(ver))
 	}
-}
-
-func isConcreteVersionTag(ver string) bool {
-	switch ver {
-	case "", "latest", "next", "canary", "beta", "alpha", "dev", "nightly", "tag":
-		return false
-	default:
-		return true
-	}
+	spec = strings.TrimPrefix(unwrapNPMAlias(spec), "@") // drop the scope marker
+	_, ver, ok := strings.Cut(spec, "@")
+	return ok && reExactSemver.MatchString(ver)
 }
 
 func detectPackageJSONInstallHooks(workingDir string) []string {
@@ -827,12 +1046,19 @@ func detectPackageJSONInstallHooks(workingDir string) []string {
 	return found
 }
 
-func detectTyposquat(pkgSpec string) (string, bool) {
+func detectTyposquat(tool, pkgSpec string) (string, bool) {
+	ecosystem := ecosystemOf(tool)
+	if ecosystem == "js" {
+		pkgSpec = unwrapNPMAlias(pkgSpec)
+		if isJSRemoteSpec(pkgSpec) {
+			return "", false // reported as a remote source
+		}
+	}
 	if isRemoteOrArchiveTarget(pkgSpec) || strings.HasPrefix(pkgSpec, ".") || strings.HasPrefix(pkgSpec, "/") {
 		return "", false
 	}
 	name := normalizePackageBaseName(pkgSpec)
-	if len(name) < 4 {
+	if len(name) < 4 || knownSimilarPackages[ecosystem][name] {
 		return "", false
 	}
 	// Exact match with a popular package is legitimate, not typosquatting.
