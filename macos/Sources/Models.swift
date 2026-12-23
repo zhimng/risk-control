@@ -1310,6 +1310,7 @@ struct MCPWrapStatus: Codable, Identifiable, Hashable {
     let currentArgs: [String]
     let isWrapped: Bool
     let preset: String?
+    let workDir: String?
     let originalCommand: String?
     let originalArgs: [String]
     let eligible: Bool
@@ -1324,6 +1325,7 @@ struct MCPWrapStatus: Codable, Identifiable, Hashable {
         case currentArgs = "current_args"
         case isWrapped = "is_wrapped"
         case preset
+        case workDir = "work_dir"
         case originalCommand = "original_command"
         case originalArgs = "original_args"
         case eligible, reason
@@ -1339,6 +1341,7 @@ struct MCPWrapStatus: Codable, Identifiable, Hashable {
         currentArgs: [String] = [],
         isWrapped: Bool = false,
         preset: String? = nil,
+        workDir: String? = nil,
         originalCommand: String? = nil,
         originalArgs: [String] = [],
         eligible: Bool = true,
@@ -1353,6 +1356,7 @@ struct MCPWrapStatus: Codable, Identifiable, Hashable {
         self.currentArgs = currentArgs
         self.isWrapped = isWrapped
         self.preset = preset
+        self.workDir = workDir
         self.originalCommand = originalCommand
         self.originalArgs = originalArgs
         self.eligible = eligible
@@ -1370,6 +1374,7 @@ struct MCPWrapStatus: Codable, Identifiable, Hashable {
         currentArgs = try c.decodeIfPresent([String].self, forKey: .currentArgs) ?? []
         isWrapped = try c.decodeIfPresent(Bool.self, forKey: .isWrapped) ?? false
         preset = try c.decodeIfPresent(String.self, forKey: .preset)
+        workDir = try c.decodeIfPresent(String.self, forKey: .workDir)
         originalCommand = try c.decodeIfPresent(String.self, forKey: .originalCommand)
         originalArgs = try c.decodeIfPresent([String].self, forKey: .originalArgs) ?? []
         eligible = try c.decodeIfPresent(Bool.self, forKey: .eligible) ?? false

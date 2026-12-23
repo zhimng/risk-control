@@ -10,10 +10,12 @@ enum EngineClientError: LocalizedError {
         case .binaryNotFound(let searched):
             return "Could not locate riskctl binary. Searched: \(searched.joined(separator: ", "))"
         case .commandFailed(let command, let exitCode, let stderr):
-            let msg = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            return msg.isEmpty
-                ? "riskctl \(command) failed with exit code \(exitCode)"
-                : "riskctl \(command) failed (\(exitCode)): \(msg)"
+            // Show only the engine's own localized reason; the command would push it out of the banner.
+            var msg = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            if msg.hasPrefix("error: ") {
+                msg.removeFirst("error: ".count)
+            }
+            return msg.isEmpty ? "riskctl \(command) failed with exit code \(exitCode)" : msg
         case .invalidJSON(let command, let underlying):
             return "Failed to parse JSON from riskctl \(command): \(underlying.localizedDescription)"
         }
@@ -261,13 +263,18 @@ final class EngineClient: Sendable {
         return try decode([MCPWrapStatus].self, from: data, command: "sandbox list-mcp --json")
     }
 
-    func wrapMCPSandbox(id: String, preset: String, lang: String) async throws -> MCPWrapResult {
-        let data = try await run(arguments: [
+    /// `workDir` is a directory, `"none"` to take the current one back, or nil to leave it unchanged.
+    func wrapMCPSandbox(id: String, preset: String, workDir: String? = nil, lang: String) async throws -> MCPWrapResult {
+        var args = [
             "sandbox", "wrap-mcp", "--json",
             "--lang", lang,
             "--id", id,
             "--preset", preset
-        ])
+        ]
+        if let workDir {
+            args.append(contentsOf: ["--workdir", workDir])
+        }
+        let data = try await run(arguments: args)
         return try decode(MCPWrapResult.self, from: data, command: "sandbox wrap-mcp --json")
     }
 

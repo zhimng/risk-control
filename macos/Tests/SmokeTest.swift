@@ -819,9 +819,10 @@ struct SmokeTest {
             "config_path": "~/.claude.json",
             "transport": "stdio",
             "current_command": "/Applications/RiskControl.app/Contents/MacOS/riskctl",
-            "current_args": ["sandbox", "exec", "--preset", "standard", "--", "npx", "-y", "@demo/mcp"],
+            "current_args": ["sandbox", "exec", "--preset", "standard", "--workdir", "/Users/demo/app", "--", "npx", "-y", "@demo/mcp"],
             "is_wrapped": true,
             "preset": "standard",
+            "work_dir": "/Users/demo/app",
             "original_command": "npx",
             "original_args": ["-y", "@demo/mcp"],
             "eligible": true,
@@ -832,7 +833,7 @@ struct SmokeTest {
 
         do {
             let wraps = try decoder.decode([MCPWrapStatus].self, from: Data(sampleMCPWrapStatusJSON.utf8))
-            if wraps.count != 1 || !wraps[0].isWrapped || wraps[0].originalCommand != "npx" || !wraps[0].eligible {
+            if wraps.count != 1 || !wraps[0].isWrapped || wraps[0].originalCommand != "npx" || wraps[0].workDir != "/Users/demo/app" || !wraps[0].eligible {
                 fail("Unexpected decoded MCPWrapStatus fields")
             }
         } catch {

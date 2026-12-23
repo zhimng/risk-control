@@ -215,6 +215,14 @@ func TestWrapWorkDir(t *testing.T) {
 		t.Fatalf("status = %+v, err = %v", statuses, err)
 	}
 
+	if _, err := mgr.Wrap(report, id, PresetStrict, NoWorkDir, "en"); err != nil {
+		t.Fatal(err)
+	}
+	want = []string{"sandbox", "exec", "--preset", "strict", "--", "npx", "-y", "fs@1.0.0"}
+	if got := args(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("after removing the workspace: args = %v, want %v", got, want)
+	}
+
 	if _, err := mgr.Unwrap(id, "en"); err != nil {
 		t.Fatal(err)
 	}

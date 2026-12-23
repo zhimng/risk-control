@@ -25,6 +25,9 @@ const (
 	backupsDirName   = "backups"
 )
 
+// NoWorkDir as the workDir argument of Wrap takes back a workspace granted earlier.
+const NoWorkDir = "none"
+
 var errMCPEntryNotFound = errors.New("mcp server entry not found")
 
 // MCPOptions configures MCPManager paths.
@@ -198,7 +201,8 @@ func (m *MCPManager) ListStatus(report *model.ScanReport, lang string) ([]model.
 // Wrap backs up the target MCP server's config file, records the original
 // command and args, and surgically rewrites only that server's command and args
 // to execute via `riskctl sandbox exec --preset <preset> [--workdir <dir>] -- <origCmd> ...`.
-// An empty workDir grants no workspace, or keeps the current one when already wrapped.
+// An empty workDir grants no workspace, or keeps the current one when already wrapped;
+// NoWorkDir removes it.
 func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset string, workDir string, lang string) (*model.MCPWrapResult, error) {
 	lang = i18n.Normalize(lang)
 	assetID = strings.TrimSpace(assetID)
@@ -211,6 +215,10 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 		return nil, err
 	}
 
+	removeWorkDir := strings.TrimSpace(workDir) == NoWorkDir
+	if removeWorkDir {
+		workDir = ""
+	}
 	workDir, err = m.normalizeWrapWorkDir(workDir, lang)
 	if err != nil {
 		return nil, err
@@ -273,7 +281,7 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 			origArgs = append([]string(nil), existingRec.OriginalArgs...)
 		}
 
-		if workDir == "" {
+		if workDir == "" && !removeWorkDir {
 			workDir = curWorkDir
 		}
 

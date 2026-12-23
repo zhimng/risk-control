@@ -434,6 +434,14 @@ enum L10nKey: String, CaseIterable {
     case mcpEmptySubtitle
     case mcpWrappedToastFormat
     case mcpUnwrappedToastFormat
+    case mcpWorkDirMenu
+    case mcpWorkDirChoose
+    case mcpWorkDirClear
+    case mcpWorkDirFormat
+    case mcpWorkDirPanelMessage
+    case mcpWorkDirPanelPrompt
+    case mcpWorkDirSetToastFormat
+    case mcpWorkDirClearedToastFormat
     case mcpOriginalCommandLabel
     case mcpSectionInspectorTitle
 
@@ -1302,6 +1310,14 @@ enum L10n {
         .mcpEmptySubtitle: "请先执行全局扫描或在 AI 客户端中配置 MCP 插件。",
         .mcpWrappedToastFormat: "已为 %@ 开启隔离保护",
         .mcpUnwrappedToastFormat: "已解除 %@ 的隔离并还原原始配置",
+        .mcpWorkDirMenu: "项目目录",
+        .mcpWorkDirChoose: "选择可写的项目目录…",
+        .mcpWorkDirClear: "取消目录写入权限",
+        .mcpWorkDirFormat: "可写目录：%@",
+        .mcpWorkDirPanelMessage: "选择允许该插件写入的项目目录。不能选择用户主目录或更上层的目录。",
+        .mcpWorkDirPanelPrompt: "允许写入",
+        .mcpWorkDirSetToastFormat: "已更新 %@ 的可写目录，重启对应客户端后生效",
+        .mcpWorkDirClearedToastFormat: "已取消 %@ 的目录写入权限，重启对应客户端后生效",
         .mcpOriginalCommandLabel: "原始命令",
         .mcpSectionInspectorTitle: "Seatbelt 内核沙箱状态",
 
@@ -1461,11 +1477,11 @@ enum L10n {
         .focusAssetsAllWrappedToast: "已为全部可用 MCP 插件开启隔离保护",
         .focusAssetsFooterSafeTip: "所有清理操作均自动存入隔离备份箱，支持随时原样还原",
         .focusAssetsGuideTitle: "什么是 MCP 隔离保护？会影响插件正常使用吗？",
-        .focusAssetsGuideSummary: "基于 macOS 系统级沙箱限制插件访问敏感目录，工作区照常读写，随时可无损解除。",
+        .focusAssetsGuideSummary: "基于 macOS 系统级沙箱限制插件访问敏感目录，写入权限可按项目目录单独开放，随时可无损解除。",
         .focusAssetsGuideHowTitle: "如何实现隔离",
         .focusAssetsGuideHowBody: "基于 macOS 系统级沙箱机制包装 MCP 启动命令，不改动原程序文件，拦截对敏感目录的读写。",
         .focusAssetsGuideImpactTitle: "会影响正常使用吗",
-        .focusAssetsGuideImpactBody: "工作目录照常读写，仅阻断访问 1Password、钥匙串、SSH 私钥等敏感位置，随时可解除。",
+        .focusAssetsGuideImpactBody: "插件仍可读取普通文件，但读不到密码库、SSH 私钥、环境变量文件等敏感内容；需要写入项目时，在插件右侧的「项目目录」中指定。",
         .focusAssetsGuideScopeTitle: "为何仅部分支持",
         .focusAssetsGuideScopeBody: "只有以独立进程运行的本地 MCP 插件支持隔离；纯配置或提示词类「技能」「插件」无需隔离。",
         .focusAssetsGuideRestoreTitle: "清理能否还原",
@@ -1989,6 +2005,14 @@ enum L10n {
         .mcpEmptySubtitle: "Run a full scan or configure local MCP plugins in your AI clients first.",
         .mcpWrappedToastFormat: "Enabled isolation for %@",
         .mcpUnwrappedToastFormat: "Removed isolation and restored original config for %@",
+        .mcpWorkDirMenu: "Project Folder",
+        .mcpWorkDirChoose: "Choose Writable Project Folder…",
+        .mcpWorkDirClear: "Remove Folder Access",
+        .mcpWorkDirFormat: "Writable folder: %@",
+        .mcpWorkDirPanelMessage: "Choose the project folder this plugin may write to. Your home folder and its parents are not allowed.",
+        .mcpWorkDirPanelPrompt: "Allow Writing",
+        .mcpWorkDirSetToastFormat: "Updated the writable folder for %@. Restart its client to apply.",
+        .mcpWorkDirClearedToastFormat: "Removed folder access for %@. Restart its client to apply.",
         .mcpOriginalCommandLabel: "Original Command",
         .mcpSectionInspectorTitle: "Seatbelt Kernel Sandbox",
 
@@ -2148,11 +2172,11 @@ enum L10n {
         .focusAssetsAllWrappedToast: "Isolation enabled for all eligible MCP plugins",
         .focusAssetsFooterSafeTip: "All cleanup actions are stored in the Quarantine Vault for one-click restore",
         .focusAssetsGuideTitle: "What is MCP Isolation? Does it affect how plugins work?",
-        .focusAssetsGuideSummary: "Uses macOS system sandboxing to block sensitive directories while keeping workspaces normal; removable anytime.",
+        .focusAssetsGuideSummary: "Uses macOS system sandboxing to block sensitive directories; write access is granted per project folder. Removable anytime.",
         .focusAssetsGuideHowTitle: "How Isolation Works",
         .focusAssetsGuideHowBody: "Wraps MCP launch commands with macOS system sandboxing without modifying original binaries, blocking reads and writes to sensitive directories.",
         .focusAssetsGuideImpactTitle: "Any Impact on Daily Use",
-        .focusAssetsGuideImpactBody: "Your working directories stay readable and writable as usual; only sensitive locations like 1Password, Keychain, and SSH keys are blocked, and isolation can be removed anytime.",
+        .focusAssetsGuideImpactBody: "Plugins can still read ordinary files, but not password vaults, SSH keys, or environment files. To let a plugin write to a project, choose it under Project Folder in the plugin row.",
         .focusAssetsGuideScopeTitle: "Why Only Some Are Eligible",
         .focusAssetsGuideScopeBody: "Only local MCP plugins running as standalone processes support isolation; config-only or prompt-based Skills and Plugins do not require it.",
         .focusAssetsGuideRestoreTitle: "Can Cleanups Be Restored",

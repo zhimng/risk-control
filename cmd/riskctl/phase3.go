@@ -220,7 +220,7 @@ func runSandboxWrapMCPCmd(args []string, stdout, stderr io.Writer) error {
 	jsonOut := fs.Bool("json", false, "output as JSON")
 	langFlag := fs.String("lang", "", "output language (zh-Hans or en)")
 	assetID := fs.String("id", "", "MCP server asset ID")
-	workDir := fs.String("workdir", "", "project directory the MCP server may write to")
+	workDir := fs.String("workdir", "", "project directory the MCP server may write to, or none to remove it")
 	preset := fs.String("preset", sandbox.PresetStandard, "sandbox preset: standard or strict")
 	if _, err := parseInterspersed(fs, args); err != nil {
 		return err

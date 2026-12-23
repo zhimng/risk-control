@@ -1798,6 +1798,57 @@ struct NodeFocusOverlayView: View {
         }
     }
 
+    private func mcpWorkDirMenu(_ status: MCPWrapStatus) -> some View {
+        Menu {
+            Button(viewModel.t(.mcpWorkDirChoose)) {
+                pickMCPWorkDir(status)
+            }
+            if status.workDir?.isEmpty == false {
+                Button(viewModel.t(.mcpWorkDirClear)) {
+                    Task { await viewModel.setMCPWorkDir(status, path: nil) }
+                }
+            }
+        } label: {
+            HStack(spacing: 5) {
+                Image(systemName: "folder")
+                    .font(.system(size: 10.5, weight: .semibold))
+                Text(viewModel.t(.mcpWorkDirMenu))
+                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+            }
+            .foregroundStyle(RCColor.textSecondary)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule(style: .continuous).fill(RCColor.surfacePrimary))
+            .overlay(Capsule(style: .continuous).strokeBorder(RCColor.hairline, lineWidth: 0.8))
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabledWithCursor(viewModel.wrappingAssetId != nil)
+    }
+
+    private func pickMCPWorkDir(_ status: MCPWrapStatus) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.message = viewModel.t(.mcpWorkDirPanelMessage)
+        panel.prompt = viewModel.t(.mcpWorkDirPanelPrompt)
+        if let current = status.workDir, !current.isEmpty {
+            panel.directoryURL = URL(fileURLWithPath: current)
+        }
+        if panel.runModal() == .OK, let url = panel.url {
+            Task { await viewModel.setMCPWorkDir(status, path: url.path) }
+        }
+    }
+
+    private func abbreviateHome(_ path: String) -> String {
+        NSString(string: path).abbreviatingWithTildeInPath
+    }
+
     private func mcpAssetRow(_ row: MCPDisplayRow) -> some View {
         let isSelected = selectedAssetId == row.id
         let isWrapped = row.wrapStatus?.isWrapped ?? false
@@ -1850,6 +1901,15 @@ struct NodeFocusOverlayView: View {
                         .foregroundStyle(RCColor.textTertiary)
                         .lineLimit(1)
                 }
+
+                if isWrapped, let workDir = row.wrapStatus?.workDir, !workDir.isEmpty {
+                    Text(String(format: viewModel.t(.mcpWorkDirFormat), abbreviateHome(workDir)))
+                        .font(.system(size: 11, design: .rounded))
+                        .foregroundStyle(RCColor.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(workDir)
+                }
             }
             .frame(minWidth: 160, alignment: .leading)
 
@@ -1870,6 +1930,10 @@ struct NodeFocusOverlayView: View {
 
             if isEligible {
                 if isWrapped {
+                    if let status = row.wrapStatus {
+                        mcpWorkDirMenu(status)
+                    }
+
                     Button {
                         Task { await viewModel.unwrapMCPSandbox(assetId: row.id, name: row.name) }
                     } label: {

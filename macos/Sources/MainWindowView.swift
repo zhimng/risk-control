@@ -392,7 +392,9 @@ struct MainWindowView: View {
                 Text(message)
                     .font(RCTypography.caption)
                     .foregroundStyle(RCColor.textPrimary)
-                    .lineLimit(2)
+                    .lineLimit(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .help(message)
             }
             Spacer(minLength: 8)
             Button {
@@ -411,6 +413,11 @@ struct MainWindowView: View {
         .background(
             RoundedRectangle(cornerRadius: RCRadius.md, style: .continuous)
                 .fill(RCColor.criticalSurface)
+        )
+        // The tint is translucent; without an opaque layer the panel title shows through the text.
+        .background(
+            RoundedRectangle(cornerRadius: RCRadius.md, style: .continuous)
+                .fill(RCColor.surfacePrimary)
         )
         .overlay(
             RoundedRectangle(cornerRadius: RCRadius.md, style: .continuous)
