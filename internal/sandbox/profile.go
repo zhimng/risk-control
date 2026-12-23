@@ -86,10 +86,42 @@ var PersistenceWriteDenySubpaths = []string{
 // or bunx can run without a workspace directory.
 var packageCacheSubpaths = []string{
 	"~/.npm",
+	"~/.cache/npm",
 	"~/.cache/uv",
 	"~/Library/Caches/pnpm",
 	"~/Library/pnpm/store",
 	"~/.bun/install/cache",
+}
+
+// packageCacheEnv maps the variables that relocate those caches to the directory used below them.
+var packageCacheEnv = []struct{ name, sub string }{
+	{"npm_config_cache", ""},
+	{"NPM_CONFIG_CACHE", ""},
+	{"UV_CACHE_DIR", ""},
+	{"BUN_INSTALL_CACHE_DIR", ""},
+	{"XDG_CACHE_HOME", "uv"},
+	{"XDG_CACHE_HOME", "pnpm"},
+}
+
+func packageCachePaths(homeDir string) []string {
+	paths := append([]string(nil), packageCacheSubpaths...)
+	for _, env := range packageCacheEnv {
+		dir := os.Getenv(env.name)
+		if !filepath.IsAbs(dir) {
+			continue
+		}
+		dir = filepath.Join(dir, env.sub)
+		if !coversHome(dir, homeDir) {
+			paths = append(paths, dir)
+		}
+	}
+	return normalizeExpandedPaths(paths, homeDir)
+}
+
+// coversHome reports whether dir is the home directory or a parent of it. Making such a
+// directory writable would leave the sandbox without a purpose.
+func coversHome(dir, homeDir string) bool {
+	return isSubpath(homeDir, dir) || isSubpath(resolveExistingPathPrefix(homeDir), resolveExistingPathPrefix(dir))
 }
 
 // Dotenv files are denied wherever they are; templates without real values stay readable.
@@ -395,7 +427,7 @@ func collectWritableDirs(norm model.SandboxProfileSpec, deniedPaths, writeDenied
 		candidates = append(candidates, norm.WorkDir)
 	}
 	candidates = append(candidates, baseWritableDirs...)
-	candidates = append(candidates, normalizeExpandedPaths(packageCacheSubpaths, homeDir)...)
+	candidates = append(candidates, packageCachePaths(homeDir)...)
 	candidates = append(candidates, norm.ExtraWritePaths...)
 	candidates = withResolvedPaths(candidates)
 

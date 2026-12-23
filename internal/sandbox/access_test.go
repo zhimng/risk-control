@@ -27,6 +27,7 @@ func TestDefaultSandboxAccess(t *testing.T) {
 		// Package runners work without a workspace.
 		{std, OpFileWrite, "~/.npm/_npx/abc/package.json", true},
 		{std, OpFileWrite, "~/.cache/uv/wheels-v6/x", true},
+		{std, OpFileWrite, "~/.cache/npm/_cacache/tmp/x", true},
 		{std, OpFileWrite, "~/.local/share/uv/tools/.lock", true},
 		{std, OpFileWrite, "~/.local/share/uv/tools/.tmpAb12/x", true},
 		{std, OpFileWrite, "~/.local/share/uv/tools", true},
@@ -68,6 +69,42 @@ func TestDefaultSandboxAccess(t *testing.T) {
 		if ev.Allowed != tc.want {
 			t.Errorf("%s %s (workdir %q): allowed=%v, want %v (%s)", tc.op, tc.path, tc.spec.WorkDir, ev.Allowed, tc.want, ev.MatchedRule)
 		}
+	}
+}
+
+func TestRelocatedPackageCaches(t *testing.T) {
+	const home = "/Users/alice"
+	canWrite := func(path string) bool {
+		t.Helper()
+		ev, err := EvaluateAccess(model.SandboxProfileSpec{Preset: PresetStandard}, nil, home, OpFileWrite, path, "en")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ev.Allowed
+	}
+
+	t.Setenv("npm_config_cache", "/Volumes/dev/npm-cache")
+	t.Setenv("XDG_CACHE_HOME", "/Users/alice/xdg")
+	for path, want := range map[string]bool{
+		"/Volumes/dev/npm-cache/_npx/x": true,
+		"/Volumes/dev/other":            false,
+		"/Users/alice/xdg/uv/x":         true,
+		"/Users/alice/xdg/other/x":      false,
+	} {
+		if got := canWrite(path); got != want {
+			t.Errorf("write %s = %v, want %v", path, got, want)
+		}
+	}
+
+	for _, broad := range []string{"/", "/Users", home, "relative"} {
+		t.Setenv("npm_config_cache", broad)
+		if canWrite(home + "/code/main.go") {
+			t.Errorf("npm_config_cache=%s must not open the home directory", broad)
+		}
+	}
+	t.Setenv("npm_config_cache", home+"/.ssh")
+	if canWrite(home + "/.ssh/authorized_keys") {
+		t.Error("credential rules must win over a relocated cache")
 	}
 }
 

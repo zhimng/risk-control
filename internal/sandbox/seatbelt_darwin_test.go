@@ -27,7 +27,7 @@ func TestSeatbeltEnforcesProfile(t *testing.T) {
 	for _, f := range []string{
 		"code/app/main.go", "code/app/.env", "code/app/.env.example", "dotfiles/aws/credentials",
 		".config/gh/hosts.yml", "Library/Application Support/Google/Chrome/Profile 1/Cookies",
-		".npm/x", ".cache/uv/x", ".local/share/uv/tools/ruff/x",
+		".npm/x", ".cache/npm/x", ".cache/uv/x", ".local/share/uv/tools/ruff/x",
 	} {
 		p := filepath.Join(home, f)
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -58,6 +58,7 @@ func TestSeatbeltEnforcesProfile(t *testing.T) {
 		{"", "/bin/cat", "Library/Application Support/Google/Chrome/Profile 1/Cookies", false},
 		{"", "/usr/bin/touch", ".npm/new", true},
 		{"", "/usr/bin/touch", ".cache/uv/new", true},
+		{"", "/usr/bin/touch", ".cache/npm/new", true},
 		{"", "/usr/bin/touch", ".local/share/uv/tools/.lock", true},
 		{"", "/bin/mkdir", ".local/share/uv/tools/.tmpAb12", true},
 		{"", "/usr/bin/touch", ".local/share/uv/tools/ruff/new", false},

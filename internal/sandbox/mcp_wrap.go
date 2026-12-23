@@ -488,8 +488,7 @@ func (m *MCPManager) normalizeWrapWorkDir(workDir, lang string) (string, error) 
 			fmt.Sprintf("工作目录不存在或不是目录：%s", dir),
 			fmt.Sprintf("workspace is not an existing directory: %s", dir)))
 	}
-	resolvedDir, resolvedHome := resolveExistingPathPrefix(dir), resolveExistingPathPrefix(m.homeDir)
-	if isSubpath(m.homeDir, dir) || isSubpath(resolvedHome, resolvedDir) {
+	if coversHome(dir, m.homeDir) {
 		return "", fmt.Errorf("%s", i18n.Pick(lang,
 			fmt.Sprintf("工作目录范围过大：%s。请指定具体的项目目录，不能是用户主目录或其上级目录", dir),
 			fmt.Sprintf("workspace %s is too broad; choose a project directory, not the home directory or a parent of it", dir)))
