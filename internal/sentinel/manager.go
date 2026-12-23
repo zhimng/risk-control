@@ -601,7 +601,7 @@ func (m *Manager) checkCanaryLocked(prev *canaryState, lang string, now time.Tim
 		return &cState, nil, nil
 	}
 
-	infoBefore, err := os.Stat(cPath)
+	info, err := os.Stat(cPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			if prev.Missing {
@@ -618,49 +618,37 @@ func (m *Manager) checkCanaryLocked(prev *canaryState, lang string, now time.Tim
 		return prev, nil, fmt.Errorf("stat canary file %s: %w", cPath, err)
 	}
 
-	atBeforeSec, atBeforeNsec, modBeforeNano := statTimes(infoBefore)
-	raw, err := os.ReadFile(cPath)
-	if err != nil {
-		return prev, nil, fmt.Errorf("read canary file %s: %w", cPath, err)
+	atSec, atNsec, modNano := statTimes(info)
+	accessed := atimeAfter(atSec, atNsec, prev.AtimeSec, prev.AtimeNsec)
+	unchanged := !prev.Missing && !accessed && modNano == prev.ModTimeNano && info.Size() == prev.Size
+	if unchanged && isCanaryArmed(info) {
+		// Leave an armed decoy alone: reading it here could hide someone else's read.
+		return prev, nil, nil
 	}
-	curHash := sha256Hex(raw)
 
-	infoAfter, err := os.Stat(cPath)
+	next, err := snapshotCanary(cPath)
 	if err != nil {
-		infoAfter = infoBefore
+		return prev, nil, fmt.Errorf("snapshot canary: %w", err)
 	}
-	atAfterSec, atAfterNsec, _ := statTimes(infoAfter)
 
 	var reasons []string
 	if prev.Missing {
 		reasons = append(reasons, "recreated")
 	}
-	if curHash != prev.SHA256 {
+	if next.SHA256 != prev.SHA256 {
 		reasons = append(reasons, "modified")
 	}
-	if modBeforeNano != prev.ModTimeNano {
+	if modNano != prev.ModTimeNano {
 		reasons = append(reasons, "mtime")
 	}
-	if atimeAfter(atBeforeSec, atBeforeNsec, prev.AtimeSec, prev.AtimeNsec) {
+	if accessed {
 		reasons = append(reasons, "atime")
 	}
-
-	next := &canaryState{
-		Path:        cPath,
-		SHA256:      curHash,
-		Size:        infoAfter.Size(),
-		ModTimeNano: modBeforeNano,
-		AtimeSec:    atAfterSec,
-		AtimeNsec:   atAfterNsec,
-		Missing:     false,
+	if len(reasons) == 0 {
+		return &next, nil, nil
 	}
-
-	if len(reasons) > 0 {
-		alert := buildCanaryAlert(cPath, prev.SHA256, curHash, strings.Join(reasons, ","), lang, now)
-		return next, &alert, nil
-	}
-
-	return next, nil, nil
+	alert := buildCanaryAlert(cPath, prev.SHA256, next.SHA256, strings.Join(reasons, ","), lang, now)
+	return &next, &alert, nil
 }
 
 func buildFileAlert(changeType string, cur watchedFileState, prev *watchedFileState, lang string, now time.Time) model.SentinelAlert {

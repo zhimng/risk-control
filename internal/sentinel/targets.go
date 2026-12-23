@@ -468,8 +468,24 @@ func atimeAfter(sec, nsec, baseSec, baseNsec int64) bool {
 	return nsec > baseNsec
 }
 
+// canaryAtimeLead is how far the access time of an armed decoy lies before its modification time.
+const canaryAtimeLead = time.Hour
+
+// armCanary moves the access time before the modification time. By default APFS records a read
+// only while that is the case, so without this just the first read would ever be noticed.
+// On failure the decoy still detects changes and deletion, so the check goes on.
+func armCanary(path string, info os.FileInfo) {
+	_ = os.Chtimes(path, info.ModTime().Add(-canaryAtimeLead), info.ModTime())
+}
+
+func isCanaryArmed(info os.FileInfo) bool {
+	sec, nsec, modNano := statTimes(info)
+	return time.Unix(sec, nsec).UnixNano() < modNano
+}
+
+// snapshotCanary hashes the decoy and arms it, undoing the effect of its own read.
 func snapshotCanary(path string) (canaryState, error) {
-	infoBefore, err := os.Stat(path)
+	info, err := os.Stat(path)
 	if err != nil {
 		return canaryState{}, err
 	}
@@ -477,19 +493,18 @@ func snapshotCanary(path string) (canaryState, error) {
 	if err != nil {
 		return canaryState{}, err
 	}
-	infoAfter, err := os.Stat(path)
-	if err != nil {
-		infoAfter = infoBefore
+	armCanary(path, info)
+	if armed, statErr := os.Stat(path); statErr == nil {
+		info = armed
 	}
-	aSec, aNsec, mNano := statTimes(infoAfter)
+	aSec, aNsec, mNano := statTimes(info)
 	return canaryState{
 		Path:        path,
 		SHA256:      sha256Hex(raw),
-		Size:        infoAfter.Size(),
+		Size:        info.Size(),
 		ModTimeNano: mNano,
 		AtimeSec:    aSec,
 		AtimeNsec:   aNsec,
-		Missing:     false,
 	}, nil
 }
 

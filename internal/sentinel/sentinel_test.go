@@ -355,10 +355,13 @@ func TestCanaryModificationAtimeTripwireAndDeletion(t *testing.T) {
 		t.Fatalf("canary mode = %v, want 0600", info.Mode().Perm())
 	}
 
-	// First CheckOnce initializes baseline with 0 alerts.
+	// Absorb the alert for this test's own read above, then expect a quiet check.
+	if _, err := mgr.CheckOnce(context.Background(), i18n.LangEN); err != nil {
+		t.Fatalf("CheckOnce after reading the canary: %v", err)
+	}
 	alerts, err := mgr.CheckOnce(context.Background(), i18n.LangEN)
 	if err != nil || len(alerts) != 0 {
-		t.Fatalf("initial CheckOnce: err=%v alerts=%+v", err, alerts)
+		t.Fatalf("quiet CheckOnce: err=%v alerts=%+v", err, alerts)
 	}
 
 	// 1. Atime tripwire via os.Chtimes (same content & same mtime, advanced atime).
