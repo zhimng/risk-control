@@ -13,6 +13,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"riskcontrol/internal/shellrc"
 )
 
 const (
@@ -89,8 +91,19 @@ func (m *Manager) collectWatchedFiles(managedBinaryPath string) map[string]watch
 		}
 	}
 
+	type target struct{ path, category string }
+	var targets []target
 	for _, spec := range staticHomeTargets {
-		fullPath := filepath.Join(m.homeDir, spec.relPath)
+		targets = append(targets, target{filepath.Join(m.homeDir, spec.relPath), spec.category})
+	}
+	for _, p := range shellrc.ZshFiles(m.homeDir) {
+		if _, listed := files[p]; !listed && filepath.Dir(p) != filepath.Clean(m.homeDir) {
+			targets = append(targets, target{p, "shell_rc"})
+		}
+	}
+
+	for _, spec := range targets {
+		fullPath := spec.path
 		raw, info, err := readRegularFile(fullPath)
 		if err != nil {
 			continue
@@ -115,6 +128,14 @@ func (m *Manager) collectWatchedFiles(managedBinaryPath string) map[string]watch
 	}
 
 	return files
+}
+
+// zshDirOutsideHome returns the zsh configuration directory if it is not the home directory.
+func (m *Manager) zshDirOutsideHome() string {
+	if dir := shellrc.ZshDir(m.homeDir); filepath.Clean(dir) != filepath.Clean(m.homeDir) {
+		return dir
+	}
+	return ""
 }
 
 func readRegularFile(path string) ([]byte, os.FileInfo, error) {

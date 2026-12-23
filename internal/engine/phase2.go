@@ -132,6 +132,12 @@ func (e *Engine) SetShimEnabled(enabled bool) (model.ShimStatus, error) {
 	return normalizeShimStatus(st), err
 }
 
+// VerifyShims resolves the managed tools in real shells. See gateway.VerifyShims for why only
+// the command line may call it.
+func (e *Engine) VerifyShims() ([]model.ShimShellCheck, error) {
+	return gateway.VerifyShims(e.shimOptions())
+}
+
 func normalizeShimStatus(st model.ShimStatus) model.ShimStatus {
 	if st.ManagedTools == nil {
 		st.ManagedTools = []string{}

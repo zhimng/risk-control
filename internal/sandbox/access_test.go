@@ -108,6 +108,25 @@ func TestRelocatedPackageCaches(t *testing.T) {
 	}
 }
 
+func TestZDotDirIsNotWritable(t *testing.T) {
+	home := t.TempDir()
+	zdot := filepath.Join(home, ".config", "zsh")
+	if err := os.MkdirAll(zdot, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".zshenv"), []byte("export ZDOTDIR=~/.config/zsh\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	spec := model.SandboxProfileSpec{Preset: PresetStandard, WorkDir: filepath.Join(home, ".config")}
+	ev, err := EvaluateAccess(spec, nil, home, OpFileWrite, filepath.Join(zdot, ".zshrc"), "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ev.Allowed {
+		t.Fatalf("the zsh startup file in use is writable: %+v", ev)
+	}
+}
+
 func TestProfileDeniesSymlinkTargets(t *testing.T) {
 	tmp, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {

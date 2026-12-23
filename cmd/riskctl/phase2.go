@@ -251,6 +251,26 @@ func runShimCmd(args []string, stdout, stderr io.Writer) error {
 		return err
 	}
 
+	if sub == "verify" {
+		checks, err := eng.VerifyShims()
+		if err != nil {
+			return err
+		}
+		if *jsonOut {
+			if err := writeJSON(stdout, checks); err != nil {
+				return err
+			}
+		} else {
+			printShimChecks(stdout, checks, lang)
+		}
+		for _, c := range checks {
+			if !c.OK {
+				return &exitCodeError{code: 1}
+			}
+		}
+		return nil
+	}
+
 	var st model.ShimStatus
 	switch sub {
 	case "status":
@@ -260,7 +280,7 @@ func runShimCmd(args []string, stdout, stderr io.Writer) error {
 	case "disable":
 		st, err = eng.SetShimEnabled(false)
 	default:
-		return fmt.Errorf("unknown shim subcommand %q (expected status, enable, or disable)", sub)
+		return fmt.Errorf("unknown shim subcommand %q (expected status, enable, disable, or verify)", sub)
 	}
 	if err != nil {
 		return err
@@ -271,8 +291,8 @@ func runShimCmd(args []string, stdout, stderr io.Writer) error {
 	switch sub {
 	case "enable":
 		fmt.Fprintln(stdout, i18n.Pick(lang,
-			"已启用拦截保护垫片。新开的终端会话将自动生效。",
-			"Shim Guard enabled. New terminal sessions will pick it up automatically."))
+			"已启用拦截保护垫片。新开的终端会话将自动生效，可运行 riskctl shim verify 检查。",
+			"Shim Guard enabled. New terminal sessions will pick it up automatically; run riskctl shim verify to check."))
 	case "disable":
 		fmt.Fprintln(stdout, i18n.Pick(lang,
 			"已停用拦截保护垫片，并已从终端配置文件中移除受管 PATH 区块。",
@@ -580,6 +600,26 @@ func printBackups(w io.Writer, metas []model.BackupMeta, lang string) {
 			m.ID, m.CreatedAt.UTC().Format("2006-01-02 15:04:05"), localizeCleanupAction(m.Action, lang), m.ItemCount, humanBytes(m.SizeBytes), state)
 		if strings.TrimSpace(m.Summary) != "" {
 			fmt.Fprintf(w, "    %s\n", m.Summary)
+		}
+	}
+}
+
+func printShimChecks(w io.Writer, checks []model.ShimShellCheck, lang string) {
+	if len(checks) == 0 {
+		fmt.Fprintln(w, i18n.Pick(lang, "未找到可检查的 zsh 或 bash。", "No zsh or bash found to check."))
+		return
+	}
+	for _, c := range checks {
+		switch {
+		case c.OK:
+			fmt.Fprintln(w, c.Shell+": "+i18n.Pick(lang, "已拦截", "intercepted"))
+		case c.Error != "":
+			fmt.Fprintln(w, c.Shell+": "+i18n.Pick(lang, "无法检查", "could not be checked")+" ("+c.Error+")")
+		default:
+			fmt.Fprintln(w, c.Shell+": "+i18n.Pick(lang, "有工具未被拦截", "some tools are not intercepted"))
+			for _, b := range c.Bypassed {
+				fmt.Fprintln(w, "  "+b)
+			}
 		}
 	}
 }

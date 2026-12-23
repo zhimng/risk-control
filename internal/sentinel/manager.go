@@ -358,6 +358,7 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 	}
 
 	curFiles := m.collectWatchedFiles(st.ManagedBinaryPath)
+	zshDir := m.zshDirOutsideHome()
 	prevState, exists, err := m.loadState()
 	if err != nil {
 		return nil, err
@@ -368,6 +369,7 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 		initial := sentinelStateFile{
 			UpdatedAt: now,
 			Files:     curFiles,
+			ZshDir:    zshDir,
 		}
 		if st.CanaryEnabled {
 			if cState, snapErr := snapshotCanary(m.canaryPath()); snapErr == nil {
@@ -401,6 +403,11 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 	for _, p := range curPaths {
 		cur := curFiles[p]
 		prev, had := prevState.Files[p]
+		if !had && zshDir != prevState.ZshDir && filepath.Dir(p) == zshDir {
+			// Newly watched, not newly created. Moving ZDOTDIR itself is reported as a change
+			// of ~/.zshenv.
+			continue
+		}
 		if !had {
 			alerts = append(alerts, buildFileAlert("added", cur, nil, normLang, now))
 		} else if cur.SHA256 != prev.SHA256 {
@@ -411,6 +418,9 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 	prevPaths := sortedKeys(prevState.Files)
 	for _, p := range prevPaths {
 		if _, has := curFiles[p]; !has {
+			if zshDir != prevState.ZshDir && filepath.Dir(p) == prevState.ZshDir {
+				continue // no longer watched, not removed
+			}
 			prev := prevState.Files[p]
 			alerts = append(alerts, buildFileAlert("removed", prev, &prev, normLang, now))
 		}
@@ -432,6 +442,7 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 		UpdatedAt: now,
 		Files:     curFiles,
 		Canary:    nextCanary,
+		ZshDir:    zshDir,
 	}
 	if err := m.saveState(nextState); err != nil {
 		return nil, err

@@ -8,12 +8,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
 
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
+	"riskcontrol/internal/shellrc"
 )
 
 func (s *scanner) scanSecrets(ctx context.Context, homeDir, lang string, frag *model.ScanFragment) error {
@@ -202,13 +204,24 @@ func inspectMCPEnvMap(scope, lang string, envMap map[string]any, hits *[]mcpSecr
 }
 
 func (s *scanner) scanShellRCFiles(ctx context.Context, homeDir, lang string, frag *model.ScanFragment) error {
-	rcFiles := []string{".zshrc", ".zshenv", ".bashrc", ".bash_profile"}
+	var rcFiles []string
+	for _, rel := range []string{".zshrc", ".zshenv", ".bashrc", ".bash_profile"} {
+		rcFiles = append(rcFiles, filepath.Join(homeDir, rel))
+	}
+	for _, p := range shellrc.ZshFiles(homeDir) {
+		if !slices.Contains(rcFiles, p) {
+			rcFiles = append(rcFiles, p)
+		}
+	}
 
-	for _, rel := range rcFiles {
+	for _, fullPath := range rcFiles {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		fullPath := filepath.Join(homeDir, rel)
+		rel, err := filepath.Rel(homeDir, fullPath)
+		if err != nil {
+			rel = fullPath
+		}
 		f, err := os.Open(fullPath)
 		if err != nil {
 			if !errors.Is(err, os.ErrNotExist) {

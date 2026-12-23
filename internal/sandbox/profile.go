@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
+	"riskcontrol/internal/shellrc"
 )
 
 const (
@@ -401,7 +403,8 @@ func collectDeniedPaths(protectedPaths, extraDenied []string, homeDir string) []
 }
 
 func collectWriteDeniedPaths(homeDir string) []string {
-	return withResolvedPaths(normalizeExpandedPaths(PersistenceWriteDenySubpaths, homeDir))
+	paths := append(slices.Clone(PersistenceWriteDenySubpaths), shellrc.ZshFiles(homeDir)...)
+	return withResolvedPaths(normalizeExpandedPaths(paths, homeDir))
 }
 
 // withResolvedPaths adds the symlink targets of paths. Seatbelt matches the real path, so a

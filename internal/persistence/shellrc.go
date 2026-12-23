@@ -6,10 +6,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
+	"riskcontrol/internal/shellrc"
 )
 
 var (
@@ -81,6 +83,11 @@ func (s *Scanner) scanShellRC(ctx context.Context, homeDir, rootDir, lang string
 			filepath.Join(homeDir, ".bashrc"),
 			filepath.Join(homeDir, ".bash_profile"),
 		)
+		for _, p := range shellrc.ZshFiles(homeDir) {
+			if !slices.Contains(paths, p) {
+				paths = append(paths, p)
+			}
+		}
 	}
 	paths = append(paths,
 		filepath.Join(rootDir, "etc", "zshrc"),
