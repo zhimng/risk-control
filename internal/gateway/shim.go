@@ -25,13 +25,16 @@ var managedToolsList = []string{
 	"npm",
 	"npx",
 	"pnpm",
+	"pnpx",
 	"yarn",
 	"bun",
+	"bunx",
 	"pip",
 	"pip3",
 	"uv",
 	"uvx",
 	"pipx",
+	"python3",
 }
 
 // ShimOptions configures paths for Shim Guard management.
@@ -93,7 +96,7 @@ func EnableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, erro
 
 	managed := ManagedTools()
 	for _, tool := range managed {
-		script := renderShimScript(resolved.binaryPath, tool)
+		script := renderShimScript(resolved.binaryPath, resolved.shimDir, tool)
 		shimPath := filepath.Join(resolved.shimDir, tool)
 		if err := writeFileWithMode(resolved.shimDir, shimPath, []byte(script), 0o755); err != nil {
 			return model.ShimStatus{}, fmt.Errorf("write shim %s: %w", tool, err)
@@ -284,10 +287,51 @@ func listActiveShims(shimDir string, managed []string) []string {
 	return active
 }
 
-func renderShimScript(binaryPath, tool string) string {
+func renderShimScript(binaryPath, shimDir, tool string) string {
 	escapedBin := escapeDoubleQuotedPOSIX(binaryPath)
+	if tool == "python3" {
+		return fmt.Sprintf(pythonShimTemplate, escapedBin, tool, escapeDoubleQuotedPOSIX(shimDir))
+	}
 	return fmt.Sprintf("#!/bin/sh\nexec \"%s\" intercept %s -- \"$@\"\n", escapedBin, tool)
 }
+
+// pythonShimTemplate sends only "-m pip", "-m pipx" and "-m uv" to RiskControl. python3 runs
+// far too often to start another program each time, so the shell finds the real one itself.
+const pythonShimTemplate = `#!/bin/sh
+check() { exec "%[1]s" intercept %[2]s -- "$@"; }
+want=
+for arg in "$@"; do
+  case "$want" in
+    module)
+      case "$arg" in pip|pip.*|pipx|pipx.*|uv|uv.*) check "$@" ;; esac
+      break ;;
+    value) want=; continue ;;
+  esac
+  case "$arg" in
+    -|--) break ;;
+    --check-hash-based-pycs) want=value ;;
+    --*) ;;
+    -c*|-[!-WXm]*c*) break ;;
+    -W|-X) want=value ;;
+    -W*|-X*) ;;
+    -m|-[!-]*m) want=module ;;
+    -mpip|-mpip.*|-mpipx|-mpipx.*|-muv|-muv.*) check "$@" ;;
+    -m*) break ;;
+    -*) ;;
+    *) break ;;
+  esac
+done
+set -f
+IFS=:
+for dir in $PATH; do
+  [ -n "$dir" ] && [ "$dir" != "%[3]s" ] || continue
+  bin="$dir/%[2]s"
+  [ -f "$bin" ] && [ -x "$bin" ] && ! [ "$bin" -ef "$0" ] || continue
+  exec "$bin" "$@"
+done
+echo "%[2]s: command not found" >&2
+exit 127
+`
 
 func escapeDoubleQuotedPOSIX(s string) string {
 	r := strings.NewReplacer(

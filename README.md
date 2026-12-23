@@ -47,7 +47,7 @@ RiskControl models your workstation as an interactive 6-node security flow:
 | Node | Capability |
 |---|---|
 | **01 · AI & Terminal Entry** | Detects installed AI clients, active TCP listeners, code signatures, and SHA-256 hash-pinned trust for unsigned local tools (such as Homebrew binaries). |
-| **02 · AI Install Guard** | Intercepts `brew`, `npm`, `npx`, `pnpm`, `yarn`, `bun`, `pip`, `pip3`, `uv`, `uvx`, and `pipx` with **Mode A** (auto-log & block high-risk) or **Mode B** (prompt every AI install), plus a dry-run **Policy Simulator**. |
+| **02 · AI Install Guard** | Intercepts `brew`, `npm`, `npx`, `pnpm`, `pnpx`, `yarn`, `bun`, `bunx`, `pip`, `pip3`, `python3 -m pip`, `uv`, `uvx`, and `pipx` with **Mode A** (auto-log & block high-risk) or **Mode B** (prompt every AI install), plus a dry-run **Policy Simulator**. |
 | **03 · AI Plugins & App Isolation** | Audits MCP servers, AI skills/plugins, installed apps, temporary caches, and startup items. Wraps eligible stdio MCP servers in macOS kernel sandboxes (`sandbox-exec` / Seatbelt) in one click, with reversible **Quarantine Backups**. |
 | **04 · 1Password & Password Safety** | Audits 1Password posture, browser password stores (`Chrome` / `Arc` / `Safari`), SSH key permissions, and plaintext secrets in configs (always redacted — secret values are never displayed or logged). |
 | **Security Snapshot** | Captures timestamped system snapshots (`MM-dd HH:mm`) and diffs added, modified, or removed persistence, assets, and findings. |
