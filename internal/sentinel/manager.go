@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"riskcontrol/internal/config"
+	"riskcontrol/internal/filelock"
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
 )
@@ -90,6 +91,13 @@ func NewManager(opts Options) (*Manager, error) {
 		notifier:       notifier,
 		notifyCooldown: cooldown,
 	}, nil
+}
+
+// lockFiles excludes other processes for a read-modify-write of the sentinel state files.
+// Never hold it while calling launchctl: stopping the daemon waits for the daemon, which takes
+// the same lock to clear its PID.
+func (m *Manager) lockFiles() (func(), error) {
+	return filelock.Acquire(m.stateDir, "sentinel", filelock.DefaultTimeout)
 }
 
 // SetNotifier overrides the alert notifier (useful for testing or custom delivery).
@@ -214,17 +222,7 @@ func (m *Manager) Enable(interval time.Duration, _ string) (model.SentinelStatus
 		return model.SentinelStatus{}, fmt.Errorf("write sentinel plist: %w", err)
 	}
 
-	st, err := m.loadPersistedStatus()
-	if err != nil {
-		return model.SentinelStatus{}, err
-	}
-	secs := int(interval.Seconds())
-	if secs <= 0 {
-		secs = 1
-	}
-	st.IntervalSeconds = secs
-	st.ManagedBinaryPath = m.binaryPath
-	if err := m.savePersistedStatus(st); err != nil {
+	if err := m.saveManagedSettings(interval); err != nil {
 		return model.SentinelStatus{}, err
 	}
 
@@ -235,6 +233,22 @@ func (m *Manager) Enable(interval time.Duration, _ string) (model.SentinelStatus
 	}
 
 	return m.statusLocked()
+}
+
+func (m *Manager) saveManagedSettings(interval time.Duration) error {
+	release, err := m.lockFiles()
+	if err != nil {
+		return err
+	}
+	defer release()
+
+	st, err := m.loadPersistedStatus()
+	if err != nil {
+		return err
+	}
+	st.IntervalSeconds = max(int(interval.Seconds()), 1)
+	st.ManagedBinaryPath = m.binaryPath
+	return m.savePersistedStatus(st)
 }
 
 // Disable unloads (when applicable) and removes the Sentinel LaunchAgent plist.
@@ -257,6 +271,11 @@ func (m *Manager) Disable(_ string) (model.SentinelStatus, error) {
 func (m *Manager) SetCanaryEnabled(enabled bool, _ string) (model.SentinelStatus, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lockFiles()
+	if err != nil {
+		return model.SentinelStatus{}, err
+	}
+	defer release()
 
 	st, err := m.loadPersistedStatus()
 	if err != nil {
@@ -327,6 +346,11 @@ func (m *Manager) CheckOnce(ctx context.Context, lang string) ([]model.SentinelA
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lockFiles()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 
 	st, err := m.loadPersistedStatus()
 	if err != nil {
@@ -490,6 +514,11 @@ func (m *Manager) ListAlerts(limit int) ([]model.SentinelAlert, error) {
 func (m *Manager) ClearAlerts() error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lockFiles()
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	if err := m.clearAlertsFile(); err != nil {
 		return err
@@ -505,6 +534,11 @@ func (m *Manager) ClearAlerts() error {
 func (m *Manager) setDaemonPID(pid int, interval time.Duration) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lockFiles()
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	st, err := m.loadPersistedStatus()
 	if err != nil {
@@ -522,6 +556,11 @@ func (m *Manager) setDaemonPID(pid int, interval time.Duration) error {
 func (m *Manager) clearDaemonPID(pid int) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lockFiles()
+	if err != nil {
+		return
+	}
+	defer release()
 
 	st, err := m.loadPersistedStatus()
 	if err != nil {

@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"riskcontrol/internal/config"
+	"riskcontrol/internal/filelock"
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
 )
@@ -780,6 +781,12 @@ func (m *Manager) applyEditConfig(backupDir string, idx int, p plannedItem, lang
 			info = st
 		}
 	}
+
+	release, err := filelock.Acquire(m.stateDir, filelock.ClientConfigs, filelock.DefaultTimeout)
+	if err != nil {
+		return backupEntry{}, err
+	}
+	defer release()
 
 	origBytes, err := os.ReadFile(target)
 	if err != nil {

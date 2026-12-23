@@ -305,9 +305,17 @@ func (e *Engine) GetPolicy() (model.PolicyConfig, error) {
 	return e.configStore.GetPolicy()
 }
 
-// UpdatePolicy validates and persists a new PolicyConfig.
+// UpdatePolicy validates and persists a new PolicyConfig. The trusted binaries stay as they
+// are: callers send the policy they loaded earlier, and trust is only granted by TrustBinary,
+// which computes the fingerprint itself.
 func (e *Engine) UpdatePolicy(p model.PolicyConfig) (model.PolicyConfig, error) {
+	p.TrustedBinaries = nil
 	return e.configStore.UpdatePolicy(p)
+}
+
+// ModifyPolicy changes individual policy fields without losing concurrent updates.
+func (e *Engine) ModifyPolicy(change func(*model.PolicyConfig)) (model.PolicyConfig, error) {
+	return e.configStore.ModifyPolicy(change)
 }
 
 func (e *Engine) latestReportPath() string {

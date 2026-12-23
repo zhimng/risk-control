@@ -370,14 +370,11 @@ func runPolicyCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 			return errors.New("usage: riskctl policy set-mode <A|B>")
 		}
 		mode := strings.ToUpper(strings.TrimSpace(rest[0]))
-		cur, err := eng.GetPolicy()
-		if err != nil {
-			return err
-		}
-		cur.InterceptMode = mode
-		cur.RecordAllAI = true
-		cur.PromptHighRisk = true
-		updated, err := eng.UpdatePolicy(cur)
+		updated, err := eng.ModifyPolicy(func(p *model.PolicyConfig) {
+			p.InterceptMode = mode
+			p.RecordAllAI = true
+			p.PromptHighRisk = true
+		})
 		if err != nil {
 			return err
 		}
@@ -391,12 +388,7 @@ func runPolicyCmd(args []string, stdin io.Reader, stdout, stderr io.Writer) erro
 		if langArg == "" {
 			return errors.New("usage: riskctl policy set-lang <zh-Hans|en>")
 		}
-		cur, err := eng.GetPolicy()
-		if err != nil {
-			return err
-		}
-		cur.Language = langArg
-		updated, err := eng.UpdatePolicy(cur)
+		updated, err := eng.ModifyPolicy(func(p *model.PolicyConfig) { p.Language = langArg })
 		if err != nil {
 			return err
 		}

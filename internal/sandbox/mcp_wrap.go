@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"riskcontrol/internal/config"
+	"riskcontrol/internal/filelock"
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
 )
@@ -230,6 +231,11 @@ func (m *MCPManager) Wrap(report *model.ScanReport, assetID string, preset strin
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := filelock.Acquire(m.stateDir, filelock.ClientConfigs, filelock.DefaultTimeout)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 
 	data, fileMode, err := readConfigFile(asset.ConfigPath)
 	if err != nil {
@@ -381,6 +387,11 @@ func (m *MCPManager) Unwrap(assetID string, lang string) (*model.MCPWrapResult, 
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := filelock.Acquire(m.stateDir, filelock.ClientConfigs, filelock.DefaultTimeout)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 
 	state, err := m.loadStateLocked()
 	if err != nil {
