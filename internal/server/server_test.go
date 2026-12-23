@@ -186,6 +186,7 @@ func doReq(handler http.Handler, method, target string, body []byte, host string
 	var r *http.Request
 	if body != nil {
 		r = httptest.NewRequest(method, target, bytes.NewReader(body))
+		r.Header.Set("Content-Type", "application/json")
 	} else {
 		r = httptest.NewRequest(method, target, nil)
 	}

@@ -10,9 +10,9 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"mime"
 	"net"
 	"net/http"
-	"net/url"
 	"path"
 	"strconv"
 	"strings"
@@ -268,12 +268,19 @@ func (s *Server) securityMiddleware(next http.Handler) http.Handler {
 		}
 
 		if isStateChangingMethod(r.Method) {
-			if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" {
-				if !isLoopbackOrigin(origin) {
-					writeJSONError(w, http.StatusForbidden, "forbidden origin header")
-					return
-				}
+			if origin := strings.TrimSpace(r.Header.Get("Origin")); origin != "" && !isOwnOrigin(origin, r.Host) {
+				writeJSONError(w, http.StatusForbidden, "forbidden origin header")
+				return
 			}
+			// Other pages cannot send JSON without a CORS preflight, which is never granted.
+			if r.ContentLength != 0 && !isJSONContentType(r.Header.Get("Content-Type")) {
+				writeJSONError(w, http.StatusUnsupportedMediaType, "content type must be application/json")
+				return
+			}
+		}
+		if strings.HasPrefix(r.URL.Path, "/api/") && !isOwnFetchSite(r.Header.Get("Sec-Fetch-Site")) {
+			writeJSONError(w, http.StatusForbidden, "cross-origin API request")
+			return
 		}
 
 		next.ServeHTTP(w, r)
@@ -1289,25 +1296,26 @@ func isLoopbackHostHeader(hostHeader string) bool {
 	return isAllowedLoopbackHost(h)
 }
 
-func isLoopbackOrigin(origin string) bool {
-	u, err := url.Parse(origin)
-	if err != nil || u.User != nil {
+// isOwnOrigin accepts only the console's own page. A loopback address is not enough: cookies
+// ignore ports, so a page on localhost:3000 would arrive with the console's session.
+func isOwnOrigin(origin, host string) bool {
+	return strings.EqualFold(origin, "http://"+strings.TrimSpace(host))
+}
+
+// isOwnFetchSite checks the header browsers add to every request, including reads without an
+// Origin. It is empty for command line clients and "none" for an address typed by the user.
+func isOwnFetchSite(site string) bool {
+	switch strings.ToLower(strings.TrimSpace(site)) {
+	case "", "same-origin", "none":
+		return true
+	default:
 		return false
 	}
-	if !strings.EqualFold(u.Scheme, "http") {
-		return false
-	}
-	hostname := u.Hostname()
-	if !isAllowedLoopbackHost(hostname) {
-		return false
-	}
-	if p := u.Port(); p != "" {
-		port, pErr := strconv.Atoi(p)
-		if pErr != nil || port < 1 || port > 65535 {
-			return false
-		}
-	}
-	return true
+}
+
+func isJSONContentType(value string) bool {
+	mediaType, _, err := mime.ParseMediaType(value)
+	return err == nil && mediaType == "application/json"
 }
 
 func isStateChangingMethod(method string) bool {
