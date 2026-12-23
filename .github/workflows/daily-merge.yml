@@ -10,6 +10,7 @@ permissions:
   contents: write
   pull-requests: write
   issues: write
+  checks: read
 
 concurrency:
   group: daily-auto-merge-${{ github.repository }}
@@ -24,6 +25,8 @@ jobs:
         with:
           script: |
             const { owner, repo } = context.repo;
+            // Must match the job name in ci.yml.
+            const REQUIRED_CHECK = 'macos-ci';
             const { data: prs } = await github.rest.pulls.list({
               owner,
               repo,
@@ -54,7 +57,9 @@ jobs:
                 pull_number: summary.number,
               });
 
-              const { data: reviews } = await github.rest.pulls.listReviews({
+              const headSha = pr.head.sha;
+
+              const reviews = await github.paginate(github.rest.pulls.listReviews, {
                 owner,
                 repo,
                 pull_number: pr.number,
@@ -66,16 +71,23 @@ jobs:
               for (const r of reviews) {
                 if (!r.user) continue;
                 if (['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'].includes(r.state)) {
-                  latestByUser.set(r.user.login.toLowerCase(), r.state);
+                  latestByUser.set(r.user.login.toLowerCase(), { state: r.state, commit: r.commit_id });
                 }
               }
 
               const ownerLogin = owner.toLowerCase();
-              const ownerApproved = latestByUser.get(ownerLogin) === 'APPROVED';
-              const hasChangesRequested = [...latestByUser.values()].includes('CHANGES_REQUESTED');
+              const ownerReview = latestByUser.get(ownerLogin);
+              const ownerApproved = ownerReview?.state === 'APPROVED';
+              const hasChangesRequested = [...latestByUser.values()].some((r) => r.state === 'CHANGES_REQUESTED');
 
               if (!ownerApproved || hasChangesRequested) {
                 skipped.push(`#${pr.number} (ownerApproved=${ownerApproved}, changesRequested=${hasChangesRequested})`);
+                continue;
+              }
+
+              // An approval only covers the commit that was reviewed; later pushes need a new one.
+              if (ownerReview.commit !== headSha) {
+                skipped.push(`#${pr.number} (stale approval: approved ${ownerReview.commit?.slice(0, 7)}, head is ${headSha.slice(0, 7)})`);
                 continue;
               }
 
@@ -94,13 +106,24 @@ jobs:
                 continue;
               }
 
-              // Ensure no failing/pending check runs on head SHA
-              const { data: checkRuns } = await github.rest.checks.listForRef({
+              // Require CI to have passed, and no other failing/pending check runs, on the approved SHA
+              const checkRuns = await github.paginate(github.rest.checks.listForRef, {
                 owner,
                 repo,
-                ref: pr.head.sha,
+                ref: headSha,
+                per_page: 100,
               });
-              const blockingCheck = checkRuns.check_runs.find(
+              const requiredPassed = checkRuns.some(
+                (c) =>
+                  c.name === REQUIRED_CHECK &&
+                  c.app?.slug === 'github-actions' &&
+                  c.conclusion === 'success'
+              );
+              if (!requiredPassed) {
+                skipped.push(`#${pr.number} (required check ${REQUIRED_CHECK} has not passed)`);
+                continue;
+              }
+              const blockingCheck = checkRuns.find(
                 (c) =>
                   c.status !== 'completed' ||
                   !['success', 'neutral', 'skipped'].includes(c.conclusion || '')
@@ -111,13 +134,19 @@ jobs:
               }
 
               core.info(`Squash-merging PR #${pr.number}: ${pr.title}`);
-              await github.rest.pulls.merge({
-                owner,
-                repo,
-                pull_number: pr.number,
-                merge_method: 'squash',
-                commit_title: `${pr.title} (#${pr.number})`,
-              });
+              try {
+                await github.rest.pulls.merge({
+                  owner,
+                  repo,
+                  pull_number: pr.number,
+                  sha: headSha, // GitHub rejects the merge if the head moved after the checks above
+                  merge_method: 'squash',
+                  commit_title: `${pr.title} (#${pr.number})`,
+                });
+              } catch (err) {
+                skipped.push(`#${pr.number} (merge rejected: ${err.message})`);
+                continue;
+              }
               merged.push(`#${pr.number} ${pr.title}`);
 
               // Delete head branch if it belongs to this repository

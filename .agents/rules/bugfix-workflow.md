@@ -44,6 +44,7 @@ Applies whenever fixing a **bug** in this repository (skip for pure Q&A, read-on
    - Exact verification commands & pass results
 3. **Do NOT merge the PR automatically** unless the user explicitly asks to merge immediately.
 4. Report the Issue URL, PR URL, and verification summary to the user. Once the user verifies and clicks **Approve** on the PR, `.github/workflows/daily-merge.yml` automatically Squash-Merges it at **23:00 CST** every night, closes the linked Issue, and deletes the remote branch.
+5. The auto-merge only accepts an Approve given on the PR's **current head commit** with the `macos-ci` check (`.github/workflows/ci.yml`) passing on it. Any push after the Approve invalidates it: tell the user to review and Approve again.
 
 ## Fallback
 - If `~/.config/gh-bot/app.pem` is missing or the GitHub App is not yet installed on `zhimng/risk-control`, notify the user immediately with the exact setup error instead of bypassing the workflow silently.
