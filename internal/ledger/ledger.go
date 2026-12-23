@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"riskcontrol/internal/config"
+	"riskcontrol/internal/filelock"
 	"riskcontrol/internal/model"
 )
 
@@ -50,6 +51,11 @@ func (s *Store) Path() string {
 	return s.path
 }
 
+// lockFile excludes other processes while the ledger is appended to or rewritten.
+func (s *Store) lockFile() (func(), error) {
+	return filelock.Acquire(s.stateDir, "ledger", filelock.DefaultTimeout)
+}
+
 // Append writes a single InstallEvent to ledger.jsonl with 0600 permissions.
 func (s *Store) Append(ev model.InstallEvent) error {
 	s.mu.Lock()
@@ -77,6 +83,12 @@ func (s *Store) Append(ev model.InstallEvent) error {
 		return fmt.Errorf("marshal install event: %w", err)
 	}
 	line = append(line, '\n')
+
+	// Without the lock a concurrent rewrite might drop this event. Append it all the same if
+	// the lock is unavailable, since giving up would lose it for certain.
+	if release, err := s.lockFile(); err == nil {
+		defer release()
+	}
 
 	f, err := os.OpenFile(s.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
@@ -131,6 +143,12 @@ func (s *Store) MarkRolledBack(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	release, err := s.lockFile()
+	if err != nil {
+		return err
+	}
+	defer release()
+
 	events, err := s.readAllLocked()
 	if err != nil {
 		return err
@@ -158,6 +176,11 @@ func (s *Store) Clear() error {
 	if err := os.MkdirAll(s.stateDir, 0o700); err != nil {
 		return fmt.Errorf("ensure state dir: %w", err)
 	}
+	release, err := s.lockFile()
+	if err != nil {
+		return err
+	}
+	defer release()
 	return s.writeAllAtomicLocked(nil)
 }
 

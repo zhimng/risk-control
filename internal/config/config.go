@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"riskcontrol/internal/filelock"
 	"riskcontrol/internal/i18n"
 	"riskcontrol/internal/model"
 )
@@ -102,7 +103,43 @@ func (s *Store) GetPolicy() (model.PolicyConfig, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
+	return s.readPolicyLocked()
+}
+
+// lockFile excludes other processes for a read-modify-write of policy.json. Plain reads need
+// no lock because writes replace the file atomically.
+func (s *Store) lockFile() (func(), error) {
+	return filelock.Acquire(s.stateDir, "policy", filelock.DefaultTimeout)
+}
+
+// readPolicyLocked reads the policy, taking the file lock only to create a missing one.
+func (s *Store) readPolicyLocked() (model.PolicyConfig, error) {
+	if _, err := os.Stat(s.PolicyPath()); errors.Is(err, os.ErrNotExist) {
+		release, err := s.lockFile()
+		if err != nil {
+			return model.PolicyConfig{}, err
+		}
+		defer release()
+	}
 	return s.getPolicyLocked()
+}
+
+// ModifyPolicy applies change to the current policy without losing concurrent updates.
+func (s *Store) ModifyPolicy(change func(*model.PolicyConfig)) (model.PolicyConfig, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	release, err := s.lockFile()
+	if err != nil {
+		return model.PolicyConfig{}, err
+	}
+	defer release()
+
+	p, err := s.getPolicyLocked()
+	if err != nil {
+		return model.PolicyConfig{}, err
+	}
+	change(&p)
+	return s.updatePolicyLocked(p)
 }
 
 func (s *Store) getPolicyLocked() (model.PolicyConfig, error) {
@@ -138,6 +175,18 @@ func (s *Store) getPolicyLocked() (model.PolicyConfig, error) {
 
 // UpdatePolicy validates and atomically persists a PolicyConfig.
 func (s *Store) UpdatePolicy(p model.PolicyConfig) (model.PolicyConfig, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	release, err := s.lockFile()
+	if err != nil {
+		return model.PolicyConfig{}, err
+	}
+	defer release()
+
+	return s.updatePolicyLocked(p)
+}
+
+func (s *Store) updatePolicyLocked(p model.PolicyConfig) (model.PolicyConfig, error) {
 	mode := strings.ToUpper(strings.TrimSpace(p.InterceptMode))
 	if mode != InterceptModeA && mode != InterceptModeB {
 		return model.PolicyConfig{}, fmt.Errorf("invalid intercept_mode %q: must be %q or %q", p.InterceptMode, InterceptModeA, InterceptModeB)
@@ -156,9 +205,6 @@ func (s *Store) UpdatePolicy(p model.PolicyConfig) (model.PolicyConfig, error) {
 			return model.PolicyConfig{}, fmt.Errorf("invalid language %q: must be %q or %q", p.Language, i18n.LangZhHans, i18n.LangEN)
 		}
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
 
 	if lang == "" {
 		lang = s.existingLanguageLocked()
@@ -217,7 +263,7 @@ func (s *Store) ListTrustedBinaries() ([]model.TrustedBinary, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	p, err := s.getPolicyLocked()
+	p, err := s.readPolicyLocked()
 	if err != nil {
 		return nil, err
 	}
@@ -254,6 +300,11 @@ func (s *Store) AddTrustedBinary(tb model.TrustedBinary) (model.TrustedBinary, e
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	release, err := s.lockFile()
+	if err != nil {
+		return model.TrustedBinary{}, err
+	}
+	defer release()
 
 	p, err := s.getPolicyLocked()
 	if err != nil {
@@ -293,6 +344,11 @@ func (s *Store) RemoveTrustedBinary(path string) (bool, error) {
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	release, err := s.lockFile()
+	if err != nil {
+		return false, err
+	}
+	defer release()
 
 	p, err := s.getPolicyLocked()
 	if err != nil {
