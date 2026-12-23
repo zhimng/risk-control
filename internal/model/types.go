@@ -242,6 +242,14 @@ type ShimStatus struct {
 	InterceptMode  string   `json:"intercept_mode"`
 }
 
+// ShimShellCheck is the result of resolving the managed tools in one real shell.
+type ShimShellCheck struct {
+	Shell    string   `json:"shell"` // for example "zsh -l"
+	OK       bool     `json:"ok"`
+	Bypassed []string `json:"bypassed"` // "tool: path" for tools that do not resolve to a shim
+	Error    string   `json:"error,omitempty"`
+}
+
 type InstallEvent struct {
 	ID           string    `json:"id"`
 	Timestamp    time.Time `json:"timestamp"`

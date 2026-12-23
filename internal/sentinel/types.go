@@ -291,6 +291,7 @@ type sentinelStateFile struct {
 	UpdatedAt time.Time                   `json:"updated_at"`
 	Files     map[string]watchedFileState `json:"files"`
 	Canary    *canaryState                `json:"canary,omitempty"`
+	ZshDir    string                      `json:"zsh_dir,omitempty"` // set when ZDOTDIR moves the zsh files
 }
 
 type persistedStatus struct {

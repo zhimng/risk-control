@@ -6,10 +6,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"riskcontrol/internal/config"
 	"riskcontrol/internal/model"
+	"riskcontrol/internal/shellrc"
 )
 
 const (
@@ -102,7 +104,10 @@ func EnableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, erro
 	// "not enabled" until every file has the block.
 	var rcErrs []error
 	for _, rcPath := range resolved.shellRCPaths {
-		rcErrs = append(rcErrs, upsertManagedShellBlock(resolved.homeDir, rcPath, resolved.shimDir))
+		rcErrs = append(rcErrs, upsertManagedShellBlock(rcPath, resolved.shimDir))
+	}
+	for _, rcPath := range unusedRCPaths(resolved.homeDir, resolved.shellRCPaths) {
+		rcErrs = append(rcErrs, removeManagedShellBlock(rcPath))
 	}
 	if err := errors.Join(rcErrs...); err != nil {
 		return model.ShimStatus{}, err
@@ -122,11 +127,8 @@ func DisableShims(opts ShimOptions, interceptMode string) (model.ShimStatus, err
 		return model.ShimStatus{}, err
 	}
 
-	// Clean every bash login file, since the one bash reads may have changed since enabling.
-	rcPaths := append([]string(nil), resolved.shellRCPaths...)
-	for _, name := range bashLoginFiles {
-		rcPaths = append(rcPaths, filepath.Join(resolved.homeDir, name))
-	}
+	// The files the shells read may have changed since enabling, so clean the others as well.
+	rcPaths := append(slices.Clone(resolved.shellRCPaths), unusedRCPaths(resolved.homeDir, resolved.shellRCPaths)...)
 	var rcErrs []error
 	for _, rcPath := range rcPaths {
 		rcErrs = append(rcErrs, removeManagedShellBlock(rcPath))
@@ -320,13 +322,19 @@ func hasManagedBlock(content string) bool {
 // .zshenv alone is not enough: macOS runs path_helper from /etc/zprofile afterwards, and
 // "brew shellenv" or version managers prepend their own directories in later files.
 func managedRCPaths(homeDir string) []string {
-	return []string{
-		filepath.Join(homeDir, ".zshenv"),
-		filepath.Join(homeDir, ".zprofile"),
-		filepath.Join(homeDir, ".zshrc"),
-		bashLoginRCPath(homeDir),
-		filepath.Join(homeDir, ".bashrc"),
+	return append(shellrc.ZshFiles(homeDir), bashLoginRCPath(homeDir), filepath.Join(homeDir, ".bashrc"))
+}
+
+// unusedRCPaths returns files that may still carry a block although their shell does not read
+// them: ~/.zprofile and ~/.zshrc when ZDOTDIR points elsewhere, and other bash login files.
+func unusedRCPaths(homeDir string, used []string) []string {
+	var unused []string
+	for _, name := range append([]string{".zprofile", ".zshrc"}, bashLoginFiles...) {
+		if p := filepath.Join(homeDir, name); !slices.Contains(used, p) {
+			unused = append(unused, p)
+		}
 	}
+	return unused
 }
 
 var bashLoginFiles = []string{".bash_profile", ".bash_login", ".profile"}
@@ -383,9 +391,9 @@ func rcBackupPath(rcPath string) string {
 
 // upsertManagedShellBlock puts the block at the end of rcPath, moving it there if the user
 // or an installer has appended other PATH changes after it.
-func upsertManagedShellBlock(homeDir, rcPath, shimDir string) error {
-	if err := os.MkdirAll(homeDir, 0o755); err != nil {
-		return fmt.Errorf("ensure home dir %s: %w", homeDir, err)
+func upsertManagedShellBlock(rcPath, shimDir string) error {
+	if err := os.MkdirAll(filepath.Dir(rcPath), 0o755); err != nil {
+		return fmt.Errorf("ensure directory of %s: %w", rcPath, err)
 	}
 	target, err := resolveRCTarget(rcPath)
 	if err != nil {
