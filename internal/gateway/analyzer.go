@@ -56,7 +56,7 @@ func ecosystemOf(tool string) string {
 	switch tool {
 	case "brew":
 		return "brew"
-	case "pip", "pip3", "uv", "uvx", "pipx":
+	case "pip", "pip3", "uv", "uvx", "pipx", "python", "python3":
 		return "python"
 	default:
 		return "js"
@@ -226,7 +226,7 @@ func parseToolCommand(tool string, args []string) parsedCommand {
 	}
 
 	switch tool {
-	case "npx":
+	case "npx", "bunx", "pnpx":
 		out.isInstallOp = true
 		out.dynamicExec = true
 		parseNPXArgs(args, &out)
@@ -250,6 +250,8 @@ func parseToolCommand(tool string, args []string) parsedCommand {
 		parseUVArgs(args, &out)
 	case "pipx":
 		parsePipxArgs(args, &out)
+	case "python", "python3":
+		parsePythonModuleArgs(args, &out)
 	default:
 		return out
 	}
@@ -729,6 +731,51 @@ func parseUVRunArgs(args []string, out *parsedCommand) {
 			out.isInstallOp = true
 		}
 		return // everything else belongs to the executed program
+	}
+}
+
+// parsePythonModuleArgs handles "python3 -m pip|pipx|uv ...". The interpreter's own options
+// end at the first -c, -m or script name.
+func parsePythonModuleArgs(args []string, out *parsedCommand) {
+	for i := 0; i < len(args); i++ {
+		a := strings.TrimSpace(args[i])
+		if !strings.HasPrefix(a, "-") || a == "-" || a == "--" {
+			return
+		}
+		if a == "-W" || a == "-X" || a == "--check-hash-based-pycs" {
+			i++
+			continue
+		}
+		if strings.HasPrefix(a, "--") || strings.HasPrefix(a, "-W") || strings.HasPrefix(a, "-X") {
+			continue
+		}
+		flags, module, ok := strings.Cut(a[1:], "m")
+		if strings.Contains(flags, "c") {
+			return
+		}
+		if !ok {
+			continue
+		}
+		rest := args[i+1:]
+		if module == "" {
+			if len(rest) == 0 {
+				return
+			}
+			module, rest = strings.TrimSpace(rest[0]), rest[1:]
+		}
+		module, _, _ = strings.Cut(module, ".")
+		if len(rest) == 0 || hasEarlyHelpOrVersion(rest) {
+			return
+		}
+		switch module {
+		case "pip":
+			parsePipArgs(rest, out)
+		case "pipx":
+			parsePipxArgs(rest, out)
+		case "uv":
+			parseUVArgs(rest, out)
+		}
+		return
 	}
 }
 
