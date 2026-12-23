@@ -10,10 +10,12 @@ enum EngineClientError: LocalizedError {
         case .binaryNotFound(let searched):
             return "Could not locate riskctl binary. Searched: \(searched.joined(separator: ", "))"
         case .commandFailed(let command, let exitCode, let stderr):
-            let msg = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-            return msg.isEmpty
-                ? "riskctl \(command) failed with exit code \(exitCode)"
-                : "riskctl \(command) failed (\(exitCode)): \(msg)"
+            // Show only the engine's own localized reason; the command would push it out of the banner.
+            var msg = stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+            if msg.hasPrefix("error: ") {
+                msg.removeFirst("error: ".count)
+            }
+            return msg.isEmpty ? "riskctl \(command) failed with exit code \(exitCode)" : msg
         case .invalidJSON(let command, let underlying):
             return "Failed to parse JSON from riskctl \(command): \(underlying.localizedDescription)"
         }
